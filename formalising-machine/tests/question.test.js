@@ -53,3 +53,18 @@ test('cut-off artefact check: "at most 3 things" never fails up to 3, but fails 
   assert.equal(a.fails.cutoff.tried[0].sizes.T, 4);
   assert.ok(r.trail.some((s) => s.kind === 'artefact' && /artefact of the cut-off/.test(s.title)));
 });
+
+test('pets: the option whose reading is true in no scene is never asked about, and the question goes to the reading that can be true', () => {
+  const r = runClaim(JSON.parse(fs.readFileSync(new URL('../examples/pets-animals.json', import.meta.url), 'utf8')));
+  const P = r.readings.find((x) => x.id === 'P');
+  assert.ok(P.holds.none && P.flags.some((f) => f.kind === 'noFiniteWorld'));
+  assert.ok(r.choices.every((c) => !c.best), 'no split offered between an impossible option and a possible one');
+  assert.ok(r.trail.some((s) => s.kind === 'not-asked'));
+  assert.ok(r.question && r.question.reading !== 'P');
+});
+
+test('every certified "none" lists what stands behind it: sizes searched, refutations checked, clauses', () => {
+  const r = runClaim(JSON.parse(fs.readFileSync(new URL('../examples/pets-animals.json', import.meta.url), 'utf8')));
+  const c = r.readings.find((x) => x.id === 'P').holds.certificate;
+  assert.ok(c.searched > 0 && c.checked === c.searched && c.clauses > 0 && c.largest.vars > 0);
+});

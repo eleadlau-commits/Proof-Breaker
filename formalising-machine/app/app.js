@@ -6,6 +6,7 @@ import { drawWorld, drawScene, sortColours } from './draw.js';
 const sceneId = (sc) => JSON.stringify([sc?.world || null, sc?.facts || null, sc?.conclusion || null]);
 import { proposeClaim, proposerAvailable } from './propose.js';
 import { sha256, lookup, leanNote, proofNote, theoremsIn } from '../core/leanstatus.js';
+import { compileClaim, coverage, starredReading } from '../core/claim.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -48,7 +49,7 @@ function showHome() {
   const home = $('#home'); home.replaceChildren();
   home.append(unsortedPane());
   for (const c of S.claims) {
-    const cov = store.get(`cov:${c.id}`, null);
+    const cov = homeCoverage(c); // computed from the claim each time, never read from storage (D8)
     const nReadings = (c.readings || []).length;
     const p = el('div', { class: 'pane glass', onclick: () => openClaim(c.id), tabindex: 0, onkeydown: (e) => { if (e.key === 'Enter') openClaim(c.id); } },
       el('div', { class: 'edge' }, c.text),
@@ -60,6 +61,14 @@ function showHome() {
       el('div', { class: 'routes' }, [...new Set((c.readings || []).map((r) => r.route || 'classical'))].join(' · ')));
     home.append(p);
   }
+}
+
+function homeCoverage(c) {
+  try {
+    const compiled = compileClaim(c);
+    const st = starredReading(c, compiled.readings.filter((r) => r.ast).map((r) => ({ ...r, choices: r.choices || {} })));
+    return st ? coverage(c, st.ast).value : null;
+  } catch { return null; }
 }
 
 function miniSpine(c) {
@@ -128,7 +137,6 @@ async function rerun() {
     S.report = report;
     const starred = starred_();
     if (!S.reading || !report.readings.some((r) => r.id === S.reading)) S.reading = starred?.id;
-    store.set(`cov:${S.claim.id}`, starred?.coverage.value ?? 0);
     S.leanHit = undefined; S.lean = null;
     render();
     checkLeanStatus();
@@ -519,7 +527,8 @@ function renderPanel() {
     p.append(H('Compiler'), r.errors.length ? el('div', {}, ...r.errors.map((e) => el('div', { class: 'err' }, `${e.where}: ${e.text}`))) : el('div', { class: 'ok' }, 'Everything compiles.'));
     p.append(H('Worlds'));
     for (const x of r.readings) {
-      const line = (lbl, s) => el('div', {}, `${lbl}: `, s.none ? el('span', {}, `none ${boundStr(s.bound)} `, s.certified ? el('span', { class: 'ok' }, '(certified by the independent proof checker)') : '(not certified)') : el('span', { class: 'ok' }, `found (${Object.entries(s.sizes || {}).map(([k, v]) => `${v} ${k}`).join(', ')}), re-checked by direct evaluation`));
+      const cert = (c) => c ? el('div', { class: 'alt' }, `${c.searched} size${c.searched === 1 ? '' : 's'} searched, ${c.checked} refutation${c.checked === 1 ? '' : 's'} checked by the independent DRUP checker${c.overBudget ? `, ${c.overBudget} too large to search` : ''}; ${c.clauses.toLocaleString()} clauses in all${c.largest ? `, the largest ${c.largest.vars.toLocaleString()} variables and ${c.largest.clauses.toLocaleString()} clauses (${Object.entries(c.largest.sizes).map(([k, v]) => `${v} ${k}`).join(', ')})` : ''}.`) : null;
+      const line = (lbl, s) => el('div', {}, `${lbl}: `, s.none ? el('span', {}, `none ${boundStr(s.bound)} `, s.certified ? el('span', { class: 'ok' }, '(certified by the independent proof checker)') : '(not certified)', cert(s.certificate)) : el('span', { class: 'ok' }, `found (${Object.entries(s.sizes || {}).map(([k, v]) => `${v} ${k}`).join(', ')}), re-checked by direct evaluation`));
       p.append(el('div', { class: 'box' }, el('b', {}, `Reading ${x.id}`), line('holds', x.holds), line('fails', x.fails)));
     }
     p.append(H('Routes considered'), el('div', {}, ...r.routesRanked.map((x) => el('div', { class: 'alt' }, `${x.cued ? '●' : '○'} ${x.name}${(S.claim.routes?.skipped || []).find((s) => s.route === x.id) ? ' — skipped: ' + S.claim.routes.skipped.find((s) => s.route === x.id).why : ''}`))));

@@ -181,8 +181,8 @@ export function runClaim(claim, opts = {}) {
     };
     const hArt = artefact(holds, true), fArt = artefact(fails, false);
     readingOut.push({ id: r.id, route: r.route || 'classical', view: r.view, formula: print(r.ast), anchored: print(r.ast, { anchors: true }), gloss: r.gloss, label: r.label, choices: r.choices || {},
-      holds: holds.found ? sceneOut(holds.scene, vocab, readings, sem, ctx) : { none: true, bound: holds.bound, certified: holds.certified, cutoff: hArt },
-      fails: fails.found ? sceneOut(fails.scene, vocab, readings, sem, ctx) : { none: true, bound: fails.bound, certified: fails.certified, cutoff: fArt },
+      holds: holds.found ? sceneOut(holds.scene, vocab, readings, sem, ctx) : { none: true, bound: holds.bound, certified: holds.certified, cutoff: hArt, certificate: certificateOf(holds) },
+      fails: fails.found ? sceneOut(fails.scene, vocab, readings, sem, ctx) : { none: true, bound: fails.bound, certified: fails.certified, cutoff: fArt, certificate: certificateOf(fails) },
       coverage: cov, used: [...usedNames(r.ast, vocab)] });
     step({ kind: 'run', title: `Reading ${r.id}: ${holds.found ? 'can be true' : 'never true ' + boundText(holds.bound)}, ${fails.found ? 'can be false' : 'never false ' + boundText(fails.bound)}`,
       why: `Searched worlds from size 1 upward${holds.found ? `; first world where it holds has ${sizesText(holds.scene.sizes)}` : ''}${fails.found ? `; first where it fails has ${sizesText(fails.scene.sizes)}` : ''}.${(!holds.found || !fails.found) ? ((holds.certified ?? fails.certified) ? ' The "none" is certified by the independent proof checker.' : '') : ''}`,
@@ -297,7 +297,12 @@ export function runClaim(claim, opts = {}) {
         why: s.found ? `In the scene, reading ${A.id} says ${yes(s.scene, A, vocab, sem, ctx)} and reading ${B.id} says ${yes(s.scene, B, vocab, sem, ctx)}.` : 'No scene within the bound gives them different answers; they are marked the same within the bound, not merged.',
         refs: { readings: [A.id, B.id], words: c.at || [] } });
     }
-    const liveOpts = reps.filter((x) => live(x.r));
+    // An option whose reading is true in no scene at all (inconsistent, or needing infinitely many
+    // things) cannot be told apart by asking: every scene "splits" it from the rest, and an answer
+    // either way says nothing about it. Such options are not asked about; the room shows their flag.
+    const never = (x) => readingOut.find((ro) => ro.id === x.r.id)?.holds?.none;
+    for (const x of reps.filter((x) => live(x.r) && never(x))) step({ kind: 'not-asked', title: `"${label(x.o)}" is not asked about`, why: `Its reading ${x.r.id} is true in no scene ${boundText(readingOut.find((ro) => ro.id === x.r.id).holds.bound)}, so no answer about a scene could tell it apart from the others.`, refs: { readings: [x.r.id], words: c.at || [] } });
+    const liveOpts = reps.filter((x) => live(x.r) && !never(x));
     const best = liveOpts.length >= 2 ? bestSplit(liveOpts.map((x) => x.r), ctx, vocab, sem, qopts) : null;
     if (best) step({ kind: 'best-split', title: `Best question for "${c.title || c.id}"`, why: `Of the target splits tried, the most even one that exists splits the ${liveOpts.length} live options ${best.split.join(' / ')}.`, refs: { words: c.at || [] } });
     choiceOut.push({ id: c.id, title: c.title, at: c.at || [], star: c.star, why: c.why, options: opts2.map((o) => ({ id: o.id, label: o.label, readings: o.readings, live: o.readings.some((id) => live(readings.find((r) => r.id === id) || { id })) })), splits,
@@ -471,12 +476,28 @@ function checkClaim(cl, compiled, readings, vocab, ctx, sem, opts, contextOut) {
 // already judged.
 // After verdicts, questions follow the leading live reading (the residual's leader), not the claim's star:
 // the star is the proposer's default, the leader is what the person's answers support.
+// What stands behind a "none": each size searched, its SAT problem's size, and whether the independent
+// checker accepted the refutation, so the claim "certified" can be inspected in the room.
+function certificateOf(res) {
+  const sizes = (res.tried || []).filter((t) => t.result === 'none' || t.result === 'budget');
+  return {
+    searched: sizes.length,
+    checked: sizes.filter((t) => t.certified).length,
+    overBudget: sizes.filter((t) => t.result === 'budget').length,
+    largest: sizes.reduce((m, t) => (t.clauses > (m?.clauses ?? -1) ? { sizes: t.sizes, vars: t.vars, clauses: t.clauses } : m), null),
+    clauses: sizes.reduce((a, t) => a + (t.clauses || 0), 0),
+  };
+}
+
 export function nextQuestion(choices, readingsOut, pieces, verdicts, claim, compiled, residual) {
   const judged = new Set((verdicts || []).map((v) => sceneKey(v.scene.world ? { ...v.scene, world: worldFromJSON(v.scene.world) } : v.scene)));
   const fresh = (scene) => scene && !judged.has(sceneKey(scene.world ? { ...scene, world: worldFromJSON(scene.world) } : scene));
   for (const c of choices) if (!c.settled && c.best && fresh(c.best.scene)) return { kind: 'choice', choice: c.id, title: c.title, scene: c.best.scene, why: `Splits the options ${c.best.split.join(' / ')}.` };
   const leader = residual && residual.judged > 0 ? readingsOut.find((r) => r.id === residual.leading) : null;
-  const starred = leader || starredReading(claim, readingsOut);
+  let starred = leader || starredReading(claim, readingsOut);
+  // A reading true in no scene says "no" to every scene, so questions about it teach nothing; its flag
+  // carries the news. Ask about a reading that can be true instead, if there is one.
+  if (starred && starred.holds?.none) starred = readingsOut.find((r) => !r.holds?.none) || null;
   if (!starred) return null;
   for (const which of ['fails', 'holds']) {
     const s = starred[which];

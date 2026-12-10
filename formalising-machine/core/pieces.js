@@ -4,8 +4,8 @@
 // changed, where the answer flips.
 //
 // Operators (the evaluation's seeded errors use a different set, so they are not tested against
-// themselves): every ↔ some, most → some, and ↔ or, drop a negation, a predicate or comparison
-// replaced by always-true.
+// themselves): every ↔ some, most → some, two quantifiers in the other order, and ↔ or, drop a
+// negation, a predicate or comparison replaced by always-true.
 
 import { walk, clone, print } from './syntax.js';
 import { findWorld, not, and } from './worlds.js';
@@ -24,6 +24,15 @@ export function mutants(formula) {
       out.push({ piece: n.id, label, mutant: m });
     };
     if (n.t === 'q' && SWAP[n.q]) make(`${word(n.q)} → ${word(SWAP[n.q])}`, (x) => { x.q = SWAP[x.q]; delete x.n; });
+    // Scope: two different quantifiers in a row, in the other order ("every student read some book"
+    // against "some book was read by every student"), the classic formalisation error.
+    if (n.t === 'q' && n.body && n.body.t === 'q' && n.q !== n.body.q) make(`the order of "${word(n.q)} ${n.v}" and "${word(n.body.q)} ${n.body.v}"`, (x) => {
+      const inner = x.body, outerBody = inner.body;
+      const outer = { ...x }; delete outer.body;
+      const top = { ...inner }; delete top.body;
+      for (const k of Object.keys(x)) delete x[k];
+      Object.assign(x, top, { body: { ...outer, body: outerBody } });
+    });
     if (n.t === 'and') make('and → or', (x) => { x.t = 'or'; });
     if (n.t === 'or') make('or → and', (x) => { x.t = 'and'; });
     if (n.t === 'not' && !n.sugar) make('drop "not"', (x) => { const a = x.a; for (const k of Object.keys(x)) delete x[k]; Object.assign(x, a); x.id = n.id; });

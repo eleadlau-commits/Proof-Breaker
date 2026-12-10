@@ -38,6 +38,9 @@ jobs:
             if lean "$f"; then echo "$n ok" >> lean-out/results.txt; else echo "$n fail" >> lean-out/results.txt; status=1; fi
           done
           LEAN_TOOLCHAIN="$(lean --version | head -1)" node cli.js lean-status lean-out lean-out/results.txt > lean-out/lean-status.json
+          # Also into the log, base64 on one line: tools/pull-lean-status.sh reads it from there when
+          # artifact storage cannot be reached.
+          echo "LEAN-STATUS-B64 $(base64 -w0 lean-out/lean-status.json)"
           exit $status
       - name: Keep the Lean status
         if: always()
