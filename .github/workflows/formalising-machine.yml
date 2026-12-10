@@ -44,7 +44,7 @@ jobs:
             echo "== $f"
             # 0. The textual screen runs before Lean: a refused file is never compiled.
             if ! node cli.js lean-screen "$f"; then echo "$n screened" >> lean-out/results.txt; status=1; continue; fi
-            box=$(mktemp -d); cp "$f" "$box/$n.lean"; sudo chown -R leanbox "$box"
+            box=$(mktemp -d); cp "$f" "$box/$n.lean"; chmod 755 "$box"; sudo chown -R leanbox "$box"
             # 1. Lean checks the export and compiles it to <n>.olean, in the sandbox.
             if (cd "$box" && sudo -u leanbox env HOME=/tmp "$LEANBIN" -o "$n.olean" "$n.lean"); then built=1; else built=0; fi
             sudo pkill -9 -u leanbox || true
