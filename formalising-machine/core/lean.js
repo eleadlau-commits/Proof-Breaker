@@ -161,8 +161,17 @@ export function exportLean(claim, report, compiled) {
   // Sort of a term, for < on ordered sorts.
   const sortOfVar = new Map();
   for (const f of asts) if (f) walk(f, (n) => { if (n.t === 'q') sortOfVar.set(n.v, n.sort); });
+  // Definitions bring their own variables: parameters (by the predicate's argument sorts) and bound ones.
+  // (Variable names are per formula; a name reused with another sort inside one definition is not supported.)
+  const sortInDef = new Map();
+  for (const p of vocab.predicates) if (p.def && compiled.defAst?.[p.name]) {
+    const m = new Map((p.def.params || []).map((v, i) => [v, p.args[i]]));
+    walk(compiled.defAst[p.name], (n) => { if (n.t === 'q') m.set(n.v, n.sort); });
+    sortInDef.set(p.name, m);
+  }
+  let currentDef = null;
   const sortOfTerm = (t) => {
-    if (t.t === 'var') return sortOfVar.get(t.name);
+    if (t.t === 'var') return (currentDef && sortInDef.get(currentDef)?.get(t.name)) || sortOfVar.get(t.name);
     if (t.t === 'const' || t.t === 'name') return vocab.constants.find((c) => c.name === t.name)?.sort;
     if (t.t === 'app') return vocab.functions.find((x) => x.name === t.name)?.result;
   };
@@ -171,7 +180,9 @@ export function exportLean(claim, report, compiled) {
     const params = (p.def.params || []).map((v, i) => `(${ident(v)} : ${sortT(p.args[i])})`).join(' ');
     const body = compiled.defAst?.[p.name];
     L(`/-- ${p.gloss || p.name}: a definition (unfold steps: ${steps('unfold').join(', ') || 'none'}). -/`);
+    currentDef = p.name;
     L(`abbrev ${ident(p.name)} (M : Sig) ${params} : Prop := ${body ? F(body) : 'True'}`);
+    currentDef = null;
     L('');
   }
 
