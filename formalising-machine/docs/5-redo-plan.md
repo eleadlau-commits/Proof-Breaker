@@ -1,384 +1,454 @@
-# 5. Redo plan after the M1–M5 referee report (version 4)
+# 5. Redo plan after the M1–M5 referee report (version 5)
 
-Every version of this plan goes to a fresh referee who is given only the files. Each report is saved
+A fresh referee, given only the files, reviews every version of this plan. Each report is kept
 verbatim in `docs/referee/`:
 
 - `m1-m5-round1.md`: the build, 14 changes.
-- `redo-plan-round1.md`, `redo-plan-round2.md` and `redo-plan-round3.md`: plan versions 1–3.
+- `redo-plan-round1.md` to `redo-plan-round4.md`: the reviews of plan versions 1 to 4.
 
-This is version 4. It answers the 14 changes in round 3; section 5.14 maps each one. The design parts
-that round 3 accepted are kept and tightened, not reopened.
+This is version 5. It answers round 4's 14 changes and adopts its better ideas 1 to 5. Section 5.15
+maps each change to its answer. Parts accepted in earlier rounds are kept and only tightened.
 
-## 5.1 The idea, its limits, and the claim ladder
+## 5.1 The idea, its limits, its ceiling, and the claim ladder
 
-**The idea.** In formalisation the scarce resource is judgement of meaning. Today that judgement needs
-an expert who can read the formula. The machine moves judgement to **scenes**: when two candidate
-formalisations disagree, a solver searches for a concrete situation in which they give different
-answers. Anyone can judge whether that situation "counts". Each verdict is an executable test, so it
-can be re-run against later formulas in the same vocabulary, or in a vocabulary that a recorded concept
-match connects to it.
+**The idea.** Formalisation is short of one thing: people who can judge meaning. Today that takes an
+expert who can read the formula. The machine moves judgement to **scenes**. When candidate
+formalisations disagree, a solver searches for a concrete situation where their answers differ. Anyone
+can judge whether that situation counts. Each verdict is an executable test of meaning. When a verdict
+eliminates every candidate, the scenes that did it go back to the proposer as counterexamples, and the
+proposer must produce a reading consistent with all verdicts so far (5.6). So the machine *selects*
+among readings and also *drives the creation* of readings that the proposer did not first produce.
 
-**Limits, stated here so that no claim rests on them:**
+**Limits** (stated so that no claim rests on them):
 
-- **Bounds.** A scene exists only if the two readings differ on some structure the solver can reach.
-  - The finite engine reaches structures up to a bound.
-  - The arithmetic backend (5.3) reaches integer and rational arithmetic and some unbounded domains
-    through z3.
-  - Readings that differ only beyond both reaches get no scene. The room says so ("no difference found
-    up to n, and none in arithmetic").
-- **Cost.** Finding a scene is NP-hard in general. Search time is measured and published (5.11,
-  row 12), and a search that runs out of time is reported as such.
-- **Vocabulary.** A verdict transfers to another claim only through a concept the claim uses, and the
-  match is a fallible proposer step (5.2).
+- A scene exists only where the readings differ within reach. The finite engine reaches structures up
+  to a bound. The arithmetic engine (5.3) reaches *linear* integer and real arithmetic. It also
+  attempts nonlinear real arithmetic with a measured success rate.
+- Search is NP-hard. Search times are published (row 12), and a search that times out says so.
+- A verdict transfers between claims only through a concept match, which is a fallible proposer step.
 
-**The claim ladder, fixed now.** Hypotheses H1–H5 are defined in 5.7.
+**The ceiling, acknowledged.** Without counterexample-guided generation, the machine's best case is
+the proposer's best sample (pass@N). Selection among candidates is prior art (5.2). The result that
+would break this ceiling is **H6** (5.8): faithfulness above the proposer's own oracle-selected pass@N
+at equal proposer tokens.
 
-| Claim | Requires |
+**The claim ladder.** The hypotheses are defined in 5.8.
+
+| Claim | Requires all of |
 |---|---|
-| **As good as or better than LLMs as an innovation** | **Qualitative bar.** A weak judge using the machine reaches *expert-level* faithfulness on perturbed, held-out, human-keyed items where the frontier proposer alone does not. It closes at least half of the proposer's remaining error, at a cost in expert time at least 10× lower, in at least 3 domains with external keys (H1-Q). And the machine's own judgement-compute curve dominates the compute-matched LLM frontier (H2). If the weak judge is only Haiku, the claim says "weak model judges". "Non-experts" needs the lay arm (H1-L). |
-| A new and better way to supervise formalisation | H1 (scene supervision beats formula supervision, at least 8 points) and H2. |
-| Judged meaning accumulates into a reusable asset | H3 (a verdict-trained reranker improves with records and fails under placebo) or H4 (reuse with no measured harm). |
+| **As good as or better than LLMs as an innovation** | **H1-Q**: a weak judge with the machine reaches expert-level faithfulness where the proposer alone does not, closes at least half of the proposer's remaining error, and costs at least 10× less expert time (protocol in 5.8). **H2**: solver-found scenes beat solver-free, LLM-written scenarios and every compute-matched baseline. **H6**: the ceiling above is broken. All three must hold in each of the three domains: law, everyday language and maths. If the judge is only Haiku, the claim says "weak model judges". "Non-experts" needs H1-L. |
+| A new and better way to supervise formalisation | H1 and H2. |
+| Judged meaning accumulates into an asset | H3 or H4. |
 | A traceable formalisation room | None of the above holds. |
 
-## 5.2 Concepts: the unit of transfer
+## 5.2 Prior work, the difference, and the arm that isolates it
 
-These parts were accepted in round 3: the shared definitions with senses (`ufm/2`, `library/<scope>.json`,
-`uses`), closure signatures, conditional provenance with suspension, the missing-sense flag, scope,
-versions and the impact preview. Round 3 asked for corrections, made here:
-
-- **Cost.** Evaluating a sense on a test world costs `fn: O(n^q)` (n the world size, q the quantifier
-  depth). A sense that uses defaults costs one minimisation per test, which is a solver call. The
-  published times (5.11) include both.
-- **Slip or sense shift, by likelihood ratio.** For a concept in one scope, compare two models:
-  - M1: one sense, with each verdict wrong independently at rate ε (the layer's measured rate).
-  - M2: two senses, with the best split of the claims between them. Its prior odds are 1:20 against.
-
-  A split is proposed only when the posterior odds favour M2 by more than 10. One conflicting verdict
-  first triggers a re-ask with a fresh scene that tests the same distinction. A test covers the
-  silent-shift case and the slip case: 2 slips among 20 verdicts at ε = 0.1 must *not* split.
-- **Ties before the cap.** Before combinations of senses are built, the machine asks concept-local
-  questions about the concept with the highest entropy. It stops when at most 16 combinations have
-  weight of at least 1% of the leader's, or when no concept-local question can reduce the count.
-  Only then does the cap apply. Pruned combinations are listed and flagged "pruned without a question".
-
-## 5.3 Coverage: an arithmetic and unbounded backend
-
-`z3-solver` 5.5.0 (the npm WASM build) installs and runs here. A test run on 2026-12-10 solved an
-integer system and returned a model. It becomes the second engine behind one interface,
-`findScene(readingA, readingB, context)`:
-
-- **Finite engine:** sorts without arithmetic, as now, with DRUP certificates.
-- **Arithmetic engine:** sorts typed `Int` or `Rat`, and functions such as `+`, `*` by constants, `<`
-  and thresholds. It returns a model as a scene. Amounts are shown on the scale view. Quantifiers over
-  unbounded sorts are tried with z3's model-based instantiation, and "unknown" is reported as unknown,
-  never as "no difference".
-- **Certificates.** z3 answers "unsat" without a proof the machine can check. These answers are marked
-  "found by z3, not certified" in the Checks panel. Where the claim is core-Lean expressible over `Nat`
-  or `Int`, CI re-checks it with `decide` or `omega`. `lean-status.json` (row 1) records which.
-- **What this opens:** SARA's amounts, miniF2F statements with concrete numbers, and the rationals'
-  density as an actual statement about `Rat`.
-- **The artefact check** stays for the finite engine. Every finite answer is recomputed at n+1 and at
-  2n (doubling), and an answer that changes at either size is an artefact. A test checks a known case:
-  "there are at most 3 things" gives one answer at n = 3 and the other at n = 4 and n = 6.
-
-## 5.4 Deontic questions, grounded in the engine
-
-Readings constrain `better` but do not determine it. So, in every outcome scene, `better` is
-**the least strict order containing the pairs that the reading forces** on that scene's outcomes. That
-is the transitive closure of the forced pairs. The engine computes it directly (forced pairs, then
-closure) and checks that it is irreflexive. If it is not, the reading is inconsistent on that scene, and
-the room says so.
-
-Write `fn: Best(S)` for the outcomes in S that no outcome in S beats under this least order.
-
-- **Allowed(o):** o is in Best(all outcomes).
-- **Required(φ):** every outcome in Best(all outcomes) satisfies φ.
-- **Conditional, written O(φ | ψ):** every outcome in Best(the outcomes satisfying ψ) satisfies φ.
-
-**Binding.** Each deontic question is about one named tenant and one named month in the scene ("Ana,
-March"). φ and ψ are evaluated at that tenant and month only.
-
-**Test.** In every scene the room offers for the rent example's survives-or-lapses choice point,
-O(pays Ana March | ¬onTime Ana March) is true on reading A and false on reading C.
-
-## 5.5 Traceability, including the study's own judgements
-
-The parts accepted in round 3 stay as they are:
-
-- the concept page;
-- matches as challengeable steps;
-- the retrieval set with scores;
-- repair rounds as steps;
-- surrogate reasons and error rates;
-- replay that equals a rebuild;
-- glosses everywhere.
-
-Round 3's three gaps are fixed:
-
-- **Repeated attribution.** For each choice point, the machine proposes k = 5 times with all retrieved
-  records and 5 times without each group. It reports frequencies: "'on or before' in 5/5 with your
-  verdicts on 'by', 1/5 without". When the two 95% intervals overlap, it reports "not attributable".
-- **Alternative splits.** The question card can open the 3 best candidate scenes, with their expected
-  information gain and size. That shows why this question was chosen over the others.
-- **The study's judgements are records.** Every vocabulary match to a gold signature, every reading
-  matched to an AmbiEnt disambiguation, every exclusion (and its reason), and every accepted F3
-  translation is written to `eval/judgements/` as a JSON record. The study report links each number to
-  the records behind it.
-
-## 5.6 Verdict data at scale (the flywheel)
-
-For each training item:
-
-1. A toolless proposer writes readings from the informal text alone.
-2. The engines find distinguishing scenes.
-3. A judge answers them.
-4. Each verdict becomes a record (text, scene, readings, verdict, judge, layer).
-
-**Judge layers**, always kept separate:
-
-- **Haiku 5.5:** the weak model.
-- **Surrogate pair:** Opus and Haiku agreeing.
-- **Oracle:** the external gold, used only in the oracle arm.
-- **People:** in the pilot.
-
-**Records per item are capped at 8**, so that scaling counts distinct items, not repeated questions
-about the same item.
-
-## 5.7 Hypotheses and the studies
-
-**H1: scene supervision beats formula supervision for weak judges.**
-
-- **Arms:**
-  - "scenes": the judge answers the room's questions;
-  - "formulas": the judge reads the candidate formulas with their glosses and picks one;
-  - "alone": the proposer's top reading.
-- **Budget.** Each item gets the same judge time: 3 minutes for people, and a matched token budget for
-  Haiku. The other cost measure is reported too.
-- **H1-Q** is the qualitative version, with its bar in 5.1. "Expert-level" means agreement with the
-  gold at or above the agreement of a second, independent expert with that gold (see H1-L).
-
-**H1-L, the lay arm.**
-
-- **Design.** Within-subject crossover. Each person does both conditions on different items. Item sets
-  and condition order are counterbalanced and randomised by a fixed seed.
-- **People.** n is set by a power analysis on the Haiku arm's variance, with at least 12 lay people. E
-  is excluded from the lay arms, because E knows the hypotheses.
-- **The second expert** for "expert-level" is a person E is asked to find. If none is found, H1-Q's
-  human version is "not established".
-- **If the lay arm cannot run,** H1-L and every claim that names non-experts are "not established".
-
-**H2: the machine's own scaling axis (judgement compute).**
-
-- For each held-out item, plot faithfulness against the number of judged scenes (1, 2, 4, 8, 16) and
-  against cost (judge tokens, or judge minutes for people).
-- **Compute-matched baselines** at each budget:
-  - best-of-n with self-verification by the proposer;
-  - an LLM judge choosing among n candidates;
-  - two-model debate judged by Haiku.
-- **Bar.** The machine's curve is above every baseline at 3 or more budget points, with 95% intervals
-  that do not overlap, in at least 3 domains. Holm correction is applied across domains.
-- No library is involved, so H2 is attributable to the scene mechanism itself.
-
-**H3: verdicts as a reward model.**
-
-- Records train a scene-verdict predictor: few-shot Haiku over retrieved records, or a small local model
-  if a model host is allowed. The predictor reranks proposer samples by the predicted verdicts on their
-  distinguishing scenes.
-- **x-axis:** distinct training items (10, 30, 100, 300, 1000, as many as the pool allows).
-- **Arms:**
-  - real verdicts;
-  - shuffled verdicts (placebo);
-  - oracle verdicts (the ceiling);
-  - (b) the same records, the same retriever and the same 40-record budget, given to the proposer as
-    plain text with no reranker.
-- **Bar.** The slope per decade is at least 3 points, with its interval above 0. The placebo slope's
-  interval includes 0. Real beats (b) by at least 5 points at the largest size.
-- **Scoring is concept-disjoint**, and is renamed honestly: H3 tests *verdict records as training data
-  for a reranker*, not the library.
-
-**H4: the library (reuse) is safe.**
-
-- **Setting:** items whose concepts *are* in the library (reuse, scored separately), where the library's
-  tests and repair fire.
-- **Bar.** Faithfulness is non-inferior within the 95% interval while questions fall. Wrong transfer
-  has a Clopper–Pearson upper bound of at most 5% over at least 150 transfers.
-- No novelty is claimed from H4.
-
-**H5: compiled-but-wrong statements (F3).**
-
-- **Sets.** Real wrong–correct pairs, taken from the version histories of public benchmarks:
-  - statements changed between miniF2F releases;
-  - statements changed between FOLIO's original and revised releases;
-  - FOLIO's published gold-error audits;
-  - ProofNet statements that were later corrected, if a corrected release exists.
-
-  The sets are mixed 1:1 with matched correct statements.
-- **Task.** Each item is a formula plus its informal text: is the formula faithful?
-- **The room:** it proposes from the informal text alone and never sees the other version. It flags
-  "not faithful" if the formula is not equivalent, within reach, to the reading its questions select.
-  The questions are answered by the gold (the correct version, evaluated on the scene) in the primary
-  analysis, and by Haiku in the secondary one.
-- **The LLM judge:** Opus 5.5, given the same informal text and formula.
-- **Primary measure:** balanced accuracy (the mean of sensitivity and specificity). Both are reported.
-  McNemar's test is run on paired items.
-- **Translation into `ufm`:**
-  - FOLIO's FOL goes through a deterministic compiler, `eval/fol2ufm.mjs`.
-  - Lean statements go through a toolless translator, whose output is checked for equivalence with
-    z3 against the original. The original's arithmetic and finite parts are compiled to SMT by a small
-    deterministic Lean-term printer for the core fragment.
-  - Statements that need Mathlib structures beyond arithmetic (topology, analysis) are excluded and
-    counted.
-
-**Domains and keys** (hosts requested from E on 2026-12-10). The counts are approximate, from the
-papers, and are recounted on download.
-
-| Domain | Key | Approx. size | Usable for |
+| Prior work | What it does | What differs here | Arm that isolates the difference |
 |---|---|---|---|
-| Law | SARA: 9 sections, expert Prolog, about 376 cases with a train/test split | With z3, amounts are in reach. The cases not expressible are counted. | H1, H2, H3, H4 |
-| Everyday logic | FOLIO: about 487 premise sets with gold FOL, about 1,430 conclusions | Nearly all, by `fol2ufm` | H1, H2, H3, H5 |
-| Ambiguity | AmbiEnt: about 1,645 sentences with disambiguations | All, for coverage of readings | H1 (coverage of readings), H2 |
-| Maths | miniF2F: 488 statements | The arithmetic and number-theory share, estimated at about half, reachable by z3 | H1, H2, H5 |
+| TiCoder (Lahiri et al. 2022; Fakhoury et al. 2024) | The user judges generated tests to pin down code intent | The domain is meaning across logics (classical, counting, default, deontic, arithmetic), not code. Scenes are solver models, not sampled tests. The judges are lay people. | H2 "solver-free" arm (an LLM writes the distinguishing scenarios); H1-L |
+| ClarifyGPT; clarification QA; CLAM | Sample candidates, find where they disagree, ask a clarifying question | Questions are *models that provably separate* the candidates, found by a solver | H2 "solver-free" and "random-scene" arms |
+| Jha et al. 2010 (distinguishing inputs); query by committee | Distinguishing inputs for synthesis; disagreement-driven active learning | Applied to natural-language meaning with lay judges; counterexample-guided *generation* of new readings | H6 |
+| CodeT; test-time compute; best-of-n with self-verification | Spend more model compute to choose better samples | The extra compute is *judgement on solver scenes* by a weak judge, not model self-assessment | H2 compute-matched baselines, counting all tokens |
+| RLHF reward models | Preferences train a reward model | Verdicts are on executable scenes, so they can be re-run against any formula in the vocabulary | H3 (placebo arm and oracle arm) |
+| Scalable oversight; weak-to-strong; debate | A weak judge supervises a strong model | The weak judge judges concrete situations, not arguments or answers | H2 debate arm; H1 "formulas" arm |
+| Symbolic-equivalence and consistency reranking in autoformalisation (Li et al. 2024) | Rerank candidates by agreement among themselves | Ranking uses the *judge's* verdicts, not agreement between candidates | H2 "LLM-judge" arm; H3 |
+| Logic-LM, SatLM, LINC | An LLM translates and a solver reasons | Here the solver *questions the meaning*; it does not just execute a translation | H1 "alone" arm (the translation without questions) |
+| SARA, Catala, L4, Logical English | Expert-written executable law | Lay-judged concept tests with shared posteriors, scopes and an impact preview | H4 (no novelty claimed) |
+| DreamCoder, LILO, Stitch; "Library learning doesn't" | Libraries that are learned and reused | Concepts are judged meanings with tests; the placebo control catches non-use | H3 and H4 placebo arms |
 
-If fewer than 3 domains have usable keys, the "at least 3 domains" bars cannot be met, and every claim
-that needs them is "not established". Bars are never lowered to the number of domains that happen to
-be available.
+## 5.3 Coverage: the arithmetic engine, and where it runs
 
-**Vocabulary matching for scoring.** Both conditions are run and reported:
+- **Scope.** The backend is z3-solver 5.5.0 (npm, WASM). It is linear integer and real arithmetic
+  first. `Rat` is modelled by z3's `Real`, which is sound for linear terms only (the first-order
+  theories of ℚ and ℝ agree there). Claims that multiply `Rat` variables are rejected with that reason.
+  Nonlinear *real* arithmetic is attempted with nlsat under a 3 s budget. Its success rate is measured
+  on a random sample of 50 miniF2F statements before any maths count is published. Nonlinear integer
+  arithmetic returns "unknown", and the machine shows it as unknown.
+- **Where it runs.** The WASM file is 40.5 MB and needs SharedArrayBuffer, which means the page must
+  be cross-origin isolated. So:
+  - the CLI, CI and the evaluation harness run it in node;
+  - a separate cross-origin-isolated build, served with COOP and COEP headers through a service worker
+    (coi-serviceworker), runs it in a Worker;
+  - the claude.ai artifact keeps the finite engine only. For arithmetic claims, the room shows
+    "arithmetic engine not available in this page. Run `node cli.js run <file>`, or open the full
+    build", and lists what was not checked.
+- **Timing.** z3 initialisation (measured at about 150 ms in node) counts in row 12's budget wherever
+  z3 is used.
+- **Display.** A z3 model becomes a finite scene. Only the elements the model names are drawn. An
+  `else` default is drawn as one box labelled "every other number". Amounts appear on the scale view.
+  For "unknown", the room explains which part was nonlinear or unbounded, and that the search could not
+  decide.
+- **The artefact check** for the finite engine recomputes every answer at n+1 and at 2n. A test case:
+  "at most 3 things" gives one answer at n = 3 and the other at n = 4 and n = 6.
 
-- (i) **Signature given:** the proposer gets the gold predicate names and types.
-- (ii) **Signature free:** a deterministic search over bijections between proposer and gold predicates
-  (types must agree, argument permutations included) picks the one that maximises bounded equivalence.
-  The match is a record in `eval/judgements/`.
+## 5.4 Concepts (accepted parts kept), with the corrected rules
 
-**AmbiEnt scoring without a model judge.** Each written disambiguation is an unambiguous sentence. A
-separate toolless proposer formalises it alone, and the engines check whether some reading of the room
-is equivalent to it. This is labelled "model-formalised, engine-checked".
+The parts accepted earlier are kept: shared definitions with senses, closure signatures, conditional
+provenance, the missing-sense flag, scope, versions, the impact preview, and breaking ties before the
+16-combination cap. Cost is `fn: O(n^q)` per evaluation, plus one minimisation for default senses.
 
-**Contamination.**
+**Slip or shift, marginalised.** For a concept in one scope, two models are compared:
 
-- Nonce rewrites: defined terms and entities are renamed, and thresholds and dates are shifted.
-- Perturbed SARA gold is relabelled by SARA's own rules, through `eval/datalog.mjs` (stratified
-  negation, plus z3 for amounts). That evaluator is first tested against SARA's published answers.
-- A ceiling pilot runs arm "alone" on 20 dev items per domain. Bars apply to the perturbed sets.
+- **M1:** one sense, and each verdict is wrong independently at rate ε.
+- **M2:** two senses, with each claim assigned to either sense with probability 1/2, *summed over all
+  assignments*. Per claim, the likelihood is 0.5 × L(sense 1) + 0.5 × L(sense 2). Prior odds are 1:20.
 
-**Pre-registration and freezing** (`eval/preregistration.md`):
+A split is proposed when the posterior odds for M2 exceed 10.
 
-- **Before the ceiling pilot:**
-  - Data is split into dev and test by SARA's split, or by a seeded split.
-  - SHA-256 hashes of the test files are committed.
-- **Frozen on dev, before any test item runs:**
-  - prompts;
-  - judge prompts;
-  - retrieval settings;
-  - the scene renderer.
-- **Who reads test gold.** The orchestrating session never opens test gold. A scorer script reads it,
-  and its output is the only thing the session sees.
-- **Multiplicity.** Holm correction over the named comparisons: H1 per domain; H2 per domain; H3's two
-  decisive contrasts.
-- **Underpowered results.** If the power analysis needs more items than exist, that hypothesis is
-  "exploratory" and supports no claim.
-- **Budget.** At most 8,000 model calls. If the budget runs out, the results so far are exploratory.
-- **Repeats.** Every arm runs 3 times, and the spread is reported.
+A simulation at ε = 0.1, with 2 verdicts per claim and 4,000 trials, gave these rates:
 
-**Leakage.**
+| Verdicts | False split | Shift detected (30% of claims) |
+|---|---|---|
+| 20 | 0.05% | 49% |
+| 40 | 0% | 77% |
+| 100 | 0% | 96% |
 
-- Proposers, judges and translators run as a custom agent with no tools.
-- Each gold file holds a canary string. Any transcript that contains it is voided.
-- Gold lives outside the directory the run reads from.
+These are pre-registered as tests. The false-split rate must stay at or below 5% at n = 20, 40 and
+100. The detection rates are reported.
 
-**The pilot.** E has been asked for people and a date, and both are entered here when known.
+**Display.** The room shows the odds, ε, n and which claims went to which sense.
 
-- **The H1-L crossover** comes first.
-- **It also measures:**
-  - the "Can't tell" rate;
-  - the slip rate, from repeated scenes;
-  - cross-clause sense stability, from paired concept-local questions;
-  - verdict time.
+## 5.5 Deontic questions: addressee-relative preference
 
-## 5.8 Harness
+The deontic route's preference is relative to an **addressee and an occasion**:
+`better(u, v, t, m)` means outcome u is better than outcome v for tenant t in month m. In general it
+is relative to the addressee and the occasion the norm binds. The pairs a reading forces are computed
+for each (t, m) separately. For each (t, m), the order is the least strict order containing that
+pair's forced pairs, that is, their transitive closure. Write `fn: Best_(t,m)(S)` for the outcomes in S
+that no outcome in S beats under that order.
 
-- **Runner.** `eval/harness.mjs` writes one prompt file per call and a manifest. This session runs the
-  toolless agents in batches of about 20 and stores (prompt, answer, model, hash) in
-  `eval/transcripts/`. The scorer is offline.
-- **Models.** Proposer: Opus 5.5. Weak judge: Haiku 5.5. LLM judge and debate: Opus 5.5 and
-  Haiku 5.5.
+- **Allowed(o) for t, m:** o is in Best_(t,m)(all outcomes).
+- **Required(φ) for t, m:** every outcome in Best_(t,m)(all outcomes) satisfies φ at t, m.
+- **Conditional O(φ | ψ) for t, m:** every outcome in Best_(t,m)(the ψ-outcomes) satisfies φ at t, m.
 
-## 5.9 Order of work, with the referee at each milestone
+Round 1's "Owed now" is replaced by O(φ | ψ), because it was descriptive, not normative. Row 6 records
+this.
 
-1. **Correctness.** Rows 1–4 and 13, and the carried-over items. Then the referee.
-2. **The person's experience.** Rows 5–12. Then the referee.
-3. **New pieces.** The z3 backend, the deontic least order, the concept library, the harness, the
-   toolless agents, `fol2ufm` and `datalog.mjs`. Then the referee.
-4. **Pre-registration.** The ceiling pilot (dev only), then freezing. Then the referee on the
-   pre-registration.
-5. **The studies,** in this order: H2 (cheap, and it decides the top claim), then H1, H5, H3 and H4.
-   Then the referee on everything.
-6. **The PR and the live app.**
+**Tests:**
 
-## 5.10 Risks
+1. A scene where Ana pays on time and Ben does not, and the reverse, does not make reading A
+   inconsistent.
+2. Among the ψ-outcomes the scene finder must include one where Ana never pays. With that outcome
+   present, O(pays Ana March | ¬onTime Ana March) is true on A and false on C, in every scene offered
+   for that choice point.
+
+**Display.** The outcome view shows the forced pairs, the closure, and why each outcome is or is not
+Best.
+
+## 5.6 Counterexample-guided generation (breaks the ceiling)
+
+A new reading is requested when any of these happens:
+
+- the weight of every candidate falls below 5% of the prior;
+- the missing-sense flag fires;
+- the judge answers "none of these".
+
+The proposer then gets the informal text, the scenes and their verdicts (rendered as in the room), and
+the rejected readings. It must return a reading that agrees with every verdict. The engine checks
+agreement exactly before the reading is admitted. This repeats for at most 3 rounds. Each admitted
+reading is a step marked "generated from your verdicts on scenes 3, 5 and 6".
+
+## 5.7 Traceability
+
+These parts were accepted earlier and are kept:
+
+- the concept page
+- matches as steps
+- retrieval sets
+- repair rounds
+- surrogate reasons
+- replay equals rebuild
+- glosses
+- the 3 best alternative splits, with their expected information gain
+- the study's judgements as records in `eval/judgements/`
+
+Round 4 asked for these changes:
+
+- **Attribution by Fisher's exact test.** For each choice point, k = 5 proposals are made with the
+  retrieved group and 5 without it. A choice is attributed to the group when Fisher's two-sided exact
+  test gives p below 0.05.
+  - 5/5 against 0/5 gives p = 0.008: attributed.
+  - 5/5 against 1/5 gives p = 0.048: attributed. This is the smallest attributable difference at k = 5.
+  - 4/5 against 1/5 gives p = 0.21: "not attributable".
+
+  A test checks all three cases.
+- **New displays:** the LR odds (5.4), the deontic pairs and closure (5.5), z3 renderings and
+  explanations of "unknown" (5.3).
+- **Study discoverability.** Every point on the H2 curve links to the scenes and verdicts that moved
+  the leading reading at that budget.
+
+## 5.8 Hypotheses and studies
+
+**Domains, counted as three:**
+
+- **law:** SARA;
+- **everyday language:** FOLIO and AmbiEnt together, as one domain;
+- **maths:** miniF2F, the subset the engines can reach.
+
+Science has no external key that can be fetched here. "Every statement" is therefore **untested in
+science**, and the report says so. The top bar needs all three domains. If any domain lacks usable
+items, the top claim is "not established". Bars are never lowered.
+
+**Item counts.** The published sizes, to be recounted on download:
+
+- SARA: 9 sections, about 376 cases.
+- FOLIO: about 487 premise sets, about 1,430 conclusions.
+- AmbiEnt: about 1,645 items.
+- miniF2F: 488 statements.
+
+These cannot be measured before download, so they are computed in **step 0 of the pre-registration**,
+before any bar is fixed or any arm runs:
+
+- the SARA cases outside linear reach;
+- the number of FOLIO gold errors;
+- the change pairs per source;
+- the linear and nlsat-reachable share of miniF2F.
+
+**Rule:** a hypothesis is testable in a domain only if that domain has at least the n its power
+analysis requires. Otherwise it is "exploratory" there and supports no claim.
+
+**Judge and pool (all arms).**
+
+- **Weak judge:** Haiku 5.5, the same model in every arm. The gold never judges, except in the
+  arms marked oracle or ceiling.
+- **Candidate pool:** per item, 16 readings proposed once by Opus 5.5 and shared by every arm.
+- **Tokens:** every arm counts all model tokens, proposer included. Solver CPU time is reported.
+
+**H1: scene supervision beats formula supervision.**
+
+- **Arms:** "scenes" (the machine at budget b); "formulas" (Haiku reads the 16 candidates with glosses
+  and picks one); "alone" (Opus's top reading).
+- **Bar:** scenes minus formulas is at least 8 points. The paired, item-level difference has a 95% CI
+  that excludes 0, per domain, with Holm correction.
+
+**H1-Q (the top bar).**
+
+- **Expert reference.**
+  - Everyday language: FOLIO's published audited gold-error rate.
+  - Law and maths: a second, independent expert formalises 60 items per domain unaided. That estimates
+    their agreement with the gold to about ±10 points, and this precision is stated.
+- **"Expert-level":** faithfulness at or above the expert reference.
+- **Expert time.**
+  - The second expert's timed minutes per faithful formalisation, unaided, on those 60 items.
+  - Against: expert minutes per faithful formalisation in the machine arm. The expert only audits the
+    machine's final reading on a 20% sample (timed). Cost is the audit time divided by the number of
+    faithful items.
+  - Bar: a ratio of at least 10.
+- **Closing error:** (machine − alone) / (1 − alone) is at least 0.5, with a paired bootstrap CI above
+  0.3.
+
+**H1-L (lay people).**
+
+- **Design:** within-subject crossover. Each person does scenes on some items and formulas on others.
+  Items and the order of conditions are counterbalanced with a fixed seed. Each item has 3 minutes.
+  E is excluded.
+- **Power:** n is set from **human** variance. The first 4 participants form an internal pilot, and
+  their data estimate the variance. The pre-registration takes the larger of that n and 12. If the
+  lay arm cannot run, H1-L, and every claim that names non-experts, is "not established".
+- **Secondary outcome:** choosing splits by expected human accuracy × information gain. Per-view
+  agreement comes from the pilot. This is compared with information gain alone, on later participants.
+
+**H2: solver scenes against every alternative at matched compute.**
+
+- **Judge budgets:** b = 1, 2, 4 and 8 judged questions. One adaptive run of 8 gives all four points.
+- **Arms:**
+  - the machine;
+  - **solver-free** (Opus writes a distinguishing scenario in words for the leading candidates; Haiku
+    judges it);
+  - **random-scene** (a random world from the bound);
+  - best-of-16 with Opus self-verification at matched tokens;
+  - an LLM judge (Opus picks among the 16);
+  - debate (two Opus instances and a Haiku judge, at b = 4 and 8 only).
+- **Bar:** the machine beats every arm at b = 4 and b = 8. Each paired item-level difference has a
+  95% CI that excludes 0, with Holm correction across arms and domains.
+- **The headline contrast** is the machine against solver-free.
+- **AmbiEnt.** Each item is run once per written disambiguation. The judge is told the intended
+  meaning in words (the disambiguation sentence), and success means the leading reading is equivalent
+  to that disambiguation's formalisation.
+
+**H3: verdicts as reranker data.**
+
+- **What it is:** few-shot Haiku over retrieved records. This is honestly in-context learning.
+- **Training items:** 10, 30, 100 and 300 distinct items per domain, with at most 8 records each. The
+  slope is fitted **per domain**. Concepts are disjoint: an item is scored only if none of its concepts
+  is in that domain's training records. Other domains' records are not used in H3.
+- **Arms:** real verdicts; shuffled (placebo); oracle; plain text with the same retriever and budget.
+- **Bar:** the slope per decade is at least 3 points with its CI above 0, the placebo's CI includes 0,
+  and real beats plain text by at least 5 points at 300.
+
+**H4: the library is safe for reuse.**
+
+- **Bar:** non-inferior within the 95% CI. Wrong transfer has a Clopper–Pearson upper bound of at most
+  5% over at least 150 transfers.
+- No novelty is claimed.
+
+**H5: compiled but wrong.**
+
+- **Pairs:** wrong and corrected versions of the same problem, from:
+  - miniF2F releases;
+  - FOLIO's original and revised releases;
+  - FOLIO's gold-error audits.
+
+  The correct version of each pair is its **matched correct statement**. Each problem contributes both
+  versions, so the set is exactly balanced.
+- **Primary:** the room's questions answered by **Haiku**. The comparator is the Opus judge given the
+  same informal text and formula. The measure is balanced accuracy, with McNemar's test on paired
+  items.
+- **Ceiling:** the gold-answered room, reported as a coverage diagnostic only.
+- **Minimum:** 60 pairs per source for a confirmatory test. Below that the result is exploratory.
+- **Lean statements:** a surface-syntax parser for a whitelisted subset (`Nat`, `Int` and `Real`
+  literals; `+`, `-`, `*`, `/`, `^` by constants; `%`; `∣`; `Finset.sum` over `range` with a
+  constant bound; `Nat.Prime` as a bounded predicate). Everything else is excluded and counted.
+- **FOLIO:** `eval/fol2ufm.mjs`, a deterministic compiler.
+
+**H6: breaking the candidate ceiling.**
+
+- **Arms at equal proposer tokens:** the machine with counterexample-guided generation, against the
+  **oracle-selected pass@N** (the gold picks the best of N samples, N matched to the same tokens).
+- **Bar:** the machine's faithfulness exceeds the oracle-selected pass@N, with a paired CI above 0, in
+  each domain. The share of faithful final readings that appear nowhere in the pass@N samples is also
+  reported.
+
+**Vocabulary matching (scoring).** Two conditions, reported side by side:
+
+- **(i) Signature given.**
+- **(ii) Signature free.** Predicates are grouped by type and arity. Within a group, all bijections
+  are searched if there are at most 10⁵ of them. Otherwise a greedy match by pairwise bounded agreement
+  is made and improved by local swaps. A predicate whose type or arity matches nothing is unmatched and
+  scored as a disagreement. Each match is logged as a record.
+
+**Contamination, freezing and leakage** (accepted in round 4, kept):
+
+- nonce rewrites;
+- SARA relabelled by `eval/datalog.mjs`, tested against SARA's published answers first;
+- a ceiling pilot on dev items;
+- test hashes committed before any run;
+- prompts, retrieval and renderer frozen on dev;
+- a scorer-only gold reader;
+- Holm correction;
+- the underpowered-means-exploratory rule;
+- toolless agents, canaries, and gold kept outside the run directory.
+
+## 5.9 Budget and harness
+
+**Calls per item** (one repeat):
+
+| Step | Calls |
+|---|---|
+| Pool | 2 |
+| Machine | 8 |
+| Solver-free | 8 |
+| Random-scene | 8 |
+| Best-of-n | 4 |
+| LLM judge | 4 |
+| Debate | 10 |
+| H1 formulas | 1 |
+| H6 generation | up to 3 |
+| **Total** | **about 48** |
+
+The power calculation uses a paired binary SD of 0.4. Detecting 15 points (the effect the top bar
+implies) needs 56 items per domain, and 10 points needs 126.
+
+**Plan.** 60 items per domain × 3 domains × 48 calls comes to about 8,600 calls for H1, H2 and H6.
+H5 adds about 1,500 (about 150 pairs × 10). H3 adds about 3,000 (300 training items × 8, plus
+evaluation). The total is **about 13,000 calls**. Repeats run on a 20% subsample (about 1,700 more).
+**The cap is 15,000.**
+
+**Order arms are dropped in if the cap binds:**
+
+1. debate
+2. random-scene
+3. the repeats subsample
+4. H3's 300 point
+
+The machine, solver-free, best-of-n and LLM-judge arms are never dropped.
+
+**Harness.**
+
+- **Preferred:** an API key as an environment secret. The harness (`eval/harness.mjs`) then calls the
+  models directly from node with logged transcripts. E is asked for this, because it is the realistic
+  way to run 13,000 calls.
+- **Without a key:** calls run as toolless Claude subagents from this session, about 20 per batch.
+  13,000 calls is about 650 batches over many sessions. If that proves impractical, the run stops at
+  the cap actually reached, and everything beyond it is exploratory.
+
+## 5.10 Order of work, with the referee at each milestone
+
+1. **Correctness:** rows 1–4 and 13, plus the items carried over. Then the referee.
+2. **Experience:** rows 5–12. Then the referee.
+3. **New pieces:** z3 (node and the cross-origin-isolated build), the addressee-relative deontic order,
+   counterexample-guided generation, concepts, the harness, `fol2ufm`, `datalog.mjs` and the Lean
+   subset parser. Then the referee.
+4. **Pre-registration:** step 0 counts, the ceiling pilot and the internal lay pilot, then freezing.
+   Then the referee.
+5. **Studies:** H2 first, then H6, H1, H5, H3 and H4. Then the referee on everything.
+6. **Release:** the PR and the live app.
+
+## 5.11 Risks
 
 - **Data stays blocked.** Steps 1–3 do not need it.
-- **z3 is too slow in the browser.** The arithmetic engine runs in a Web Worker with a time budget, and
-  "unknown" is reported as unknown.
-- **H2 fails.** The top claim is not made, as the ladder says.
+- **No API key, and subagent batches are too slow.** The cap reached is reported, and the rest is
+  exploratory.
+- **H2 or H6 fails.** The top claim is not made.
 
-## 5.11 The 14 build changes, with acceptance tests
+## 5.12 The 14 build changes, with acceptance tests
 
 | # | Change | Acceptance test | Status |
 |---|---|---|---|
-| 1 | CI writes `lean-status.json` (per file, per theorem, toolchain, commit). The app's Lean strings (`app.js:155`, `:513`, `:517`, `:530`) read it, and say "not yet checked" otherwise. The eval claims are added to the Lean job. | A test fails if any Lean string in `app/` does not read the status file. One theorem per reading per world. CI is green with the eval claims. | **To do.** Done so far: CI green on `3eaa44b` with Lean pinned to v4.36.0. Finite mode uses Bool vocabulary, and defined predicates are `Prop` abbrevs decided through `decExistsFin`/`decForallFin`. |
-| 2 | Overclaims. The artefact check is kept with doubling (5.3). The Kleene engine and Mathlib-in-CI are dropped and stated. The degenerate lint. Every route has a tested example or `built: false`, shown in the room. `bench` is removed. The delete-a-route test. The README and 4.12 written from the code. | Route coverage, delete-a-route and every CLI command run, each as a test. | To do |
-| 3 | Pieces searched to the bound. Unsettled pieces shown as neutral. Hypothesis necessity for theorems. The abelian misreading. | No idle piece below the bound. The S3 split comes first. | To do |
+| 1 | CI writes `lean-status.json`. The app's Lean strings (`app.js:155`, `:513`, `:517`, `:530`) read it. Eval claims are added to the Lean job. | A test that every Lean string reads the file; one theorem per reading per world; CI green including the eval claims. | To do. CI is green on `3eaa44b`, Lean is pinned at v4.36.0, and the finite mode uses Bool vocabulary. |
+| 2 | The artefact check keeps doubling. The Kleene engine and Mathlib-in-CI are dropped, and the README says so. The degenerate lint. Every route has a tested example or `built: false` shown in the room. `bench` is removed. The delete-a-route test. The README and 4.12 are written from the code. | Route coverage, the delete-a-route test, every CLI command. | To do |
+| 3 | Pieces are searched to the bound. Unsettled pieces are neutral. Hypothesis necessity. The abelian misreading. | No idle piece below the bound; the S3 split comes first. | To do |
 | 4 | `nextQuestion` follows the leader. | The every-student test. | To do |
-| 5 | Persistent steps of every kind, with undo into a bin. | Save, load, rerun and undo tests. | To do |
-| 6 | Deontic questions as in 5.4. The degenerate lint. | The conditional split on every offered scene. The students-piano and smoking-cancer lint. | To do |
-| 7 | Views: scale, tickets, timeline, valuation and branches. Every other route shows "view not built". | A Playwright render test per view, **run in CI** (Chromium installed in the workflow). | To do |
+| 5 | Persistent steps of every kind. Undo into a bin. | Save, load, rerun and undo tests. | To do |
+| 6 | Deontic questions as in 5.5. "Owed now" is replaced by O(φ\|ψ). The degenerate lint. | The two tests in 5.5; the students-piano and smoking-cancer lint. | To do |
+| 7 | Views: scale, tickets, timeline, valuation, branches. "View not built" otherwise. | A Playwright render test per view, in CI. | To do |
 | 8 | Mutants: `no`, ±1, `<->`, `&`, `<`/`<=`. | A test per family. | To do |
-| 9 | Real replay. | Replay equals a rebuild at every k, on two examples. | To do |
-| 10 | Visual fixes. | Stable order, the overlap check at 1280×800 and 390×844, and scope-tree folding, all as Playwright tests in CI. Grammar fixtures. | To do |
-| 11 | Glosses in every card. | No core symbols in any card. | To do |
-| 12 | Speed. Measured 2026-12-10, before the fixes (seconds per full run): s12 19.4; group-own-inverse 11.2; tenants-rent 2.0; s06 1.1; every other room under 1. | First question in under 2 s on every example and eval claim. **Bounded exception:** at most two rooms may exceed 2 s, each under 5 s, with the cause stated. | To do |
-| 13 | Rationals as a statement about `Rat` through z3, plus the core theorem about orders with a midpoint. | A text test, the z3 answer test and CI. | To do |
-| 14 | Novelty: 5.1–5.8. | The pre-registered results, whatever they are. | To do |
+| 9 | Real replay. | Replay equals rebuild at every k, on two examples. | To do |
+| 10 | Visual fixes. | Playwright in CI: stable order, overlap at 1280×800 and 390×844, scope-tree folding; grammar fixtures. | To do |
+| 11 | Glosses. | No core symbols in any card. | To do |
+| 12 | Speed. Measured 2026-12-10, before the fixes, seconds per full run: s12 19.4; group-own-inverse 11.2; tenants-rent 2.0; s06 1.1; all others under 1. | First question under 2 s on every example and eval claim, z3 initialisation included where used. At most two rooms may exceed 2 s, each under 5 s, with the cause stated. | To do |
+| 13 | Rationals: density as a linear statement over z3 `Real` (as `Rat`), plus the core theorem about orders with a midpoint. | A text test, a z3 test and CI. | To do |
+| 14 | Novelty: 5.1–5.9. | The pre-registered results. | To do |
 
-**Carried over from round 1, each with a test:**
+**Carried over from round 1**, each with a test:
 
 - the impossible pets split;
 - the M2 seeded-error test;
 - Home coverage computed;
 - the Checks certificate listing.
 
-## 5.12 What changed from version 3
+## 5.13 What changed from version 4
 
-- 5.1: the limits are stated, and the ladder has a qualitative top bar.
-- 5.2: the cost, the likelihood-ratio rule, and ties broken before the cap.
-- 5.3: new, the z3 backend and doubling.
-- 5.4: the least order and the binding.
-- 5.5: repeated attribution, alternative splits and the study's judgement records.
-- 5.7: H2 is the judgement-compute curve, H3 is the reward model, H4 is the honest library, and H5 is
-  balanced accuracy on real version pairs. It also adds the lay crossover, vocabulary matching,
-  pre-registration rules and item counts.
-- 5.11: row 1 is corrected, and rows 7, 10 and 12 are tightened.
+- 5.1: counterexample-guided generation and the ceiling.
+- 5.2: a new prior-work map.
+- 5.3: z3 scope, where it runs, and its display.
+- 5.4: the marginalised LR rule, with simulated rates.
+- 5.5: addressee-relative order.
+- 5.6: new.
+- 5.7: Fisher attribution.
+- 5.8: one judge and a shared pool; solver-free and random arms; the expert-time protocol; the H1-L
+  power; H5 with Haiku as primary; H6; three domains, counted; matching caps.
+- 5.9: the budget and a key request.
 
-## 5.13 Not changed
+## 5.14 Not changed
 
 The core engine, the room, the trail and the Lean export, which earlier rounds accepted.
 
-## 5.14 Map of the round-3 required changes
+## 5.15 Map of round 4's required changes
 
-| # | Required change | Where |
+| # | Change | Where |
 |---|---|---|
-| 1 | Row 1 corrected | 5.11, row 1 (marked to do; CI green on `3eaa44b`; eval claims added) |
-| 2 | Overstatements removed | 5.1, limits |
-| 3 | Deontic questions grounded | 5.4 |
-| 4 | Cost, likelihood ratio, ties | 5.2 |
-| 5 | Vocabulary matching, AmbiEnt without a model judge | 5.7 |
-| 6 | H2/H3 measure the machine | 5.7: H2 is judgement compute; H3 is renamed, with the same retriever and budget, distinct items, a cap of 8 and an oracle arm |
-| 7 | The lay arm designed | 5.7, H1-L |
-| 8 | F3 fixed | 5.7, H5 |
-| 9 | Pre-registration rules | 5.7, pre-registration and freezing |
-| 10 | The H4 expert | 5.7, H1-Q and H1-L (second expert, E excluded) |
-| 11 | The ladder recalibrated | 5.1 |
-| 12 | Item counts | 5.7, domains table |
-| 13 | The row 12 exit bounded, Playwright in CI | 5.11, rows 7, 10 and 12 |
-| 14 | Repeated attribution, scoring records | 5.5 |
+| 1 | Attribution | 5.7 |
+| 2 | Slip or shift | 5.4 |
+| 3 | Deontic | 5.5; row 6 |
+| 4 | z3 scope, where it runs, timing | 5.3; row 12 |
+| 5 | H5 | 5.8, H5 |
+| 6 | H2 | 5.8, H2 and "Judge and pool" |
+| 7 | Top bar protocol | 5.8, H1-Q |
+| 8 | Budget | 5.9 |
+| 9 | Domains | 5.8, Domains |
+| 10 | Item counts | 5.8, item counts and the step-0 rule |
+| 11 | H1-L power | 5.8, H1-L |
+| 12 | Prior-work section and ceiling | 5.2; 5.1; H6 |
+| 13 | Displays | 5.3, 5.4, 5.5 and 5.7 |
+| 14 | Signature-free matching | 5.8, vocabulary matching |
