@@ -1,7 +1,7 @@
 {
   "toolchain": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
-  "commit": "31647d5b5057d222301d245a224f7db177143d8a",
-  "run": "48578607790",
+  "commit": "3f54fb156520ffbd33270a919ccf61afc207c6e2",
+  "run": "48587757694",
   "files": {
     "AnaKnows": {
       "source": "examples/ana-knows.json",
