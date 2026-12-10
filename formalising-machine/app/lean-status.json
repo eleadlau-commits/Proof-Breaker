@@ -1,7 +1,7 @@
 {
   "toolchain": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
-  "commit": "6b549ddb40420565dad8c5b8b5725337cf171cb5",
-  "run": "48555492332",
+  "commit": "c42e96bf618e8c821d02c6609df7135f520bda40",
+  "run": "48565254511",
   "files": {
     "AnaKnows": {
       "source": "examples/ana-knows.json",
@@ -100,7 +100,7 @@
     },
     "CloseTheDoor": {
       "source": "examples/close-the-door.json",
-      "sha256": "27725e411c1131b81d3e7fbca0b324a0e2149c5e72198dd61003631f6709a3d5",
+      "sha256": "2cc1d523e25661957433e468b8f6959cf08f6f04fb2748dfe62c937dcacd8891",
       "theorems": [
         "w1_context",
         "w1_Shut",
@@ -116,7 +116,10 @@
         "w4_Earlier",
         "w5_context",
         "w5_Shut",
-        "w5_Earlier"
+        "w5_Earlier",
+        "w6_context",
+        "w6_Shut",
+        "w6_Earlier"
       ],
       "ok": true
     },
@@ -276,7 +279,7 @@
     },
     "LateCancelFee": {
       "source": "examples/late-cancel-fee.json",
-      "sha256": "d6f5d2bce68a461265db715c7e14dd68fc1488b7ce625261af353428638d9169",
+      "sha256": "5b3709fcaa4de4288a3cc8d200e7a48455d384b134ad2d64b0438f1caa84724d",
       "theorems": [
         "w1_context",
         "w1_Given",
@@ -321,7 +324,19 @@
         "w11_context",
         "w11_Given",
         "w11_Wide",
-        "w11_Penalty"
+        "w11_Penalty",
+        "w12_context",
+        "w12_Given",
+        "w12_Wide",
+        "w12_Penalty",
+        "w13_context",
+        "w13_Given",
+        "w13_Wide",
+        "w13_Penalty",
+        "w14_context",
+        "w14_Given",
+        "w14_Wide",
+        "w14_Penalty"
       ],
       "ok": true
     },
@@ -349,7 +364,7 @@
     },
     "MissedTrain": {
       "source": "examples/missed-train.json",
-      "sha256": "f52321909f96b0f7a02aa315dd3f415fa19759b6957c3dff909b551f4ac4ff7c",
+      "sha256": "9f9bbc7ddddaa7f6bbcb3fe192be51bcda1ad8543e10633c6735fedbf1b73ab5",
       "theorems": [
         "w1_context",
         "w1_Closest",
@@ -371,7 +386,13 @@
         "w6_Material",
         "w7_context",
         "w7_Closest",
-        "w7_Material"
+        "w7_Material",
+        "w8_context",
+        "w8_Closest",
+        "w8_Material",
+        "w9_context",
+        "w9_Closest",
+        "w9_Material"
       ],
       "ok": true
     },
@@ -451,7 +472,7 @@
     },
     "PromiseBook": {
       "source": "examples/promise-book.json",
-      "sha256": "a1761ed59ef9906b31ab0cd6a1ecb7bfba1627380524189c65d7ac08abdcaf51",
+      "sha256": "46aed49da86376bb6a1ba1a8ac3286f13a67103c676664cf6d99f2f3188603c0",
       "theorems": [
         "w1_context",
         "w1_Commit",
@@ -524,7 +545,15 @@
         "w18_context",
         "w18_Commit",
         "w18_Strict",
-        "w18_Predict"
+        "w18_Predict",
+        "w19_context",
+        "w19_Commit",
+        "w19_Strict",
+        "w19_Predict",
+        "w20_context",
+        "w20_Commit",
+        "w20_Strict",
+        "w20_Predict"
       ],
       "ok": true
     },
@@ -665,7 +694,7 @@
     },
     "TenantsRent": {
       "source": "examples/tenants-rent.json",
-      "sha256": "c3fda3d5cd908294c6afce8a234ee5b80577890a40ede8d4ba40b157e7957333",
+      "sha256": "d68ceb8fc1f711a50cb9d62af47eab3409462d3c2f95d339e7c0fafeeb713a77",
       "theorems": [
         "w1_context",
         "w1_A",
@@ -811,7 +840,27 @@
         "w29_A",
         "w29_B",
         "w29_C",
-        "w29_D"
+        "w29_D",
+        "w30_context",
+        "w30_A",
+        "w30_B",
+        "w30_C",
+        "w30_D",
+        "w31_context",
+        "w31_A",
+        "w31_B",
+        "w31_C",
+        "w31_D",
+        "w32_context",
+        "w32_A",
+        "w32_B",
+        "w32_C",
+        "w32_D",
+        "w33_context",
+        "w33_A",
+        "w33_B",
+        "w33_C",
+        "w33_D"
       ],
       "ok": true
     },
@@ -2006,7 +2055,7 @@
     },
     "EvalS15": {
       "source": "eval/claims/s15.json",
-      "sha256": "c4d89c88e8cd0bf15de2fd5d7e5aff5494b382ba8a5b916c47723e27597a0b3f",
+      "sha256": "a55b98e849a2385677186ea3e242f71f7ed08109b55534c079b8b9538d84f861",
       "theorems": [
         "w1_context",
         "w1_A",
@@ -2083,7 +2132,15 @@
         "w19_context",
         "w19_A",
         "w19_B",
-        "w19_C"
+        "w19_C",
+        "w20_context",
+        "w20_A",
+        "w20_B",
+        "w20_C",
+        "w21_context",
+        "w21_A",
+        "w21_B",
+        "w21_C"
       ],
       "ok": true
     },
