@@ -25,14 +25,23 @@ jobs:
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Export every example to Lean
+      - name: Export every example and eval claim to Lean
         run: node cli.js lean-all lean-out
       - name: Check every export with the Lean kernel
         run: |
           lean --version
           status=0
+          : > lean-out/results.txt
           for f in lean-out/*.lean; do
+            n=$(basename "$f" .lean)
             echo "== $f"
-            if ! lean "$f"; then status=1; fi
+            if lean "$f"; then echo "$n ok" >> lean-out/results.txt; else echo "$n fail" >> lean-out/results.txt; status=1; fi
           done
+          LEAN_TOOLCHAIN="$(lean --version | head -1)" node cli.js lean-status lean-out lean-out/results.txt > lean-out/lean-status.json
           exit $status
+      - name: Keep the Lean status
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-status
+          path: formalising-machine/lean-out/lean-status.json

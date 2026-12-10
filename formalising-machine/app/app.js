@@ -5,6 +5,7 @@
 import { drawWorld, drawScene, sortColours } from './draw.js';
 const sceneId = (sc) => JSON.stringify([sc?.world || null, sc?.facts || null, sc?.conclusion || null]);
 import { proposeClaim, proposerAvailable } from './propose.js';
+import { sha256, lookup, leanNote, proofNote, theoremsIn } from '../core/leanstatus.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -128,7 +129,9 @@ async function rerun() {
     const starred = starred_();
     if (!S.reading || !report.readings.some((r) => r.id === S.reading)) S.reading = starred?.id;
     store.set(`cov:${S.claim.id}`, starred?.coverage.value ?? 0);
+    S.leanHit = undefined; S.lean = null;
     render();
+    checkLeanStatus();
   } catch (err) {
     $('#question').replaceChildren(el('div', { class: 'ask glass err' }, `The engine failed: ${err.message}`));
   } finally { $('#busy').hidden = true; }
@@ -151,8 +154,8 @@ function renderSummary() {
   const live = r.readings.filter((x) => !(r.verdictStatus[x.id]?.contradicted.length)).length;
   const agree = st ? r.verdictStatus[st.id]?.agrees.length || 0 : 0;
   const idle = st ? (r.pieces[st.id] || []).filter((p) => p.idle).length : 0;
-  const proved = (S.claim.proofs || []).some((p) => p.reading === st?.id);
-  const evidence = proved ? 'proved in Lean' : st && st.fails.none ? `no counter-world ${boundStr(st.fails.bound)}` : `${agree} verdict${agree === 1 ? '' : 's'} agree`;
+  const proof = (S.claim.proofs || []).find((p) => p.reading === st?.id && p.lean);
+  const evidence = proof ? (S.leanHit === undefined ? 'proof written; checking its Lean status…' : proofNote(S.leanHit, theoremsIn(proof.lean)[0])) : st && st.fails.none ? `no counter-world ${boundStr(st.fails.bound)}` : `${agree} verdict${agree === 1 ? '' : 's'} agree`;
   $('#summary').replaceChildren(...[
     el('span', { class: 'chip', title: 'Words of the sentence with a thread, in the starred reading' }, `Coverage ${Math.round((st?.coverage.value ?? 0) * 100)}%`, el('span', { class: 'bar' }, el('i', { style: `width:${Math.round((st?.coverage.value ?? 0) * 100)}%` }))),
     el('span', { class: 'chip' }, `${live} of ${r.readings.length} readings live`),
@@ -488,7 +491,7 @@ function renderPanel() {
       p.append(el('div', { class: 'box' }, el('div', { class: 'alt' }, 'Core language (the engine runs this)'), el('code', {}, reading.anchored)));
       const lean = S.lean ? leanBlockFor(reading.id) : null;
       p.append(el('div', { class: 'box' }, el('div', { class: 'alt' }, 'Lean 4, core'), lean ? el('pre', { class: 'lean' }, lean) : el('button', { onclick: loadLean }, 'Export to Lean')));
-      p.append(el('div', { class: 'box alt' }, 'Lean with Mathlib: for maths claims, each concept maps to its Mathlib name as a trail step.'));
+      p.append(el('div', { class: 'box alt' }, 'Lean with Mathlib: not built. Exports use core Lean 4 only.'));
     }
   } else if (S.tab === 'History') {
     p.append(H('Every step, and why'));
@@ -510,11 +513,11 @@ function renderPanel() {
     p.append(H('Compiler'), r.errors.length ? el('div', {}, ...r.errors.map((e) => el('div', { class: 'err' }, `${e.where}: ${e.text}`))) : el('div', { class: 'ok' }, 'Everything compiles.'));
     p.append(H('Worlds'));
     for (const x of r.readings) {
-      const line = (lbl, s) => el('div', {}, `${lbl}: `, s.none ? el('span', {}, `none ${boundStr(s.bound)} `, s.certified ? el('span', { class: 'ok' }, '(certified by the independent proof checker)') : '(not certified)') : el('span', { class: 'ok' }, `found (${Object.entries(s.sizes || {}).map(([k, v]) => `${v} ${k}`).join(', ')}), re-checked by direct evaluation and, in CI, by Lean`));
+      const line = (lbl, s) => el('div', {}, `${lbl}: `, s.none ? el('span', {}, `none ${boundStr(s.bound)} `, s.certified ? el('span', { class: 'ok' }, '(certified by the independent proof checker)') : '(not certified)') : el('span', { class: 'ok' }, `found (${Object.entries(s.sizes || {}).map(([k, v]) => `${v} ${k}`).join(', ')}), re-checked by direct evaluation`));
       p.append(el('div', { class: 'box' }, el('b', {}, `Reading ${x.id}`), line('holds', x.holds), line('fails', x.fails)));
     }
     p.append(H('Routes considered'), el('div', {}, ...r.routesRanked.map((x) => el('div', { class: 'alt' }, `${x.cued ? '●' : '○'} ${x.name}${(S.claim.routes?.skipped || []).find((s) => s.route === x.id) ? ' — skipped: ' + S.claim.routes.skipped.find((s) => s.route === x.id).why : ''}`))));
-    p.append(H('Trusted base'), el('div', { class: 'alt' }, 'Certified: every "none" (independent DRUP checker); every world found (direct evaluation; Lean kernel in CI). Trusted, cross-checked by a naive evaluator in the tests: grounding, the Tseitin step, the counting encoding. Uncertified: minimality (default route), best-split choices (logged).'));
+    p.append(H('Trusted base'), el('div', { class: 'alt' }, 'Certified: every "none" (independent DRUP checker); every world found (direct evaluation). Trusted, cross-checked by a naive evaluator in the tests: grounding, the Tseitin step, the counting encoding. Uncertified: minimality (default route), best-split choices (logged).'), el('div', { class: 'alt' }, `Lean: ${leanSays('the Lean export of this room')}.`));
   } else if (S.tab === 'Scene') {
     const c = S.scene;
     if (!c) { p.append(el('div', { class: 'alt' }, 'Click a scene below the spine.')); return; }
@@ -527,7 +530,7 @@ function renderPanel() {
       c.why ? el('div', { class: 'alt' }, c.why) : null, c.scene ? drawScene(c.scene, r.vocab, { small: true }) : null));
   } else if (S.tab === 'Lean') {
     if (!S.lean) { p.append(el('button', { class: 'primary', onclick: loadLean }, 'Export to Lean 4')); return; }
-    p.append(el('div', { class: 'alt' }, 'Click a line to light its words. Every world below is re-checked by Lean\'s kernel with `decide` in CI.'), leanPre(S.lean),
+    p.append(el('div', { class: 'alt' }, `${leanSays('This export')}. Click a line to light its words.`), leanPre(S.lean),
       el('button', { onclick: () => download(`${S.claim.id}.lean`, S.lean) }, 'Download .lean'));
   }
 }
@@ -545,6 +548,21 @@ function mineBox(reading) {
       S.report.trail.push({ id: `u${Date.now()}`, by: $('#judge').value, mark: 'checked', kind: 'challenge', title: `Why not "${res.formula || ta.value}"?`, why: res.same ? `Same as reading ${reading.id} ${boundStr(res.bound)}.` : `Told apart from reading ${reading.id} by a scene.` });
     } }, 'Compare'), out);
 }
+
+// Ask CI's record whether this exact export was checked by Lean (see core/leanstatus.js).
+let leanStatusFile;
+async function checkLeanStatus() {
+  const claim = S.claim;
+  try {
+    if (leanStatusFile === undefined) leanStatusFile = await fetch('lean-status.json').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const text = S.lean || (await ask({ cmd: 'lean', claim })).text;
+    if (S.claim !== claim) return;
+    S.lean = text;
+    S.leanHit = lookup(leanStatusFile, await sha256(text));
+  } catch { S.leanHit = null; }
+  renderSummary(); if (['Checks', 'Lean'].includes(S.tab)) renderPanel();
+}
+const leanSays = (what) => (S.leanHit === undefined ? `comparing ${what} with what CI has checked…` : leanNote(S.leanHit, what));
 
 async function loadLean() {
   $('#busy').hidden = false;

@@ -4,14 +4,15 @@
 //   node cli.js check  <claim.json>          compile only: names, sorts, templates
 //   node cli.js run    <claim.json> [--json] run everything and print the room as text (or JSON)
 //   node cli.js lean   <claim.json> [out]    write the Lean 4 export
-//   node cli.js lean-all <dir>               export every example into <dir>
-//   node cli.js bench                         run the seeded-error benchmark on the examples
+//   node cli.js lean-all <dir>               export every example and eval claim into <dir>, with manifest.json
+//   node cli.js lean-status <dir> <results>  combine manifest.json with CI results (lines "Name ok|fail") into lean-status.json
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileClaim, runClaim } from './core/claim.js';
 import { exportLean } from './core/lean.js';
+import { sha256, theoremsIn } from './core/leanstatus.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [cmd, file, extra] = process.argv.slice(2);
@@ -21,6 +22,11 @@ function examples() {
   const dir = path.join(here, 'examples');
   return fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'index.json').sort().map((f) => path.join(dir, f));
 }
+function evalClaims() {
+  const dir = path.join(here, 'eval', 'claims');
+  return fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => path.join(dir, f)) : [];
+}
+const leanName = (f) => (f.includes(`${path.sep}eval${path.sep}`) ? 'Eval' : '') + path.basename(f, '.json').replace(/[^A-Za-z0-9]+(.)?/g, (_, c) => (c ? c.toUpperCase() : '')).replace(/^./, (c) => c.toUpperCase());
 
 function printRoom(claim, r) {
   const out = [];
@@ -56,17 +62,25 @@ if (cmd === 'check') {
   if (extra) fs.writeFileSync(extra, text); else process.stdout.write(text);
 } else if (cmd === 'lean-all') {
   fs.mkdirSync(file, { recursive: true });
-  for (const f of examples()) {
+  const manifest = {};
+  for (const f of [...examples(), ...evalClaims()]) {
     const claim = load(f);
     const r = runClaim(claim);
-    const name = path.basename(f, '.json').replace(/[^A-Za-z0-9]+(.)?/g, (_, c) => (c ? c.toUpperCase() : '')).replace(/^./, (c) => c.toUpperCase());
-    fs.writeFileSync(path.join(file, `${name}.lean`), exportLean(claim, r, compileClaim(claim)));
+    const name = leanName(f);
+    const text = exportLean(claim, r, compileClaim(claim));
+    fs.writeFileSync(path.join(file, `${name}.lean`), text);
+    manifest[name] = { source: path.relative(here, f), sha256: await sha256(text), theorems: theoremsIn(text) };
     console.log(`wrote ${name}.lean`);
   }
-} else if (cmd === 'bench') {
-  const { runBench } = await import('./core/bench.js');
-  console.log(JSON.stringify(runBench(examples().map(load)), null, 2));
+  fs.writeFileSync(path.join(file, 'manifest.json'), JSON.stringify(manifest, null, 2));
+} else if (cmd === 'lean-status') {
+  const manifest = load(path.join(file, 'manifest.json'));
+  const results = Object.fromEntries(fs.readFileSync(extra, 'utf8').trim().split('\n').map((l) => l.trim().split(/\s+/)));
+  const files = {};
+  for (const [name, m] of Object.entries(manifest)) files[name] = { ...m, ok: results[name] === 'ok' };
+  const status = { toolchain: process.env.LEAN_TOOLCHAIN || 'unknown', commit: process.env.GITHUB_SHA || 'local', run: process.env.GITHUB_RUN_ID || 'local', files };
+  process.stdout.write(JSON.stringify(status, null, 2) + '\n');
 } else {
-  console.log('usage: node cli.js check|run|lean|lean-all|bench ...');
+  console.log('usage: node cli.js check|run|lean|lean-all|lean-status ...');
   process.exit(cmd ? 1 : 0);
 }
