@@ -105,9 +105,9 @@ So **any two readings, from any two logics, are compared the same way**: a split
 (F, C), or a scene F, on which they give different answers. "Birds fly" read as universal, as most, and
 as a default can therefore be split by at most two questions. The prototype asks: "One bird, Tweety, is a
 penguin and does not fly. Does the sentence count this?" (universal and most: no; default: yes). If the
-answer is no, it asks about three birds, two of which fly (universal: no; most: yes). When only most and
-default are live, it asks a known-facts question: "Tweety is not a penguin; nothing else is known. Does it follow
-that Tweety flies?" (most: no; default: yes).
+answer is no, it asks about three birds, two of which fly (universal: no; most: yes). The known-facts
+view splits most from default from the other side, and the room shows it among the scenes: "Tweety is
+not a penguin; nothing else is known. Does it follow that Tweety flies?" (most: no; default: yes).
 
 The structures behind some logics are not scenes a lay person can judge directly (ways things ought
 to go, closer and further versions of what happened). Each route therefore has a **view**: how F and C
