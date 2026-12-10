@@ -167,7 +167,7 @@ function renderSummary() {
   const agree = st ? r.verdictStatus[st.id]?.agrees.length || 0 : 0;
   const idle = st ? (r.pieces[st.id] || []).filter((p) => p.idle).length : 0;
   const proof = (S.claim.proofs || []).find((p) => p.reading === st?.id && p.lean);
-  const evidence = proof ? (S.leanHit === undefined ? 'proof written; checking its Lean status…' : proofNote(S.leanHit, qualifiedTheorems(proof.lean))) : st && st.fails.none ? `no counter-world ${boundStr(st.fails.bound)}` : `${agree} verdict${agree === 1 ? '' : 's'} agree`;
+  const evidence = proof ? (S.leanHit === undefined ? 'proof written; checking its Lean status…' : ((n) => (n === 'proof checked by Lean' ? `${n}, for the statement the proof itself makes ("${proof.title || 'untitled'}"), which need not be the reading` : n))(proofNote(S.leanHit, qualifiedTheorems(proof.lean)))) : st && st.fails.none ? `no counter-world ${boundStr(st.fails.bound)}` : `${agree} verdict${agree === 1 ? '' : 's'} agree`;
   $('#summary').replaceChildren(...[
     el('span', { class: 'chip', title: 'Words of the sentence with a thread, in the starred reading' }, `Coverage ${Math.round((st?.coverage.value ?? 0) * 100)}%`, el('span', { class: 'bar' }, el('i', { style: `width:${Math.round((st?.coverage.value ?? 0) * 100)}%` }))),
     el('span', { class: 'chip' }, `${live} of ${r.readings.length} readings live`),

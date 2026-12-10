@@ -17,7 +17,7 @@ for the rest is `docs/5-redo-plan.md`.
 Everything is plain ES modules with no dependencies and no build step. Node 22 or later.
 
 ```
-npm test                                   # the test suite (about a minute; 87 tests)
+npm test                                   # the test suite (about a minute; 92 tests)
 node cli.js check examples/every-student.json
 node cli.js run   examples/every-student.json          # the room as text
 node cli.js run   examples/every-student.json --json   # the room as JSON
@@ -85,10 +85,11 @@ The app (the "room"): serve this folder over HTTP and open `app/`, for example
    one-condition theorem falls back to mutants.
 7. **Lean.** The export writes the vocabulary as a structure (in finite mode, the one CI checks, with
    Bool-valued predicates), each reading as a definition, and every world and every known-facts question
-   as a theorem checked by `decide`. CI runs Lean v4.36.0 on every example and eval claim, with a
-   separate report: Lean compiles the export to an `.olean`, and a second file imports it and asks
-   `#print axioms` of every theorem and named definition, after a marker line carrying a fresh random
-   number. CI writes `lean-status.json` with each file's
+   as a theorem checked by `decide`. CI runs Lean v4.36.0 on every example and eval claim: a textual
+   screen first (a refused file is never run), then Lean compiles the export to an `.olean` as a
+   sandbox user that cannot write the checkout or the toolchain, then a separate report file imports
+   Lean and the export and lists, from Lean's own environment, every constant of the export's module
+   with the axioms it depends on, between two markers carrying a fresh random number. CI writes `lean-status.json` with each file's
    hash, and the app shows "checked by Lean" only for an export whose hash CI checked and whose every
    theorem depends on no axiom beyond `propext`, `Quot.sound` and `Classical.choice`.
 
@@ -116,15 +117,18 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
   its computed size); every Lean file (Lean, in CI, matched by hash). A Lean file counts as checked
   only if Lean's own `#print axioms` shows that every theorem and named definition in it depends on
   nothing beyond `propext`, `Quot.sound` and `Classical.choice` (so `sorry`, a new `axiom` or
-  `native_decide` is refused), and CI fails when a file is refused. The report comes from a separate
-  file that imports the compiled export, so nothing in the export runs while it is written: the export
-  can neither print a fake answer nor cut the report short. Only output after the report's marker is
-  read, one answer per declaration, in order. Declarations are found per command (any indentation,
-  attributes, modifiers, several on a line). A textual screen also refuses `sorry`, `axiom`,
-  `native_decide`, `+native`, `#eval`, `IO`, `run_cmd`, `run_meta`, `elab`, macros and the like; it
-  scans the file once, recursively, so strings (including those nested in an interpolated string),
-  nested comments and character literals cannot hide one another. It is a screen over text, not a
-  parser of Lean, and the axiom report does not depend on it.
+  `native_decide` is refused), and CI fails when a file is refused. The list of constants comes
+  from Lean's environment, not from a parser of the text, so a theorem cannot be left out or
+  misnamed (a text parser's list can only add a refusal, when a theorem it finds is not among Lean's
+  constants). The report must be complete: it is read between a start and an end marker with the
+  nonce, and the end marker's count must match. The export runs only while it is compiled, as a
+  sandbox user with no write access to the checkout or the toolchain, and only after a textual screen
+  has passed it: the screen refuses `sorry`, `sorryAx`, `axiom`, `native_decide`, `+native`, `#eval`,
+  `IO`, `run_cmd`, `run_meta`, `elab`, macros, `debug` options and the like, scanning the file once,
+  recursively, so strings (also inside interpolations), nested comments, character literals and
+  «quoted» names cannot hide one another. The screen is over text, not a Lean parser; the axiom
+  report does not depend on it. "Proof checked by Lean" means the proof's own statement was checked,
+  which need not be the reading.
 - **Trusted, and cross-checked in the tests against a naive evaluator:** grounding, the Tseitin step,
   the counting encoding.
 - **Not certified:** idle pieces, the cut-off re-check, context and conflict searches, every search in
@@ -139,12 +143,13 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
   functions, no "some" under an "every" once negations are pushed in, an outer "at least" allowed), so
   any model has one no larger than a bound computed from the formula, and the certified search
   covered every size from 1 up to that bound, including sizes below a sort's smallest size as the
-  claim sets it (`core/smallmodel.js`, `belowFloor` in `core/claim.js`). A reading that holds only
-  below that smallest size is reported as ruled out by the size setting, not by its meaning. Otherwise
+  claim sets it (`core/smallmodel.js`, `belowFloor` in `core/claim.js`). Every reading with no world,
+  in that shape or not, is also searched below the claim's smallest sizes; one that holds only there
+  is reported as ruled out by the size setting, not by its meaning. Otherwise
   it is flagged "either inconsistent, or it needs more things than were searched, perhaps infinitely
   many"; a finite search cannot tell which, and the room says so, naming both, and
   points to a proof if the claim carries one. Searches that run out of budget are "not settled".
-- Two rooms are slow: a full run of group-own-inverse takes 45 to 55 s and of eval claim s12 20 to
+- Two rooms are slow: a full run of group-own-inverse takes 40 to 55 s and of eval claim s12 17 to
   25 s. tenants-rent takes 2 to 3 s; s05, s06, s08 and everything-invertible 0.4 to 1.4 s; every
   other room under 0.5 s (measured several times on 2026-12-10 on the build container; times vary by
   about 10%). The first question under 2 s is milestone 2.
