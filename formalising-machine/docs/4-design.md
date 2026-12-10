@@ -1,0 +1,332 @@
+# 4. Design: the formalising machine
+
+The concrete design and build plan for the working prototype. Every element names what it is for: an
+obstacle from `2-obstacles.md` (in words, number in brackets), an idea from `3-dissolutions.md`, or a
+DAW principle (D1–D13) from `1-daw-analysis.md`. Nothing is here without one.
+
+## 4.1 The loop
+
+```
+ sentence ─▶ 1 PROPOSE ─▶ 2 COMPILE ─▶ 3 RUN ─▶ 4 ASK ─▶ 5 DEEPEN ─▶ 6 PROVE ─▶ 7 EXPORT
+             every route  names and    worlds,  one       unfold,     proof       Lean 4 (core,
+             considered;  sorts        scenes,  choice    add route,  proposed,   and Mathlib
+             LLM fills    checked;     reasons, point at  context     repaired    for maths),
+             the claim    LLM repairs  context  a time                against     each line
+                          until clean                                 Lean        threaded
+                ▲                               │
+                └──── verdicts (constraints) ◀──┘
+```
+
+| Stage | What happens | For |
+|---|---|---|
+| 1 Propose | Cue words rank the routes (4.3) and context slots (4.4). The proposer (an LLM) considers **every** route and fills the claim format (4.6) for each that fits, or records a skip with a reason. | every route included (Idea F); *little paired data* (O8) bypassed: general knowledge proposes, as with code |
+| 2 Compile | Parse and sort-check every formula, every role template and every bridge. The proposer has the compiler as a tool and repairs until clean. | half of *faithfulness has no oracle* (O5) |
+| 3 Run | Grounding and SAT (4.5). Per reading: a scene where it holds and one where it fails, in its route's view. Per choice point: the best splitting scene. Per piece: a reason as a minimal pair, or an idle flag. Per context candidate: load-bearing or not, with its scene. Per stated claim in a reason: checked or flagged. | O5, *the checker is the wrong person* (O6) |
+| 4 Ask | First the best splitting scene of the first unsettled choice point. When no choice point is unsettled, Ask keeps going: it puts each reading's holds and fails scenes and each piece's minimal pair to the speaker, most informative first, so a confidently wrong single reading is still tested. Answers: Counts / Doesn't count / Can't tell. Verdicts are constraints on whole readings; a "Doesn't count" that leaves no reading standing goes back to Propose with all stored verdicts as constraints. "Can't tell" is stored as the constraint that the reading leaves the scene undecided (a free threshold, or no majority of tickets), and logged. | *ambiguity* (O1), *faithfulness has no oracle* (O5), I7 |
+| 5 Deepen | Unfold a concept, add a route's reading, accept or reject a context candidate, raise a bound. Each is a trail step. | *missing vocabulary* (O3), *no single logic fits* (O4), *no stopping depth* (O7) |
+| 6 Prove | For a reading over unbounded sorts the proposer writes a Lean proof (or disproof) and repairs it against Lean; the result returns to the claim as a checker layer (D8, D12). Where Lean is not available (the browser) it is marked unchecked. | I5 |
+| 7 Export | Lean 4 (4.7). Every world found becomes a concrete model with a theorem proved by `decide`, so Lean's kernel re-checks every "found" claim. "None up to n" claims are re-checked by an independent proof checker (4.5), not by Lean. | the Lean-first requirement |
+
+## 4.2 The room (one claim)
+
+| Element | What it shows | DAW | For |
+|---|---|---|---|
+| **Spine** | The sentence in word order, words numbered, clauses marked. Each formal piece hangs on its span by a thread; being hung is what makes a word formalised. Unthreaded content words underlined dotted; pieces with no words at the edge, marked **added**, each linked to its assumption. | D1, D2 | O5, O6, *hidden context* (O2) |
+| **Scope tree** | Drawn above the spine. Crossing threads mark scope against word order. | D1 | O1 |
+| **Readings on spans** | Readings that differ in meaning are stacked on the span they come from, one starred: the options of a choice point, and readings through different logics (universal, most, default), since which logic the speaker meant is itself an ambiguity. Faded readings stay, with the scene that split them off. | D3 (extension in 1.2: readings kept apart from encodings) | O1, O4 |
+| **Encodings as versions** | One reading's encodings (core language, Lean core, Lean with Mathlib) are versions of one fragment: same meaning, different target. | D3 | the Lean-first requirement |
+| **Fates of pieces** | Derived, as in DAW: **in** (hung on the sentence in the starred reading), **feeding** (not hung, but a piece grown from it is), **loose** (proposed, not hung), **bin** (rejected, kept, can come back). Shown in the summary bar and the History panel, not painted on each piece. | D2, D9 | nothing is lost |
+| **Scenes** | Under the spine, small drawings in each route's view, labelled by question. Selected: large, described by role templates, with a minimal-pair partner where it is a reason, and Counts / Doesn't count / Can't tell (or Allowed / Required / Owed, in the outcomes view). Every question is an instance of "what follows" (3.4 A), so any two readings, in any logics, can be split. | – (new: DAW has no equivalent; it is the machine's way to run) | O5, O6, I1 |
+| **Why not mine?** | The speaker edits a piece or types an alternative formula; the machine answers with the splitting scene or "same within the bound", logged as a checked step. | D3 (alternatives side by side) | every step and why |
+| **Summary bar** | One bar for the claim: coverage, readings live / faded, strongest evidence (stated / no counter-world up to n / proved). No status paint on each symbol. | D4 | I2, I5 |
+| **Panels, one per job** | The names of 1.2 where the job is the same: **Properties** (what this concept or piece is, its depth, unfold) · **Versions** (the encodings) · **History** (the trail as a lineage tree with reasons) · **Anchors** (threads, coverage) · **Checks** (solver, certificates, Lean, proof results) · and three jobs DAW has no panel for: **Scene** (the selected scene and its question), **Context** (candidates, status, load-bearing scenes), **Lean** (line by line, each lighting its words and steps). Familiar editor layout. | D7 | *concepts drift* (O9) |
+| **Layers** | Verdicts by each person, and checker results, as hideable layers; scenes where layers disagree are marked. | D8 | disagreement made concrete |
+| **Trail slider** | A side view: replay the trail; at step k the room shows what existed after step k, and pieces morph in rather than cut in. The default view always shows the current state. | D2; 1.0 item 1 (morphing kept as transition) | every step and why |
+| **Next step** | The summary bar suggests the next useful step (an unsettled choice point, an idle piece, an untested context candidate) from the loop's stages, which are data. It never blocks. | D9 (method as data, guide don't gate) | – |
+| **Undo and bin** | Every change can be undone per claim; rejecting puts in the bin, never deletes. | D9 | nothing is lost |
+| **Home** | Each claim a pane: the sentence down its edge, a miniature of its spine with pieces hung, readings as dots, routes as glyphs, in stable making order. Its line shows **coverage** where DAW's showed a song's length: the honest single number of a claim is how much of it is formalised, and a claim has no meaningful length. An **Unsorted** pane first holds sentences not yet formalised. | D5, D6, D9 | recognising claims; capture never forces a choice |
+| **Version mark** | The machine's own version and changes, shown from a mark on Home. | D13 | the tool's history is visible |
+
+Colour carries meaning only: a claim's own colour, and one colour per sort (D7, DESIGN.md §3).
+
+## 4.3 Routes
+
+A route is a record: id, cues, what it adds, idioms, view, size rule, engine features, embedding, and
+a hint for the proposer. Every route is considered for every sentence (Idea F).
+
+| Route | Cues (rank only) | Core idiom | View | Engine feature |
+|---|---|---|---|---|
+| classical | always | as written | situation | – |
+| counting | most, few, many, at least, % of | `most x:S [r]. b`, `atleast N`, `share Q` | situation | cardinality |
+| temporal | tense, by, until, before, each month | ordered sort `Time`; `<` is earlier; a calendar form with sorts `Month` and `Day`, `dayOf(d, m)` and `first(d, m)`, for dates | timeline | – |
+| modal | can, possible, might, necessarily | sort `World`, `acc(w, v)`, constant `actual` | branches | – |
+| deontic (standard) | must, shall, may, has to, required, entitled | `ideal(actual, v)` (the acceptable outcomes) assumed serial; must p: p in every acceptable outcome; may p: in some | outcomes | – |
+| deontic (dyadic) | the same, when a rule says what is owed after a breach | ought B given A: B holds in the best A-worlds, by an ideality ranking `best: World -> Degree` | outcomes ("owed now?") | – |
+| default | bare plurals ("birds fly"), normally, typically | `forall x:Bird. ~ab_fly(x) -> flies(x)`, abnormality minimised | known facts | minimisation |
+| degree | gradable adjectives | measure into ordered `Degree`, free threshold per comparison class | scale | – |
+| probability | probably, likely, chance, % sure | `share Q w:World [r]. b` over equally weighted possibilities; the number of tickets is fixed by the stated prior (10 by default), never chosen by the solver, so it cannot manufacture a ratio; "probably" is more than half | tickets | cardinality |
+| counterfactual | if … had … would | `rank: World -> Degree`, `actual` least; "if A were, B would": every closest A-world is a B-world | closest versions | – |
+| causal | because, caused, led to | but-for: A and B hold at `actual`, and the closest worlds without A lack B; sufficiency as another option. A counterfactual with no world where its "if" holds is vacuously true and is flagged | closest versions | – |
+| causal (population) | causes (with a general subject: smoking causes cancer) | the share of B among the A is higher than among the not-A, with others held fixed (ceteris paribus as a context item); a structural reading as another option | tickets (a population) | cardinality |
+| epistemic | knows, believes, thinks, has heard | per agent, the worlds compatible with what they know `k(a, w, v)`; knowledge also requires truth at `actual` | branches (what they cannot rule out) | – |
+| taste | beautiful, tasty, rude, fun | judge-relative: an extra argument for the judge (`speaker` by default); a "most people" reading as another option | situation (with whose judgement) | – |
+| plural | together, lifted, met, each | collective: sort `Group`, `member(x, g)`; distributive: each member | situation | – |
+| indexical | I, you, here, now, today, tomorrow | constants `speaker`, `now`, `here` | situation | – |
+| imperative | starts with a bare verb | what it obliges the addressee to do (deontic, speaker as source) | outcomes | – |
+| question | ends with "?" | its answers as the options of one choice point | situation (which answer this scene gives) | – |
+| performative | I promise, I hereby | the commitment created, and its conditions as context | outcomes | – |
+| metaphor | "X is a Y" with clashing sorts (from the vocabulary) | literal and mapped readings as options | situation | – |
+| self-reference | this sentence, this statement | proposition constant tied to its content by context; classical and three-valued options | valuation | two values (Kleene) |
+| maths stand-in | numbers, sets, functions, groups, orders, continuity | labelled finite stand-ins: numbers below N with partial `+` and `*`, finite orders, finite groups, finite topologies (opens as a sort with membership and closure conditions) | situation | – |
+
+When no route fits, the proposer may propose a new route record; it must compile, state its view's
+question formula and pass the scene checks, and stays marked **proposed** until a person accepts it.
+
+Embedding: within one claim, readings use the union of the routes' vocabularies; a reading with no
+`World` sort is read at `actual`; a scene shows only the symbols of the readings in question.
+
+## 4.4 The context catalogue
+
+Slots, each with cues, proposed as candidates and tested for being load-bearing: domain of "every" ·
+time of utterance · place or jurisdiction · comparison class · inclusive or exclusive bounds (by,
+until, between, over) · units · speaker and perspective · existential import · collective or
+distributive · exceptions allowed · prior over possibilities · finiteness (assumed when counting).
+Status: assumed, stated (in the sentence), questioned, rejected.
+
+## 4.5 Algorithms
+
+- **Grounding.** Each formula is expanded over a concrete world size: quantifiers become conjunctions
+  or disjunctions over the things; a term like `f(c)` becomes a choice over which thing it names, with
+  one variable per possibility and exactly-one constraints. Defined predicates are unfolded with
+  their arguments bound. The result goes to clauses by the Tseitin method (a new variable per
+  sub-formula, so the clause count stays linear).
+- **Counting quantifiers** (most, at least N, share Q) become cardinality constraints by a sequential
+  counter: auxiliary variables "at least j of the first i are true", about `fn: n k` clauses for "at
+  least k of n". "Most of the R are B", with the number of R unknown, is encoded as: for each m, if
+  exactly m things are R then at least `fn: floor(m/2) + 1` are both. Most and share are false when
+  nothing is R (a context slot records this).
+- **SAT.** A CDCL solver: unit propagation with two watched literals, clause learning from conflicts,
+  non-chronological backjumping, activity-based variable choice, restarts.
+- **World search.** Sizes grow from 1 per sort; sizes fixed by the claim or a route are used as given.
+  A grounding budget (clauses and time) stops a query, and the scene says "not settled within budget".
+  Results are cached by (formula, context, sizes).
+- **Best split.** For a choice point with up to 8 options, one query per non-trivial target subset;
+  the most even satisfiable split wins; the split counts are logged.
+- **Minimisation (default route).** The route splits predicates into *minimised* (the abnormality
+  predicates), *fixed* (the premises' predicates, e.g. what is a bird or a penguin) and *varying* (the
+  rest, e.g. flies). "The default licenses C given facts F" means C holds in **every** minimal world of
+  F. To test it, search for a counter: (1) find W satisfying the default, F and not-C; (2) ask for W'
+  satisfying the default and F, on the same things, with the same fixed predicates, and an abnormal set
+  strictly inside W's; (3) if W' exists, W is not minimal: block every world with W's fixed predicates
+  and an abnormal set containing W's, and go to 1; (4) if not, W is a minimal counter, so C is not
+  licensed. If step 1 fails, C is licensed (within the bound). One solver call per step; an iteration
+  cap applies and capped results are marked.
+- **Three values.** Each proposition gets two variables (is-true, is-false), never both; connectives
+  follow Kleene's strong tables; "neither" is both false. Self-reference ties a sentence's value to the
+  value of its content (for the liar, the pair for L equals the pair for not-L), not a biconditional
+  that must come out true. The Lean export uses the same pair.
+- **Minimal pairs.** From a reason scene W, try every single-fact change, keep one that flips the answer
+  and still satisfies the context and the vocabulary's constraints; else try two-fact changes; else
+  show the scene alone. Cheap: evaluation, not search.
+- **Load-bearing context.** Drop the candidate, recompute the room's conclusions (each reading possible?
+  holds in every world? each pair split?), and keep the candidate if any changes, with the scene.
+- **None up to n.** Search always starts at size 1 for every sort. If a reading has no world up to n,
+  the room says "no world up to n: inconsistent, or needs an infinite domain" and the proof stage tries
+  both a refutation and a proof. Where a claim needs "at least two different things", that is an
+  explicit context item (as in the density example). It never says "no
+  finite world": that is undecidable in general. Example: density of the rationals, with the order's
+  axioms (irreflexive, transitive, total) and "there are two different numbers" as explicit context
+  items, since an empty `<` would satisfy density at every size.
+- **Cut-off arithmetic.** Maths stand-ins encode `+` and `*` as relations that may be undefined at the
+  top of the range. A term with no value is *undefined*, and formulas are evaluated with Kleene's three
+  values (undefined makes a sub-formula "unknown"). A counter-world counts as evidence only if the
+  reading is plainly false in it and it **survives doubling N**, defined as: the same witnesses,
+  embedded in the range up to 2N, give the same answer. Otherwise it is marked an artefact of the
+  cut-off. "Every number has a larger one" fails at the top of the range up to N, but the same witness
+  (the top number) has a larger one up to 2N, so the counter-world is an artefact. The check applies to
+  every scene from a stand-in, not only counter-worlds: "there is a largest number" holds in every
+  finite range, but its witness is not largest up to 2N, so its "holds here" scene is an artefact too.
+- **Certificates for "none", and the trusted base.** The SAT solver logs every learnt clause (a DRUP
+  log). An independent checker, sharing no code with the solver, replays the log by reverse unit
+  propagation and confirms that the clauses have no solution. What stays trusted, and is said so in the
+  Checks panel: grounding, the Tseitin step and the counting encoding. They are cross-checked in the
+  tests by a naive evaluator that enumerates every world at tiny sizes and must agree with the solver
+  on every query. Lean re-checks classical and counting worlds found; minimality (default route) is
+  second-order and is marked **uncertified**. Best-split choices are logged, not certified.
+- **Why this solver.** The solver is written for this machine (no dependencies) because it must log
+  DRUP certificates, take cardinality constraints and incremental queries, run in a Web Worker inside a
+  single-folder artifact, and stay small; instances have hundreds to tens of thousands of variables.
+  A mature solver compiled to WebAssembly would be faster but heavier, and a bug in the home-made one
+  cannot produce a false "none", because the independent certificate checker would reject it, nor a
+  false "found", because every found world is re-evaluated directly and, in CI, by Lean.
+- **Interacting choice points.** Two choice points interact when a scene's answer depends on both at
+  once (found when a split for one changes with the other's option); they are merged into one, and a
+  merged point is never split apart again. Best split enumerates target subsets for up to 8 options
+  (at most 254 queries); above that it picks greedily from sampled splits. Split counts are logged.
+- **Responsiveness.** The solver runs in a Web Worker so the room stays smooth (DAW's 30 to 60 fps
+  lesson, 1.0 item 11).
+
+## 4.6 The claim format (`ufm/1`, versioned)
+
+```json
+{
+  "format": "ufm/1",
+  "id": "every-student",
+  "text": "Every student read a book.",
+  "words": ["Every", "student", "read", "a", "book"],
+  "routes": { "considered": ["classical", "counting", "..."], "filled": ["classical"],
+              "skipped": [{ "route": "deontic", "why": "no rule or permission is stated" }] },
+  "vocabulary": {
+    "sorts": [{ "name": "Student", "gloss": "a student", "size": [1, 3] },
+              { "name": "Book", "gloss": "a book", "size": [1, 3] }],
+    "constants": [], "functions": [],
+    "predicates": [{ "name": "read", "args": ["Student", "Book"], "say": "{0} read {1}" }]
+  },
+  "context": [{ "id": "c1", "slot": "existential import", "text": "There is at least one student.",
+                "formula": "exists x:Student. true", "status": "assumed", "why": "..." }],
+  "choices": [{ "id": "scope", "at": [0, 3], "title": "One book for all, or a book each?",
+                "options": [{ "id": "each" }, { "id": "same" }], "star": "each", "why": "..." }],
+  "readings": [{ "id": "A", "choices": { "scope": "each" }, "route": "classical",
+                 "formula": "forall@0 x:Student@1. exists@3 y:Book@4. read@2(x, y)" }],
+  "bridges": [],
+  "trail": [{ "id": "t1", "kind": "concept", "title": "...", "why": "...",
+              "claims": [{ "type": "differs", "a": "A", "b": "B" }],
+              "alternatives": [{ "option": "...", "whyNot": "..." }], "refs": { "words": [2] } }],
+  "proofs": [], "verdicts": []
+}
+```
+
+`@` anchors in formulas are the threads (word numbers; `2-4` for a run), and the only place anchors are
+stored: a concept's words are derived from the formulas that use it (1.2: no second store beside the
+anchors). The file holds the process (trail,
+verdicts) and the product (readings, export) as two layers of one file (D11). Older format versions
+keep opening (D12).
+
+## 4.7 The Lean export
+
+- **Core Lean 4 for every claim.** The vocabulary becomes `structure Sig` with a field per sort,
+  predicate, function and constant, plus decidability fields made instances. A reading is
+  `def readingA (M : Sig) : Prop`. Context is `def context (M : Sig) : Prop`, a hypothesis, never an
+  axiom (so the liar's context cannot make the file prove everything).
+- **Finite sorts.** If a claim uses counting, its sorts are finite in Lean (a size field, things are
+  `Fin n`), and that is a trail step from the finiteness context slot. Counting is defined by counting.
+- **Worlds.** Each is an `abbrev w1 : Sig` over `Fin n`, so instances unfold (if that proves fragile
+  under `decide`, the fallback emits each world's concrete types and predicates directly, with a
+  theorem that they are the projections), with
+  `theorem w1_context : context w1 := by decide` and `theorem w1_A : readingA w1 := by decide` (or
+  `¬ readingA w1`). A prelude in each file proves decidability of "for all" and "there is" over
+  `Fin n` (core Lean has no `Fintype`).
+- **Mathlib for maths claims.** Each maths concept is mapped to a Mathlib name or definition (Group to
+  `Group`, abelian to `∀ a b : G, a * b = b * a`, rationals to `ℚ`), the mapping is a trail step, and
+  the proof stage targets that file. CI checks it against a pinned Mathlib.
+- **Threads and reasons.** Every line carries a comment with its words and the ids of the trail steps
+  that produced it.
+- **Replayable proofs.** The proof stage runs Lean with the goal state printed after each tactic; each
+  tactic, its goal before and after, and a plain-words gloss become trail steps.
+
+## 4.8 Evaluation: does it catch what others miss, and can people judge scenes?
+
+Pre-registered before the build. **Items:** 40 seeded wrong formalisations and 20 real ones, all on
+**held-out sentences** (none of the examples the pipeline is built on). The real ones are written by a
+fresh model from `prompts/formalise.md`. For every sentence the intended meaning is written in prose
+**before** the room runs on it; in the prototype run that prose is written by a separate model and is
+marked as a stand-in, and in the study it is written by the person who chose the sentence. Before any
+arm runs, two labellers working apart mark each real item right or wrong against the prose;
+disagreements are settled and the labels fixed. At least 40 correct formalisations are included to
+count false alarms.
+
+1. **Seeded errors held out from Idea C:** quantifier scope permuted, arguments swapped, a predicate
+   replaced by another of the same shape (wrong vocabulary), strict for non-strict, a counting
+   threshold moved, the wrong route (universal for default), a context item dropped or added.
+2. **Five arms, one judge.** The judge is a model given the sentence, the intended meaning in prose
+   (so ambiguous items are well posed), and exactly one artefact: (a) the room's scenes as rendered pictures with their questions;
+   (b) a back-translation of the formalisation; (c) the formula itself (the strongest baseline: a
+   capable reader of logic); (d) random scenes of the same number and sizes; (e) the room's scenes as
+   text only, to separate the pictures from the words. It answers: does the
+   formalisation match the meaning? Each item is judged three times and the majority is used; the
+   spread is reported.
+3. **Bar.** Scenes (a) must catch more wrong formalisations than each other arm, by a margin
+   significant under McNemar's test on the paired items (p < 0.05), with false alarms no higher than
+   arm (c)'s plus 5 points. Reported per error type, including where scenes lose.
+4. **The loop end to end.** For each held-out sentence, the questions are answered according to the
+   intended meaning (the prose turned into verdicts by the labellers). Reported: how often the starred
+   reading ends equal to the intended meaning, and how many questions it took. Breadth on the same
+   sample: routes filled and skipped, how many sentences needed a newly proposed route, average
+   coverage, idle pieces.
+5. **People.** A study mode exports scenes with their questions and records answers, so the claim that
+   non-experts judge scenes correctly can be measured with 5 to 10 people, starting with the
+   outcomes and closest-versions views. Bar: at least 80% agreement with the intended meaning on
+   splitting scenes, and higher than the same people's agreement when shown back-translations. The prototype ships the mode; running the study needs the
+   person. A model judge is a stand-in for a lay judge, and the report says so.
+
+The deterministic part (scenes produced, which errors some scene separates) runs in CI; the judged
+arms run once, with transcripts in `docs/evaluation.md`.
+
+## 4.9 The prototype
+
+```
+formalising-machine/            self-contained; one CI workflow outside it, path-filtered
+  README.md
+  docs/                         DAW analysis, obstacles, dissolutions, design, evaluation, referee
+  core/                         the machine: plain ES modules, no dependencies, no DOM
+    syntax.js vocab.js          formula language, compiler
+    ground.js sat.js            grounding, cardinality, CDCL
+    worlds.js pieces.js         queries, best split, minimal pairs, minimisation, context, three values
+    views.js describe.js        route views; scenes in role templates
+    routes.js context.js        route records and context slots with cues
+    lean.js                     Lean export (core and Mathlib)
+    claim.js                    run a claim end to end; the checked trail
+    bench.js                    seeded-error benchmark
+  app/                          the room (index.html, app.js, style.css; no build step)
+  examples/                     worked claims
+  prompts/formalise.md          the contract the proposer fills
+  tests/                        node --test: modules, every example, delete-a-route
+  cli.js                        node cli.js run | check | lean | bench | study
+.github/workflows/formalising-machine.yml
+```
+
+| Example | Domain | Exercises |
+|---|---|---|
+| Every student read a book. | language | scope choice point, crossing threads, the question game |
+| Tenants must pay the rent by the 1st of each month. | law | outcomes view; calendar sorts; "by" inclusive or exclusive; dyadic reading for late rent; a load-bearing context item |
+| "Tenants may keep pets." with "No animals are allowed in the flats." | law, two claims | shared concepts across claims (O9); "pets are animals" as an explicit bridge; the cross-claim query returns the **smallest** conflicting scene, whatever it is |
+| Smoking causes cancer. | science | population causal route; ceteris paribus as context; a share-based reading against a but-for reading |
+| A group in which every element is its own inverse is abelian. | maths | definitions unfolded; both readings searched up to size 6: no counter-world for the intended one, while the misreading "every group is abelian" is split only at size 6; Mathlib proof in CI |
+| Between any two rationals there is another. | maths | no finite world (needs infinity), sent to the proof stage |
+| Birds fly. | generics | universal, most and default (known-facts view, minimisation) side by side |
+| Tom is tall. | vague | scale view, free threshold, can't tell |
+| It will probably rain tomorrow. | forecasting | tickets view, stated prior, indexical "tomorrow" |
+| If I had left earlier, I would have caught the train. | counterfactual | closest-versions view |
+| The students lifted the piano. | plurals | collective vs distributive |
+| This sentence is false. | paradox | classical: no world, every reading vacuous; three-valued: "neither" |
+| This painting is beautiful. | taste | judge-relative reading against a "most people" reading |
+
+**Order of work** (each milestone has an acceptance test and ends usable):
+
+| Milestone | Builds | Accepted when |
+|---|---|---|
+| M1 | Formula language, compiler, grounding, CDCL with DRUP, certificate checker, naive evaluator; classical and counting routes; "Every student read a book" end to end with Lean core export | solver agrees with the naive evaluator on every test query; Lean checks the export in CI |
+| M2 | Pieces and minimal pairs, best split, verdicts as constraints, load-bearing context, trail with checked claims; the room (spine, threads, scenes, panels, Home) | the example's scope choice point is settled by one question in the room; every piece has a reason or an idle flag; a seeded single-reading error is caught through questions alone |
+| M3 | Default route (minimisation) and the known-facts view; "Birds fly" | the three readings are split by the two questions in 3.4 A |
+| M4 | Deontic (standard and dyadic), temporal with calendar; the lease examples and the cross-claim conflict | the smallest conflict scene is found using the "pets are animals" bridge; must and may are split |
+| M5 | Remaining routes and examples; maths stand-ins with artefact checks; Mathlib proofs in CI | every example runs; the group and rationals proofs check |
+| M6 | Proposer in the artifact, study mode, benchmark, evaluation transcripts | benchmark runs in CI; evaluation reported against the pre-registered bar |
+
+**Formalise any sentence.** As a claude.ai artifact the app asks Claude to formalise a new sentence,
+with the compiler and world finder as tools. From the repository with no model, it opens the examples,
+and a claim written by any LLM from `prompts/formalise.md` can be pasted in.
+
+**Referee.** A fresh reviewer, given only the files, judges the plan, prototype and reports against the
+person's bar; anything short of outstanding is redone. Reports in `docs/referee/`.
+
+## 4.10 Honest limits
+
+- Search is bounded and budgeted; every "none found" states its bound. Proofs are checked only where
+  Lean runs (CI, or a machine with Lean).
+- The proposer can choose a poor vocabulary; bridges, reasons, coverage, verdicts and the benchmark
+  catch much of that, not all (I1).
+- Cue lists rank routes and miss phrasings; considering every route is what guarantees coverage, at the
+  cost of proposer time.
+- Probability uses equal weights over listed possibilities; other priors are recorded, not computed.
+- The people study is designed and shipped, not yet run. Abstract scenes are an untested premise for
+  lay judges, so the outcomes and closest-versions views are piloted first.

@@ -1,0 +1,38 @@
+# Tests and Lean checks for formalising-machine/ only (other apps in this repo are untouched).
+name: formalising-machine
+on:
+  push:
+    paths: ['formalising-machine/**', '.github/workflows/formalising-machine.yml']
+  pull_request:
+    paths: ['formalising-machine/**', '.github/workflows/formalising-machine.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: formalising-machine } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test
+  lean:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: formalising-machine } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Install Lean 4 (core only)
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:stable
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Export every example to Lean
+        run: node cli.js lean-all lean-out
+      - name: Check every export with the Lean kernel
+        run: |
+          lean --version
+          status=0
+          for f in lean-out/*.lean; do
+            echo "== $f"
+            if ! lean "$f"; then status=1; fi
+          done
+          exit $status

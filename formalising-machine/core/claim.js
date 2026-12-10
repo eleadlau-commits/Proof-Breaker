@@ -1,0 +1,353 @@
+// Run a claim end to end: compile it, run every reading, split the options of every choice point,
+// justify every piece, test every context item, check the stated reasons, apply the verdicts, choose the
+// next question, and write the checked part of the trail. The result is plain data for the room.
+
+import { parse, print, anchorsOf, walk } from './syntax.js';
+import { normaliseVocab, checkVocab, checkFormula, usedNames } from './vocab.js';
+import { findWorld, not, boundText, DEFAULT_BOUND } from './worlds.js';
+import { worldToJSON, worldFromJSON, evaluate } from './world.js';
+import { describe, checkTemplate } from './describe.js';
+import { reasons, pieceName } from './pieces.js';
+import { ROUTES, rankRoutes, routeById, VIEWS } from './routes.js';
+import { proposeSlots } from './context.js';
+import { semanticsFor } from './semantics.js';
+
+export const FORMAT = 'ufm/1';
+export const STOP_WORDS = new Set(['the', 'a', 'an', ',', '.', ';', ':', '!', '?']);
+
+export function compileClaim(claim) {
+  const errors = [];
+  const vocab = normaliseVocab(claim.vocabulary);
+  errors.push(...checkVocab(vocab).map((e) => ({ where: 'vocabulary', text: e })));
+  const one = (where, src, extraEnv) => {
+    try {
+      const f = parse(src);
+      const errs = checkFormula(f, vocab, extraEnv);
+      errors.push(...errs.map((e) => ({ where, text: e })));
+      return errs.length ? null : f;
+    } catch (e) {
+      errors.push({ where, text: `${e.message}${e.pos !== undefined ? ` (at character ${e.pos + 1})` : ''}` });
+      return null;
+    }
+  };
+  const context = (claim.context || []).map((c) => ({ ...c, ast: c.formula ? one(`context ${c.id}`, c.formula) : null }));
+  const readings = (claim.readings || []).map((r) => {
+    const route = routeById(r.route) || routeById('classical');
+    return { ...r, ast: one(`reading ${r.id}`, r.formula), view: r.view || route.view, minimise: r.minimise || [] };
+  });
+  const bridges = (claim.bridges || []).map((b, i) => ({ ...b, ast: one(`bridge ${b.id || i + 1}`, b.formula) }));
+  const defAst = {};
+  for (const p of vocab.predicates) if (p.def) {
+    try {
+      const f = parse(p.def.body, p.def.params || []);
+      checkFormula(f, vocab, new Map((p.def.params || []).map((v, i) => [v, p.args[i]])));
+      defAst[p.name] = f;
+    } catch { /* reported by checkVocab */ }
+  }
+  // Role templates must use the sentence's own threaded words.
+  const words = claim.words || [];
+  for (const p of vocab.predicates) {
+    const threaded = new Set();
+    for (const r of readings) if (r.ast) walk(r.ast, (n) => { if (n.t === 'atom' && n.p === p.name) for (const w of n.at || []) threaded.add(w); });
+    errors.push(...checkTemplate(p, words, [...threaded]).map((e) => ({ where: `template ${p.name}`, text: e })));
+  }
+  return { vocab, context, readings, bridges, errors, defAst };
+}
+
+// The context in force: every item that is assumed or stated, plus bridges.
+export function activeContext(compiled, { without = null } = {}) {
+  return [
+    ...compiled.context.filter((c) => c.ast && c.id !== without && (c.status === 'assumed' || c.status === 'stated')).map((c) => c.ast),
+    ...compiled.bridges.filter((b) => b.ast).map((b) => b.ast),
+  ];
+}
+
+export function coverage(claim, ast) {
+  const words = claim.words || [];
+  const map = ast ? anchorsOf(ast) : new Map();
+  const threaded = [...map.keys()].filter((w) => w < words.length).sort((a, b) => a - b);
+  const counted = words.map((w, i) => i).filter((i) => !STOP_WORDS.has(words[i].toLowerCase()) || map.has(i));
+  const gaps = counted.filter((i) => !map.has(i));
+  const added = [];
+  if (ast) walk(ast, (n) => { if ((n.t === 'atom' || n.t === 'q') && !(n.at && n.at.length) && !(n.t === 'q' && n.sortAt && n.sortAt.length)) added.push({ piece: n.id, name: pieceName(n) }); });
+  return { threaded, gaps, added, value: counted.length ? (counted.length - gaps.length) / counted.length : 1 };
+}
+
+function sceneOut(scene, vocab, readings, sem) {
+  if (!scene) return null;
+  const answers = {};
+  for (const r of readings) if (r.ast) answers[r.id] = sem.answer(r.ast, scene, vocab);
+  const out = { kind: scene.kind, sizes: scene.sizes, answers };
+  if (scene.world) { out.world = worldToJSON(scene.world); out.description = describe(scene.world, vocab); }
+  if (scene.facts) { out.facts = scene.facts; out.conclusion = scene.conclusion; out.description = scene.description; }
+  return out;
+}
+
+// Scenes are compared by content, so verdicts can be matched to scenes.
+export function sceneKey(scene) {
+  if (!scene) return '';
+  if (scene.world) {
+    const w = scene.world;
+    const preds = Object.keys(w.preds).sort().map((p) => `${p}:${[...w.preds[p]].sort().join('|')}`);
+    const funcs = Object.keys(w.funcs || {}).sort().map((f) => `${f}:${Object.keys(w.funcs[f]).sort().map((k) => `${k}>${w.funcs[f][k]}`).join('|')}`);
+    const consts = Object.keys(w.consts || {}).sort().map((c) => `${c}=${w.consts[c]}`);
+    return [JSON.stringify(Object.keys(w.sizes).sort().map((k) => [k, w.sizes[k]])), ...consts, ...funcs, ...preds].join(';') + (scene.conclusion ? `?${scene.conclusion}` : '');
+  }
+  return JSON.stringify(scene);
+}
+
+// Verdicts are constraints on whole readings: a reading is contradicted when it answers a judged scene
+// differently. "Can't tell" constrains nothing for readings that always decide a scene, and is logged.
+export function applyVerdicts(compiled, verdicts, sem) {
+  const status = {};
+  for (const r of compiled.readings) status[r.id] = { contradicted: [], agrees: [] };
+  for (const v of verdicts || []) {
+    if (v.answer === 'cant') continue;
+    const scene = v.scene.world ? { ...v.scene, world: worldFromJSON(v.scene.world) } : v.scene;
+    for (const r of compiled.readings) {
+      if (!r.ast) continue;
+      const a = sem.answer(r.ast, scene, compiled.vocab);
+      if (a === null || a === undefined) continue;
+      const want = v.answer === 'counts';
+      (a === want ? status[r.id].agrees : status[r.id].contradicted).push(v.id);
+    }
+  }
+  return status;
+}
+
+export function runClaim(claim, opts = {}) {
+  const bound = opts.bound ?? claim.bound ?? DEFAULT_BOUND;
+  const t0 = Date.now();
+  const compiled = compileClaim(claim);
+  const { vocab } = compiled;
+  const ctx = activeContext(compiled);
+  const readings = compiled.readings.filter((r) => r.ast);
+  const sem = semanticsFor(readings);
+  const qopts = { bound, certify: opts.certify ?? true };
+  const trail = [];
+  const step = (s) => { trail.push({ id: `m${trail.length + 1}`, by: 'machine', mark: 'checked', ...s }); };
+
+  // Compile.
+  step({ kind: 'compile', title: compiled.errors.length ? `The compiler found ${compiled.errors.length} problem(s)` : 'Every formula, template and definition compiles',
+    why: compiled.errors.length ? compiled.errors.map((e) => `${e.where}: ${e.text}`).join(' · ') : 'Names, sorts, arities and role templates all check.' });
+
+  // Routes: every route considered; cues logged.
+  const ranked = rankRoutes(claim.text, opts.routes || ROUTES);
+  const filled = new Set(readings.map((r) => r.route || 'classical'));
+  const skipped = (claim.routes?.skipped || []);
+  step({ kind: 'routes', title: `${ranked.filter((r) => r.cued).length} of ${ranked.length} routes cued by words; ${filled.size} filled`,
+    why: `Cued: ${ranked.filter((r) => r.cued).map((r) => r.name).join(', ')}. Filled: ${[...filled].map((id) => routeById(id)?.name || id).join(', ')}.`,
+    data: { ranked, filled: [...filled], unexplained: ranked.filter((r) => r.cued && !filled.has(r.id) && !skipped.some((s) => s.route === r.id)).map((r) => r.id) } });
+
+  // Context candidates from the catalogue.
+  const slots = proposeSlots(claim.text).filter((s) => s.cued);
+  step({ kind: 'context-catalogue', title: `${slots.length} context slots cued`, why: slots.map((s) => s.name).join(', ') || 'none' });
+
+  // Readings: a scene where each holds and one where it fails.
+  const readingOut = [];
+  const ctxOk = findWorld(vocab, ctx, qopts);
+  if (!ctxOk.found) step({ kind: 'context', title: `The context has no world ${boundText(ctxOk.bound)}`, why: 'With an impossible context every reading holds vacuously; the finding is the inconsistency.', data: { certified: ctxOk.certified } });
+  for (const r of readings) {
+    const holds = sem.find([{ reading: r.ast, want: true }], ctx, vocab, qopts);
+    const fails = sem.find([{ reading: r.ast, want: false }], ctx, vocab, qopts);
+    const cov = coverage(claim, r.ast);
+    readingOut.push({ id: r.id, route: r.route || 'classical', view: r.view, formula: print(r.ast), anchored: print(r.ast, { anchors: true }), gloss: r.gloss, label: r.label, choices: r.choices || {},
+      holds: holds.found ? sceneOut(holds.scene, vocab, readings, sem) : { none: true, bound: holds.bound, certified: holds.certified },
+      fails: fails.found ? sceneOut(fails.scene, vocab, readings, sem) : { none: true, bound: fails.bound, certified: fails.certified },
+      coverage: cov, used: [...usedNames(r.ast, vocab)] });
+    step({ kind: 'run', title: `Reading ${r.id}: ${holds.found ? 'can be true' : 'never true ' + boundText(holds.bound)}, ${fails.found ? 'can be false' : 'never false ' + boundText(fails.bound)}`,
+      why: `Searched worlds from size 1 upward${holds.found ? `; first world where it holds has ${sizesText(holds.scene.sizes)}` : ''}${fails.found ? `; first where it fails has ${sizesText(fails.scene.sizes)}` : ''}.${(!holds.found || !fails.found) ? ((holds.certified ?? fails.certified) ? ' The "none" is certified by the independent proof checker.' : '') : ''}`,
+      refs: { readings: [r.id] } });
+  }
+
+  // Pieces: reasons and minimal pairs.
+  const pieceOut = {};
+  if (opts.pieces !== false) for (const r of readings) {
+    const rs = reasons(r.ast, ctx, vocab, { bound });
+    const nodes = new Map(); walk(r.ast, (n) => nodes.set(n.id, n));
+    pieceOut[r.id] = rs.map((x) => ({ piece: x.piece, name: pieceName(nodes.get(x.piece)), at: nodes.get(x.piece)?.at || [], label: x.label, idle: x.idle, mutant: x.mutant, readingSays: x.readingSays,
+      scene: x.world ? sceneOut({ kind: 'world', world: x.world, sizes: x.world.sizes }, vocab, readings, sem) : null,
+      pair: x.pair ? { scene: sceneOut({ kind: 'world', world: x.pair.world, sizes: x.pair.world.sizes }, vocab, readings, sem), changes: x.pair.changes } : null,
+      bound: x.bound }));
+    const idle = rs.filter((x) => x.idle);
+    step({ kind: 'pieces', title: `Reading ${r.id}: ${rs.length - idle.length} of ${rs.length} pieces have a reason${idle.length ? `; ${idle.length} idle` : ''}`,
+      why: idle.length ? `Idle (no scene tells the reading from "${idle.map((x) => x.label).join('", "')}" ${boundText(idle[0].bound)}): a sign the piece does nothing.` : 'Every piece changes what the reading says in some scene.', refs: { readings: [r.id] } });
+  }
+
+  // Choice points: split the options.
+  const choiceOut = [];
+  const verdictStatus = applyVerdicts(compiled, claim.verdicts, sem);
+  const live = (r) => verdictStatus[r.id].contradicted.length === 0;
+  for (const c of claim.choices || []) {
+    const opts2 = c.options.map((o) => ({ ...o, readings: readings.filter((r) => (r.choices || {})[c.id] === o.id).map((r) => r.id) }));
+    const rep = (o) => readings.find((r) => (r.choices || {})[c.id] === o.id && live(r)) || readings.find((r) => (r.choices || {})[c.id] === o.id);
+    const reps = opts2.map((o) => ({ o, r: rep(o) })).filter((x) => x.r);
+    const splits = [];
+    for (let i = 0; i < reps.length; i++) for (let j = i + 1; j < reps.length; j++) {
+      const A = reps[i].r, B = reps[j].r;
+      let s = sem.find([{ reading: A.ast, want: true }, { reading: B.ast, want: false }], ctx, vocab, qopts);
+      if (!s.found) s = sem.find([{ reading: A.ast, want: false }, { reading: B.ast, want: true }], ctx, vocab, qopts);
+      splits.push({ a: reps[i].o.id, b: reps[j].o.id, ra: A.id, rb: B.id, scene: s.found ? sceneOut(s.scene, vocab, readings, sem) : null, same: !s.found, bound: s.bound, certified: s.certified });
+      step({ kind: 'split', title: s.found ? `"${label(reps[i].o)}" and "${label(reps[j].o)}" are told apart by a scene` : `"${label(reps[i].o)}" and "${label(reps[j].o)}" are the same ${boundText(s.bound)}`,
+        why: s.found ? `In the scene, reading ${A.id} says ${yes(s.scene, A, vocab, sem)} and reading ${B.id} says ${yes(s.scene, B, vocab, sem)}.` : 'No scene within the bound gives them different answers; they are marked the same within the bound, not merged.',
+        refs: { readings: [A.id, B.id], words: c.at || [] } });
+    }
+    const liveOpts = reps.filter((x) => live(x.r));
+    const best = liveOpts.length >= 2 ? bestSplit(liveOpts.map((x) => x.r), ctx, vocab, sem, qopts) : null;
+    if (best) step({ kind: 'best-split', title: `Best question for "${c.title || c.id}"`, why: `Of the target splits tried, the most even one that exists splits the ${liveOpts.length} live options ${best.split.join(' / ')}.`, refs: { words: c.at || [] } });
+    choiceOut.push({ id: c.id, title: c.title, at: c.at || [], star: c.star, why: c.why, options: opts2.map((o) => ({ id: o.id, label: o.label, readings: o.readings, live: o.readings.some((id) => live(readings.find((r) => r.id === id) || { id })) })), splits,
+      best: best ? { scene: sceneOut(best.scene, vocab, readings, sem), split: best.split } : null, settled: liveOpts.length < 2 });
+  }
+
+  // Context: is each item load-bearing?
+  const contextOut = [];
+  if (opts.context !== false) for (const c of compiled.context) {
+    if (!c.ast) { contextOut.push({ id: c.id, text: c.text, status: c.status, slot: c.slot, why: c.why, formula: c.formula }); continue; }
+    const lb = loadBearing(compiled, c.id, readings, vocab, sem, qopts);
+    contextOut.push({ id: c.id, text: c.text, status: c.status, slot: c.slot, why: c.why, formula: c.formula, loadBearing: lb.changes.length > 0, changes: lb.changes, scene: lb.scene ? sceneOut(lb.scene, vocab, readings, sem) : null });
+    step({ kind: 'load-bearing', title: `Context ${c.id} is ${lb.changes.length ? 'load-bearing' : 'not load-bearing'}`, why: lb.changes.length ? lb.changes.join('; ') : `Dropping it changes no conclusion the room shows ${boundText(lb.bound || {})}.`, refs: { context: [c.id] } });
+  }
+
+  // Stated reasons that make checkable claims.
+  const statedOut = (claim.trail || []).map((s) => {
+    const checks = (s.claims || []).map((cl) => checkClaim(cl, compiled, readings, vocab, ctx, sem, qopts, contextOut));
+    const flagged = checks.some((x) => x.ok === false);
+    return { ...s, by: s.by || 'proposer', mark: checks.length && checks.every((x) => x.ok) ? 'checked' : 'stated', checks, flagged };
+  });
+
+  // Next question.
+  const question = nextQuestion(choiceOut, readingOut, pieceOut, claim.verdicts || [], claim, compiled);
+
+  step({ kind: 'time', title: `Run took ${Date.now() - t0} ms`, why: `Bound: ${bound} of each sort unless the claim fixes a size.` });
+
+  return {
+    format: FORMAT, id: claim.id, text: claim.text, words: claim.words || [], errors: compiled.errors,
+    vocab, routesRanked: ranked, semantics: sem.id,
+    readings: readingOut, pieces: pieceOut, choices: choiceOut, context: contextOut,
+    verdicts: (claim.verdicts || []).map((v) => ({ ...v })), verdictStatus,
+    trail: [...statedOut, ...trail], question, bound,
+  };
+}
+
+const label = (o) => o.label || o.id;
+const sizesText = (sz) => Object.entries(sz || {}).map(([k, v]) => `${v} ${k}`).join(', ');
+function yes(scene, r, vocab, sem) { const a = sem.answer(r.ast, scene, vocab); return a ? 'it can happen' : 'it cannot'; }
+
+// Of all target splits of the live options (each subset true, the rest false), the most even that exists.
+export function bestSplit(rs, ctx, vocab, sem, opts) {
+  const k = rs.length;
+  if (k > 8) return null;
+  const subsets = [];
+  for (let mask = 1; mask < (1 << k) - 1; mask++) subsets.push(mask);
+  const pop = (m) => m.toString(2).split('').filter((x) => x === '1').length;
+  subsets.sort((a, b) => Math.abs(k / 2 - pop(a)) - Math.abs(k / 2 - pop(b)));
+  for (const mask of subsets) {
+    const targets = rs.map((r, i) => ({ reading: r.ast, want: !!(mask & (1 << i)) }));
+    const s = sem.find(targets, ctx, vocab, opts);
+    if (s.found) return { scene: s.scene, split: [rs.filter((_, i) => mask & (1 << i)).map((r) => r.id).join('+'), rs.filter((_, i) => !(mask & (1 << i))).map((r) => r.id).join('+')] };
+  }
+  return null;
+}
+
+// A context item is load-bearing when dropping it changes one of the room's conclusions.
+export function loadBearing(compiled, id, readings, vocab, sem, opts) {
+  const withC = activeContext(compiled);
+  const without = activeContext(compiled, { without: id });
+  const changes = [];
+  let scene = null; let bound;
+  const conclusions = (ctx) => {
+    const out = {};
+    for (const r of readings) {
+      const h = sem.find([{ reading: r.ast, want: true }], ctx, vocab, { ...opts, certify: false });
+      const f = sem.find([{ reading: r.ast, want: false }], ctx, vocab, { ...opts, certify: false });
+      out[`${r.id}:possible`] = h.found; out[`${r.id}:always`] = !f.found;
+      if (!f.found) bound = f.bound;
+      out[`${r.id}:failScene`] = f.found ? f.scene : null;
+    }
+    for (let i = 0; i < readings.length; i++) for (let j = i + 1; j < readings.length; j++) {
+      const A = readings[i], B = readings[j];
+      const s = sem.find([{ reading: A.ast, want: true }, { reading: B.ast, want: false }], ctx, vocab, { ...opts, certify: false });
+      const t = s.found ? s : sem.find([{ reading: A.ast, want: false }, { reading: B.ast, want: true }], ctx, vocab, { ...opts, certify: false });
+      out[`${A.id}|${B.id}:split`] = t.found; out[`${A.id}|${B.id}:scene`] = t.found ? t.scene : null;
+    }
+    return out;
+  };
+  const a = conclusions(withC), b = conclusions(without);
+  for (const k of Object.keys(a)) {
+    if (k.endsWith('Scene') || k.endsWith(':scene')) continue;
+    if (a[k] !== b[k]) {
+      const [what, kind] = k.split(':');
+      const text = kind === 'possible' ? `without it, reading ${what} ${b[k] ? 'becomes possible' : 'becomes impossible'}`
+        : kind === 'always' ? `without it, reading ${what} ${b[k] ? 'holds in every world' : 'can fail'}`
+        : `without it, readings ${what.replace('|', ' and ')} ${b[k] ? 'can be told apart' : 'can no longer be told apart'}`;
+      changes.push(text);
+      if (!scene) scene = kind === 'always' && !b[k] ? b[`${what}:failScene`] : kind === 'split' && b[k] ? b[`${what}:scene`] : null;
+    }
+  }
+  return { changes, scene, bound };
+}
+
+function checkClaim(cl, compiled, readings, vocab, ctx, sem, opts, contextOut) {
+  const R = (id) => readings.find((r) => r.id === id);
+  try {
+    switch (cl.type) {
+      case 'differs': case 'same': {
+        const A = R(cl.a), B = R(cl.b);
+        if (!A || !B) return { claim: cl, ok: false, why: 'unknown reading' };
+        let s = sem.find([{ reading: A.ast, want: true }, { reading: B.ast, want: false }], ctx, vocab, opts);
+        if (!s.found) s = sem.find([{ reading: A.ast, want: false }, { reading: B.ast, want: true }], ctx, vocab, opts);
+        const ok = cl.type === 'differs' ? s.found : !s.found;
+        return { claim: cl, ok, why: s.found ? 'a scene tells them apart' : `no scene tells them apart ${boundText(s.bound)}` };
+      }
+      case 'loadBearing': case 'notLoadBearing': {
+        const c = contextOut.find((x) => x.id === cl.context);
+        if (!c || c.loadBearing === undefined) return { claim: cl, ok: false, why: 'unknown context item' };
+        return { claim: cl, ok: cl.type === 'loadBearing' ? c.loadBearing : !c.loadBearing, why: c.loadBearing ? c.changes.join('; ') : 'dropping it changes nothing shown' };
+      }
+      case 'possible': case 'impossible': {
+        const A = R(cl.reading);
+        const s = sem.find([{ reading: A.ast, want: true }], ctx, vocab, opts);
+        return { claim: cl, ok: cl.type === 'possible' ? s.found : !s.found, why: s.found ? 'a world exists' : `no world ${boundText(s.bound)}` };
+      }
+      case 'implies': {
+        const A = R(cl.a), B = R(cl.b);
+        const s = sem.find([{ reading: A.ast, want: true }, { reading: B.ast, want: false }], ctx, vocab, opts);
+        return { claim: cl, ok: !s.found, why: s.found ? `a scene where ${cl.a} holds and ${cl.b} fails` : `no scene where ${cl.a} holds and ${cl.b} fails ${boundText(s.bound)}` };
+      }
+      case 'valid': {
+        const A = R(cl.reading);
+        const s = sem.find([{ reading: A.ast, want: false }], ctx, vocab, opts);
+        return { claim: cl, ok: !s.found, why: s.found ? 'a counter-world exists' : `no counter-world ${boundText(s.bound)}` };
+      }
+    }
+  } catch (e) { return { claim: cl, ok: false, why: e.message }; }
+  return { claim: cl, ok: null, why: 'not a checkable kind of claim' };
+}
+
+// What to ask next: an unsettled choice point first; then, so a confidently wrong reading is still
+// tested, the starred reading's fails and holds scenes and its pieces' minimal pairs, skipping scenes
+// already judged.
+export function nextQuestion(choices, readingsOut, pieces, verdicts, claim, compiled) {
+  const judged = new Set((verdicts || []).map((v) => sceneKey(v.scene.world ? { ...v.scene, world: worldFromJSON(v.scene.world) } : v.scene)));
+  const fresh = (scene) => scene && !judged.has(sceneKey(scene.world ? { ...scene, world: worldFromJSON(scene.world) } : scene));
+  for (const c of choices) if (!c.settled && c.best && fresh(c.best.scene)) return { kind: 'choice', choice: c.id, title: c.title, scene: c.best.scene, why: `Splits the options ${c.best.split.join(' / ')}.` };
+  const starred = starredReading(claim, readingsOut);
+  if (!starred) return null;
+  for (const which of ['fails', 'holds']) {
+    const s = starred[which];
+    if (s && !s.none && fresh(s)) return { kind: which, reading: starred.id, scene: s, why: which === 'fails' ? `A scene where reading ${starred.id} says no. If it should count, the reading is too strict.` : `A scene where reading ${starred.id} says yes. If it should not count, the reading is too loose.` };
+  }
+  for (const p of pieces[starred.id] || []) {
+    if (p.pair && fresh(p.pair.scene)) return { kind: 'piece', reading: starred.id, piece: p.piece, scene: p.pair.scene, partner: p.scene, why: `Why "${p.name}" is there: these two scenes differ in one fact and reading ${starred.id} answers them differently.` };
+    if (p.scene && fresh(p.scene)) return { kind: 'piece', reading: starred.id, piece: p.piece, scene: p.scene, why: `The scene that shows why "${p.name}" is there.` };
+  }
+  return null;
+}
+
+export function starredReading(claim, readingsOut) {
+  const want = {};
+  for (const c of claim.choices || []) want[c.id] = c.star;
+  return readingsOut.find((r) => Object.entries(want).every(([k, v]) => !(k in r.choices) || r.choices[k] === v)) || readingsOut[0];
+}
+
+export { VIEWS, evaluate };

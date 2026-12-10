@@ -1,0 +1,104 @@
+// Every piece must earn its place. For each piece of a reading (a quantifier, a predicate, a
+// connective, a negation) make a mutant with one fixed operator, and look for a scene that tells the
+// reading from the mutant: the piece's reason. Then find a minimal pair: the same scene with one fact
+// changed, where the answer flips.
+//
+// Operators (the evaluation's seeded errors use a different set, so they are not tested against
+// themselves): every ↔ some, most → some, and ↔ or, drop a negation, a predicate or comparison
+// replaced by always-true.
+
+import { walk, clone, print } from './syntax.js';
+import { findWorld, not, and } from './worlds.js';
+import { evaluate, cloneWorld, tuples, key } from './world.js';
+
+const SWAP = { forall: 'exists', exists: 'forall', most: 'exists' };
+
+export function mutants(formula) {
+  const out = [];
+  walk(formula, (n) => {
+    const make = (label, change) => {
+      const m = clone(formula);
+      let target = null;
+      walk(m, (x) => { if (x.id === n.id) target = x; });
+      change(target);
+      out.push({ piece: n.id, label, mutant: m });
+    };
+    if (n.t === 'q' && SWAP[n.q]) make(`${word(n.q)} → ${word(SWAP[n.q])}`, (x) => { x.q = SWAP[x.q]; delete x.n; });
+    if (n.t === 'and') make('and → or', (x) => { x.t = 'or'; });
+    if (n.t === 'or') make('or → and', (x) => { x.t = 'and'; });
+    if (n.t === 'not' && !n.sugar) make('drop "not"', (x) => { const a = x.a; for (const k of Object.keys(x)) delete x[k]; Object.assign(x, a); x.id = n.id; });
+    if (n.t === 'atom' || n.t === 'eq' || n.t === 'lt' || n.t === 'le') make(`${pieceName(n)} → always true`, (x) => { for (const k of Object.keys(x)) if (k !== 'id' && k !== 'at' && k !== 'pos') delete x[k]; x.t = 'true'; });
+  });
+  return out;
+}
+
+const word = (q) => ({ forall: 'every', exists: 'some', most: 'most', no: 'no' }[q] || q);
+
+export function pieceName(n) {
+  switch (n.t) {
+    case 'q': return `${word(n.q)} ${n.v}:${n.sort}`;
+    case 'atom': return n.p;
+    case 'eq': return '=';
+    case 'lt': return '<';
+    case 'le': return '<=';
+    case 'not': return 'not';
+    case 'and': return 'and';
+    case 'or': return 'or';
+    case 'imp': return 'if … then';
+    case 'iff': return 'if and only if';
+    default: return n.t;
+  }
+}
+
+// Find each piece's reason scene, with a minimal pair where one exists.
+export function reasons(formula, context, vocab, opts = {}) {
+  const out = [];
+  for (const m of mutants(formula)) {
+    let w = findWorld(vocab, [...context, formula, not(m.mutant)], opts);
+    let readingSays = true;
+    if (!w.found) { w = findWorld(vocab, [...context, not(formula), m.mutant], opts); readingSays = false; }
+    if (!w.found) { out.push({ piece: m.piece, label: m.label, idle: true, bound: w.bound, mutant: print(m.mutant) }); continue; }
+    const pair = minimalPair(w.world, formula, context, vocab);
+    out.push({ piece: m.piece, label: m.label, idle: false, world: w.world, readingSays, mutant: print(m.mutant), pair });
+  }
+  return out;
+}
+
+// The same world with one fact changed (two if one is not enough) where the formula's answer flips
+// and the context still holds.
+export function minimalPair(world, formula, context, vocab) {
+  const answer = evaluate(formula, world, vocab);
+  const ok = (w) => context.every((c) => evaluate(c, w, vocab)) && evaluate(formula, w, vocab) !== answer;
+  const changes = singleChanges(world, vocab);
+  for (const ch of changes) { const w = apply(world, [ch]); if (ok(w)) return { world: w, changes: [ch] }; }
+  for (let i = 0; i < changes.length && i < 200; i++) for (let j = i + 1; j < changes.length && j < 200; j++) {
+    const w = apply(world, [changes[i], changes[j]]);
+    if (ok(w)) return { world: w, changes: [changes[i], changes[j]] };
+  }
+  return null;
+}
+
+export function singleChanges(world, vocab) {
+  const out = [];
+  for (const p of vocab.predicates) {
+    if (p.def) continue;
+    for (const t of tuples(p.args || [], world.sizes)) out.push({ kind: 'pred', name: p.name, args: t, to: !(world.preds[p.name]?.has(key(t))) });
+  }
+  for (const c of vocab.constants) for (let e = 0; e < (world.sizes[c.sort] ?? 0); e++) if (world.consts[c.name] !== e) out.push({ kind: 'const', name: c.name, to: e });
+  for (const f of vocab.functions) for (const t of tuples(f.args, world.sizes)) for (let r = 0; r < (world.sizes[f.result] ?? 0); r++) {
+    if (world.funcs[f.name]?.[key(t)] !== r) out.push({ kind: 'func', name: f.name, args: t, to: r });
+  }
+  return out;
+}
+
+export function apply(world, changes) {
+  const w = cloneWorld(world);
+  for (const ch of changes) {
+    if (ch.kind === 'pred') { const s = (w.preds[ch.name] ||= new Set()); if (ch.to) s.add(key(ch.args)); else s.delete(key(ch.args)); }
+    if (ch.kind === 'const') w.consts[ch.name] = ch.to;
+    if (ch.kind === 'func') (w.funcs[ch.name] ||= {})[key(ch.args)] = ch.to;
+  }
+  return w;
+}
+
+export { and };

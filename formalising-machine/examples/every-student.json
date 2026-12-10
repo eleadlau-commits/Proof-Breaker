@@ -1,0 +1,245 @@
+{
+  "format": "ufm/1",
+  "id": "every-student",
+  "text": "Every student read a book.",
+  "domain": "language",
+  "words": [
+    "Every",
+    "student",
+    "read",
+    "a",
+    "book"
+  ],
+  "routes": {
+    "filled": [
+      "classical"
+    ],
+    "skipped": [
+      {
+        "route": "temporal",
+        "why": "\"read\" is past tense, but the sentence compares no times; one past situation is enough. Kept as a skip so the choice is visible."
+      },
+      {
+        "route": "plural",
+        "why": "\"every\" distributes over students one by one; there is no group acting together."
+      },
+      {
+        "route": "metaphor",
+        "why": "Nothing figurative: the cue \"is a\" does not occur, and no sorts clash."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Student",
+        "gloss": "student",
+        "names": [
+          "Ann",
+          "Ben",
+          "Cal"
+        ]
+      },
+      {
+        "name": "Book",
+        "gloss": "book",
+        "prefix": "b"
+      }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "read",
+        "args": [
+          "Student",
+          "Book"
+        ],
+        "say": "{0} read {1}",
+        "gloss": "x read y"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "existential-import",
+      "text": "There is at least one student.",
+      "formula": "exists x:Student. true",
+      "status": "assumed",
+      "why": "Said about a class, \"every student\" is normally taken to mean there are students. The world finder already gives every kind at least one thing (standard logic), so the machine should find this item not load-bearing; it is kept so the assumption is visible."
+    }
+  ],
+  "choices": [
+    {
+      "id": "scope",
+      "at": [
+        0,
+        3
+      ],
+      "title": "A book each, or one book for all?",
+      "options": [
+        {
+          "id": "each",
+          "label": "a book each"
+        },
+        {
+          "id": "same",
+          "label": "one book for all"
+        }
+      ],
+      "star": "each",
+      "why": "\"A book\" after \"every student\" is usually read inside it: each student read some book, possibly different ones. The other reading is kept because a context such as a reading list can make it the intended one."
+    }
+  ],
+  "readings": [
+    {
+      "id": "A",
+      "choices": {
+        "scope": "each"
+      },
+      "route": "classical",
+      "formula": "forall@0 x:Student@1. exists@3 y:Book@4. read@2(x, y)",
+      "gloss": "Each student read at least one book; the books may differ."
+    },
+    {
+      "id": "B",
+      "choices": {
+        "scope": "same"
+      },
+      "route": "classical",
+      "formula": "exists@3 y:Book@4. forall@0 x:Student@1. read@2(x, y)",
+      "gloss": "There is one book that every student read."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "Before anything else, the whole sentence is one opaque statement S. Every statement can be formalised this far; everything after is deepening.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "Two kinds of thing: students and books",
+      "why": "\"student\" and \"book\" name the things the sentence quantifies over, so each becomes a sort.",
+      "alternatives": [
+        {
+          "option": "One sort Thing with predicates student(x) and book(x)",
+          "whyNot": "Same meaning here, but scenes would need to say which things are students; separate sorts keep scenes simpler. No scene can tell the two apart."
+        }
+      ],
+      "refs": {
+        "words": [
+          1,
+          4
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "concept",
+      "title": "\"read\" relates a student to a book",
+      "why": "A two-place relation: who read what. The template uses the sentence's own word.",
+      "alternatives": [
+        {
+          "option": "read(x) with no book",
+          "whyNot": "Would lose \"a book\": the sentence says what was read."
+        }
+      ],
+      "refs": {
+        "words": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Where does \"a book\" sit?",
+      "why": "\"a book\" can sit inside \"every student\" (a book each) or outside it (one book for all). These differ in meaning.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "B"
+        }
+      ],
+      "alternatives": [
+        {
+          "option": "Keep only the wide reading",
+          "whyNot": "Dropping a reading silently is the failure the machine exists to avoid."
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          3
+        ],
+        "readings": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "context",
+      "title": "Assume there are students",
+      "why": "Existential import: \"every student\" said of a class implies there is a class.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c1"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "star",
+      "title": "Star \"a book each\"",
+      "why": "The usual reading; one question to the speaker settles it.",
+      "refs": {
+        "readings": [
+          "A"
+        ]
+      }
+    },
+    {
+      "id": "t7",
+      "kind": "entailment",
+      "title": "One book for all implies a book each",
+      "why": "If one book was read by everyone, each student read a book. So the readings differ in only one direction.",
+      "claims": [
+        {
+          "type": "implies",
+          "a": "B",
+          "b": "A"
+        }
+      ],
+      "refs": {
+        "readings": [
+          "A",
+          "B"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

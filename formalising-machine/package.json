@@ -1,0 +1,9 @@
+{
+  "name": "formalising-machine",
+  "private": true,
+  "type": "module",
+  "description": "A formal statement you can run: formalise any sentence, run it as small worlds, check it in Lean.",
+  "scripts": {
+    "test": "node --test"
+  }
+}
