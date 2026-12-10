@@ -36,7 +36,16 @@
     "functions": [],
     "predicates": []
   },
-  "context": [],
+  "context": [
+    {
+      "id": "c1",
+      "slot": "existence",
+      "text": "There are at least two different rationals.",
+      "formula": "exists x:Q. exists y:Q. x < y",
+      "status": "assumed",
+      "why": "The sentence is about the rationals, which certainly contain two different numbers; without this, a one-element world satisfies the strict reading for nothing (the one-element artefact)."
+    }
+  ],
   "choices": [
     {
       "id": "between",
@@ -137,5 +146,18 @@
       }
     }
   ],
-  "verdicts": []
+  "verdicts": [],
+  "proofs": [
+    {
+      "reading": null,
+      "title": "Density holds in any order that has a midpoint operation (a statement about such orders, not a proof about the rationals themselves)",
+      "steps": [
+        {
+          "id": "p1",
+          "text": "If mid(x, y) lies strictly between x and y whenever x < y, then mid(x, y) is the rational asked for."
+        }
+      ],
+      "lean": "theorem dense_of_midpoint {α : Type} [LT α] (mid : α → α → α)\n    (h : ∀ x y : α, x < y → x < mid x y ∧ mid x y < y) :\n    ∀ x y : α, x < y → ∃ z : α, x < z ∧ z < y :=\n  fun x y hxy => ⟨mid x y, h x y hxy⟩"
+    }
+  ]
 }

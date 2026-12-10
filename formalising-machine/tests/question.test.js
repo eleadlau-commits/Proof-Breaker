@@ -1,0 +1,30 @@
+// After a verdict, the next question follows the reading the verdicts now support, not the star.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { runClaim } from '../core/claim.js';
+
+const load = (f) => JSON.parse(fs.readFileSync(new URL(`../examples/${f}.json`, import.meta.url), 'utf8'));
+
+test('next question follows the leading live reading after a verdict flips the leader', () => {
+  const c = load('every-student');
+  const r0 = runClaim(c);
+  assert.equal(r0.question.kind, 'choice');
+  const split = r0.question.scene;
+  const unstarred = Object.keys(split.answers).find((id) => id !== 'A');
+  // Answer so that the unstarred reading is right and A is wrong.
+  c.verdicts = [{ id: 'v1', scene: split, answer: split.answers[unstarred] ? 'counts' : 'not' }];
+  const r1 = runClaim(c);
+  assert.equal(r1.residual.leading, unstarred);
+  assert.ok(r1.question, 'there is a next question');
+  assert.equal(r1.question.reading, unstarred, 'questions are about the leader, not the star');
+});
+
+test('rationals: with "two different numbers", the strict reading has no finite world, and the room says what that can mean', () => {
+  const r = runClaim(load('rationals-dense'));
+  const strict = r.readings.find((x) => x.id === 'Strict');
+  assert.ok(strict.holds.none);
+  const flag = strict.flags.find((f) => f.kind === 'noFiniteWorld');
+  assert.ok(flag);
+  assert.match(flag.text, /inconsistent, or it needs an infinite domain \(bounded search cannot tell which\)/);
+});

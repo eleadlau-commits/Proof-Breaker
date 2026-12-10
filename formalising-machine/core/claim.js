@@ -184,6 +184,12 @@ export function runClaim(claim, opts = {}) {
   if (sem.id === 'situation') for (const ro of readingOut) {
     const r = readings.find((x) => x.id === ro.id);
     ro.flags = [];
+    // No world at all, with the context: bounded search cannot tell an inconsistent reading from one that
+    // needs an infinite domain (density, "every number has a successor"), so it says exactly that.
+    if (ro.holds.none) {
+      ro.flags.push({ kind: 'noFiniteWorld', text: `no world ${boundText(ro.holds.bound)} where it holds with the context: either it is inconsistent, or it needs an infinite domain (bounded search cannot tell which)`, certified: ro.holds.certified });
+      step({ kind: 'vacuity', title: `Reading ${r.id}: no finite world ${boundText(ro.holds.bound)}`, why: `With the context, no world up to the bound makes it true${ro.holds.certified ? ' (certified)' : ''}. This is what an inconsistent reading looks like, and also what a reading that needs infinitely many things looks like; a finite search cannot tell the two apart.`, refs: { readings: [r.id] } });
+    }
     if (!ro.holds.none) {
       const big = someSortHasTwo(vocab);
       if (big) {
@@ -297,7 +303,7 @@ export function runClaim(claim, opts = {}) {
 
   // Next question.
   const question = residual.missing ? { kind: 'missing', why: 'Each proposed reading contradicts at least one of your answers.', scene: null }
-    : nextQuestion(choiceOut, readingOut, pieceOut, claim.verdicts || [], claim, compiled);
+    : nextQuestion(choiceOut, readingOut, pieceOut, claim.verdicts || [], claim, compiled, residual);
 
   step({ kind: 'time', title: `Run took ${Date.now() - t0} ms`, why: `Bound: ${bound} of each sort unless the claim fixes a size.` });
 
@@ -435,11 +441,14 @@ function checkClaim(cl, compiled, readings, vocab, ctx, sem, opts, contextOut) {
 // What to ask next: an unsettled choice point first; then, so a confidently wrong reading is still
 // tested, the starred reading's fails and holds scenes and its pieces' minimal pairs, skipping scenes
 // already judged.
-export function nextQuestion(choices, readingsOut, pieces, verdicts, claim, compiled) {
+// After verdicts, questions follow the leading live reading (the residual's leader), not the claim's star:
+// the star is the proposer's default, the leader is what the person's answers support.
+export function nextQuestion(choices, readingsOut, pieces, verdicts, claim, compiled, residual) {
   const judged = new Set((verdicts || []).map((v) => sceneKey(v.scene.world ? { ...v.scene, world: worldFromJSON(v.scene.world) } : v.scene)));
   const fresh = (scene) => scene && !judged.has(sceneKey(scene.world ? { ...scene, world: worldFromJSON(scene.world) } : scene));
   for (const c of choices) if (!c.settled && c.best && fresh(c.best.scene)) return { kind: 'choice', choice: c.id, title: c.title, scene: c.best.scene, why: `Splits the options ${c.best.split.join(' / ')}.` };
-  const starred = starredReading(claim, readingsOut);
+  const leader = residual && residual.judged > 0 ? readingsOut.find((r) => r.id === residual.leading) : null;
+  const starred = leader || starredReading(claim, readingsOut);
   if (!starred) return null;
   for (const which of ['fails', 'holds']) {
     const s = starred[which];

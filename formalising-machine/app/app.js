@@ -162,7 +162,7 @@ function renderSummary() {
     r.residual && r.residual.judged ? el('span', { class: 'chip', title: `Soft weights from your ${r.residual.judged} verdict(s), allowing a slip rate of ${Math.round(r.residual.epsilon * 100)}% per verdict` },
       r.residual.missing ? 'a reading may be missing' : `leading ${r.residual.leading} ${Math.round(r.residual.surviving[0].weight * 100)}%`) : null,
     el('span', { class: 'chip', title: 'How strong the evidence for the starred reading is' }, evidence),
-    ...(st?.flags || []).filter((f) => f.kind !== 'always').map((f) => el('span', { class: 'chip', style: 'color:var(--bad)', title: f.text }, f.kind === 'trivial' ? 'only one-element worlds' : 'vacuous')),
+    ...(st?.flags || []).filter((f) => f.kind !== 'always').map((f) => el('span', { class: 'chip', style: 'color:var(--bad)', title: f.text }, f.kind === 'trivial' ? 'only one-element worlds' : f.kind === 'noFiniteWorld' ? 'no finite world' : 'vacuous')),
     st?.conflict ? el('span', { class: 'chip', style: 'color:var(--bad)', title: 'The rules of the starred reading can never all hold; the collision scenes show where' }, `rules conflict${st.conflict.certified ? ' (certified)' : ''}`) : null,
     idle ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${idle} idle piece${idle === 1 ? '' : 's'}`) : null,
     r.errors.length ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${r.errors.length} compile problem${r.errors.length === 1 ? '' : 's'}`) : null].filter(Boolean));
@@ -475,7 +475,7 @@ function renderPanel() {
         el('div', {}, 'Meaning'), el('div', {}, reading.gloss || '—'),
         el('div', {}, 'Route'), el('div', {}, reading.route),
         el('div', {}, 'View'), el('div', {}, reading.view)));
-      for (const fl of reading.flags || []) p.append(el('div', { class: `box ${fl.kind === 'always' ? '' : 'err'}` }, el('b', {}, fl.kind === 'trivial' ? 'Only one-element worlds: ' : fl.kind === 'vacuous' ? 'Vacuous: ' : 'Always true: '), fl.text, fl.certified ? ' (certified)' : ''));
+      for (const fl of reading.flags || []) p.append(el('div', { class: `box ${fl.kind === 'always' ? '' : 'err'}` }, el('b', {}, fl.kind === 'trivial' ? 'Only one-element worlds: ' : fl.kind === 'vacuous' ? 'Vacuous: ' : fl.kind === 'noFiniteWorld' ? 'No finite world: ' : 'Always true: '), fl.text, fl.certified ? ' (certified)' : ''));
       if (reading.conflict) p.append(el('div', { class: 'box err' }, el('b', {}, 'Conflict: '), `these rules cannot all hold ${boundStr(reading.conflict.bound)}${reading.conflict.certified ? ' (certified)' : ''}; see the collision scenes.`));
     }
     p.append(H('Concepts'));
