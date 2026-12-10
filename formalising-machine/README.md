@@ -17,7 +17,7 @@ for the rest is `docs/5-redo-plan.md`.
 Everything is plain ES modules with no dependencies and no build step. Node 22 or later.
 
 ```
-npm test                                   # the test suite (about a minute; 59 tests)
+npm test                                   # the test suite (about a minute; 73 tests)
 node cli.js check examples/every-student.json
 node cli.js run   examples/every-student.json          # the room as text
 node cli.js run   examples/every-student.json --json   # the room as JSON
@@ -68,8 +68,10 @@ The app (the "room"): serve this folder over HTTP and open `app/`, for example
    support: a scene where it says no, one where it says yes, then the pieces. When those are answered,
    the room keeps going with further scenes, different from every scene judged, at sizes not yet shown.
    Answers are soft: each contradicted answer lowers a reading's weight by the odds of a slip (5% by
-   default). A "missing reading" flag rises when every reading is contradicted, or when the only
-   readings left standing can be true in no scene. In `tests/seeded.test.js`, 74 single errors seeded
+   default). A "missing reading" flag rises when every reading is contradicted, or when every
+   reading left standing is proved inconsistent (see "Honest limits"). When a reading left standing has
+   no scene up to the bound but is not proved inconsistent, the room names both possibilities instead.
+   When no question can be found because searches were cut short, the room says which ones. In `tests/seeded.test.js`, 74 single errors seeded
    into the readings of the examples and eval claims are all caught: 6 before any question (the reading
    becomes true in no scene), 68 by questions, within 12 questions each (median 2).
 6. **Pieces.** Each piece of a reading gets a mutant: "every", "some" and "most" (swapped), two
@@ -82,9 +84,10 @@ The app (the "room"): serve this folder over HTTP and open `app/`, for example
    one-condition theorem falls back to mutants.
 7. **Lean.** The export writes the vocabulary as a structure (in finite mode, the one CI checks, with
    Bool-valued predicates), each reading as a definition, and every world and every known-facts question
-   as a theorem checked by `decide`. CI runs Lean v4.36.0 on every
-   example and eval claim. CI writes `lean-status.json` with each file's hash, and the app shows "checked
-   by Lean" only for an export whose hash CI checked.
+   as a theorem checked by `decide`. CI runs Lean v4.36.0 on every example and eval claim, with a
+   `#print axioms` line after the file for every theorem. CI writes `lean-status.json` with each file's
+   hash, and the app shows "checked by Lean" only for an export whose hash CI checked and whose every
+   theorem depends on no axiom beyond `propext`, `Quot.sound` and `Classical.choice`.
 
 ## Layout
 
@@ -105,9 +108,13 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
 ## What is checked, and what is trusted
 
 - **Checked:** every world found (direct evaluation); a reading never true or never false, two options
-  the same up to the bound, a hypothesis not needed (independent DRUP checker); every Lean file (Lean,
-  in CI, matched by hash; a file that contains `sorry`, `admit`, `axiom`, `native_decide`,
-  `implemented_by`, `@[extern`, `unsafe` or `opaque` is recorded as not checked, even if Lean accepts it).
+  the same up to the bound, a hypothesis not needed (independent DRUP checker); a reading proved
+  inconsistent (the small-model argument below, with a certified search up to its bound); every Lean
+  file (Lean, in CI, matched by hash). A Lean file counts as checked only if Lean's own `#print axioms`
+  shows that every theorem in it depends on nothing beyond `propext`, `Quot.sound` and
+  `Classical.choice` (so `sorry`, a new `axiom` or `native_decide` is refused), and CI fails when a file
+  is refused. A textual screen for `sorry`, `axiom`, `native_decide`, `run_cmd` and the like runs as
+  well, after comments, strings and character literals are stripped; it is a first filter only.
 - **Trusted, and cross-checked in the tests against a naive evaluator:** grounding, the Tseitin step,
   the counting encoding.
 - **Not certified:** idle pieces, the cut-off re-check, context and conflict searches, every search in
@@ -117,11 +124,13 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
 
 ## Honest limits (as built)
 
-- Search is bounded. Every "none" states its bound. A reading true in no finite world is flagged
-  "either inconsistent, or it needs an infinite domain"; a finite search cannot tell which. When the
-  answers leave only such a reading standing, the room says it has no finite scene left to ask (and
-  points to a proof), rather than that a reading is missing; "missing" is kept for readings whose own
-  rules collide.
+- Search is bounded. Every "none" states its bound. A reading true in no scene up to the bound is
+  called inconsistent only when that is proved: the reading has the Bernays–Schönfinkel shape (no
+  functions, no "some" under an "every" once negations are pushed in, an outer "at least" allowed), so
+  any model has one no larger than a bound computed from the formula, and the certified search
+  covered that bound (`core/smallmodel.js`). Otherwise it is flagged "either inconsistent, or it needs
+  infinitely many things"; a finite search cannot tell which, and the room says so, naming both, and
+  points to a proof if the claim carries one. Searches that run out of budget are "not settled".
 - Two rooms are slow: a full run of group-own-inverse takes 45 to 55 s and of eval claim s12 20 to
   25 s. tenants-rent takes 2 to 3 s; s05, s06, s08 and everything-invertible 0.4 to 1.1 s; every
   other room under 0.5 s (measured several times on 2026-12-10 on the build container; times vary by

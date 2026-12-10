@@ -125,6 +125,12 @@ test('"at most two birds" beside a default reading: size 3 is too large to enume
   assert.ok(X.fails.open, '"not settled": 2^18 worlds at size 3 is more than the view enumerates');
   assert.ok(r.trail.some((t) => /Reading X: can be true, not settled whether it can be false/.test(t.title)));
   assert.ok(r.choices[0].splits.every((s) => !s.same), '"two" and "three" are never called the same');
+  // After one answer, nothing more can be asked; the room says why, rather than that everything is settled.
+  claim.verdicts = [{ id: 'v0', scene: r.question.scene, answer: 'counts' }];
+  const r2 = runClaim(claim);
+  assert.equal(r2.question.kind, 'open');
+  assert.match(r2.question.why, /not finished: \d+ searches were cut short \(whether reading X can be false/);
+  assert.ok(r2.trail.some((t) => t.mark === 'open' && /cut short/.test(t.title)));
 });
 
 test('a reading the known-facts view cannot ask about (a hidden exception, nothing known) has its pieces marked "cannot be asked about here", not idle', () => {

@@ -8,10 +8,14 @@
 // the other way round, and ↔ or, drop a negation, a predicate or comparison replaced by always-true.
 
 import { walk, clone, print } from './syntax.js';
-import { findWorld, not, and } from './worlds.js';
+import { findWorld, not, and, either } from './worlds.js';
 import { evaluate, cloneWorld, tuples, key } from './world.js';
 
 const SWAP = { forall: 'exists', exists: 'forall', most: 'exists' };
+
+// What each size of a "none" came to (none, or budget), for both directions: the evidence behind
+// "idle" ("none" everywhere) or "not settled" (some "budget").
+const searchedOf = (r) => (r.tried || []).map((t) => t.result);
 
 export function mutants(formula, vocab = null) {
   const sortOf = new Map();
@@ -73,16 +77,16 @@ export function reasons(formula, context, vocab, opts = {}, sem = null, meta = {
     if (sem && sem.id !== 'situation') {
       let s = sem.find([T(formula, true), T(m.mutant, false)], context, vocab, opts);
       let readingSays = true;
-      if (!s.found) { s = sem.find([T(formula, false), T(m.mutant, true)], context, vocab, opts); readingSays = false; }
-      if (!s.found) { out.push({ piece: m.piece, label: m.label, idle: !s.budget, unsettled: !!s.budget, bound: s.bound, mutant: print(m.mutant) }); continue; }
+      if (!s.found) { s = either(s, sem.find([T(formula, false), T(m.mutant, true)], context, vocab, opts)); readingSays = s.found ? false : readingSays; }
+      if (!s.found) { out.push({ piece: m.piece, label: m.label, idle: !s.budget, unsettled: !!s.budget, bound: s.bound, mutant: print(m.mutant), searched: searchedOf(s) }); continue; }
       out.push({ piece: m.piece, label: m.label, idle: false, scene: s.scene, readingSays, mutant: print(m.mutant), pair: null });
       continue;
     }
     let w = findWorld(vocab, [...context, formula, not(m.mutant)], opts);
     let readingSays = true;
-    if (!w.found) { w = findWorld(vocab, [...context, not(formula), m.mutant], opts); readingSays = false; }
+    if (!w.found) { w = either(w, findWorld(vocab, [...context, not(formula), m.mutant], opts)); readingSays = w.found ? false : readingSays; }
     // Idle only when the whole bound was searched; a search that ran out of budget settles nothing.
-    if (!w.found) { out.push({ piece: m.piece, label: m.label, idle: !w.budget, unsettled: !!w.budget, bound: w.bound, mutant: print(m.mutant) }); continue; }
+    if (!w.found) { out.push({ piece: m.piece, label: m.label, idle: !w.budget, unsettled: !!w.budget, bound: w.bound, mutant: print(m.mutant), searched: searchedOf(w) }); continue; }
     const pair = minimalPair(w.world, formula, context, vocab);
     out.push({ piece: m.piece, label: m.label, idle: false, world: w.world, scene: { kind: 'world', world: w.world, sizes: w.world.sizes }, readingSays, mutant: print(m.mutant), pair });
   }

@@ -173,7 +173,7 @@ function renderSummary() {
     r.residual && r.residual.judged ? el('span', { class: 'chip', title: `Soft weights from your ${r.residual.judged} verdict(s), allowing a slip rate of ${Math.round(r.residual.epsilon * 100)}% per verdict` },
       r.residual.missing ? 'a reading may be missing' : `leading ${r.residual.leading} ${Math.round(r.residual.surviving[0].weight * 100)}%`) : null,
     el('span', { class: 'chip', title: 'How strong the evidence for the starred reading is' }, evidence),
-    ...(st?.flags || []).filter((f) => f.kind !== 'always').map((f) => el('span', { class: 'chip', style: 'color:var(--bad)', title: f.text }, f.kind === 'trivial' ? 'only one-element worlds' : f.kind === 'noFiniteWorld' ? 'no finite world' : 'vacuous')),
+    ...(st?.flags || []).filter((f) => f.kind !== 'always').map((f) => el('span', { class: 'chip', style: 'color:var(--bad)', title: f.text }, f.kind === 'trivial' ? 'only one-element worlds' : f.kind === 'noFiniteWorld' ? 'no finite world' : f.kind === 'inconsistent' ? 'inconsistent (proved)' : 'vacuous')),
     st?.conflict ? el('span', { class: 'chip', style: 'color:var(--bad)', title: 'The rules of the starred reading can never all hold; the collision scenes show where' }, `rules conflict${st.conflict.certified ? ' (certified)' : ''}`) : null,
     idle ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${idle} idle piece${idle === 1 ? '' : 's'}`) : null,
     r.errors.length ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${r.errors.length} compile problem${r.errors.length === 1 ? '' : 's'}`) : null].filter(Boolean));
@@ -373,15 +373,15 @@ function renderQuestion() {
   const box = $('#question'); box.replaceChildren();
   const q = S.report.question;
   const reading = S.report.readings.find((r) => r.id === S.reading);
-  if (!q) { box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, 'No open questions'), el('div', { class: 'why' }, 'Every choice point is settled, and every scene and piece of the reading your answers now support has an answer. Use "Why not mine?" in the Properties panel to challenge it.'))); return; }
+  if (!q) { box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, 'Nothing more to ask'), el('div', { class: 'why' }, 'Every question the room planned for the reading your answers now support has an answer, and no further scene at a new size was found. Steps marked "not settled" in the trail stay unsettled. Use "Why not mine?" in the Properties panel to challenge the reading.'))); return; }
   if (q.kind === 'missing') {
     box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, 'No reading fits all your answers'),
       el('div', { class: 'why' }, `${q.why} Either one answer was a slip (change it in the Scene panel), or the reading you mean was never proposed.`),
       el('div', { class: 'answers' }, el('button', { class: 'primary', onclick: () => { S.tab = 'Properties'; renderTabs(); renderPanel(); } }, 'Why not mine? Add the reading you mean'))));
     return;
   }
-  if (q.kind === 'beyond') {
-    box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, `Reading ${q.reading}: no finite scene left to ask`), el('div', { class: 'why' }, q.why)));
+  if (q.kind === 'beyond' || q.kind === 'open') {
+    box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, q.kind === 'beyond' ? `Reading ${q.reading}: no finite scene left to ask` : 'No question can be asked yet'), el('div', { class: 'why' }, q.why)));
     return;
   }
   // The question is about the reading it names, not the one selected in the panel.
@@ -501,7 +501,7 @@ function renderPanel() {
         el('div', {}, 'Meaning'), el('div', {}, reading.gloss || '—'),
         el('div', {}, 'Route'), el('div', {}, reading.route),
         el('div', {}, 'View'), el('div', {}, reading.view)));
-      for (const fl of reading.flags || []) p.append(el('div', { class: `box ${fl.kind === 'always' ? '' : 'err'}` }, el('b', {}, fl.kind === 'trivial' ? 'Only one-element worlds: ' : fl.kind === 'vacuous' ? 'Vacuous: ' : fl.kind === 'noFiniteWorld' ? 'No finite world: ' : 'Always true: '), fl.text, fl.certified ? ' (certified)' : ''));
+      for (const fl of reading.flags || []) p.append(el('div', { class: `box ${fl.kind === 'always' ? '' : 'err'}` }, el('b', {}, fl.kind === 'trivial' ? 'Only one-element worlds: ' : fl.kind === 'vacuous' ? 'Vacuous: ' : fl.kind === 'noFiniteWorld' ? 'No finite world: ' : fl.kind === 'inconsistent' ? 'Inconsistent: ' : 'Always true: '), fl.text, fl.certified ? ' (certified)' : ''));
       if (reading.conflict) p.append(el('div', { class: 'box err' }, el('b', {}, 'Conflict: '), `these rules cannot all hold ${boundStr(reading.conflict.bound)}${reading.conflict.certified ? ' (certified)' : ''}; see the collision scenes.`));
     }
     p.append(H('Concepts'));

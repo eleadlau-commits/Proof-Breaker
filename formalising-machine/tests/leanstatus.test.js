@@ -53,8 +53,8 @@ test('every exported world carries one theorem per reading it answers', async ()
   }
 });
 
-import { escapeHatches } from '../core/leanstatus.js';
-import { execFileSync } from 'node:child_process';
+import { escapeHatches, qualifiedTheorems, withAxiomReport, axiomReport } from '../core/leanstatus.js';
+import { spawnSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -68,8 +68,39 @@ test('a file Lean accepts with "sorry" or a new axiom is not recorded as checked
   fs.writeFileSync(path.join(dir, 'Bad.lean'), 'theorem b : 1 = 2 := by sorry\n');
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ Good: { sha256: 'a', theorems: ['g'] }, Bad: { sha256: 'b', theorems: ['b'] } }));
   fs.writeFileSync(path.join(dir, 'results.txt'), 'Good ok\nBad ok\n');
-  const s = JSON.parse(execFileSync('node', ['cli.js', 'lean-status', dir, path.join(dir, 'results.txt')], { cwd: new URL('..', import.meta.url), encoding: 'utf8' }));
+  fs.writeFileSync(path.join(dir, 'Good.axioms.txt'), "'g' does not depend on any axioms\n");
+  fs.writeFileSync(path.join(dir, 'Bad.axioms.txt'), "'b' depends on axioms: [sorryAx]\n");
+  const run = spawnSync('node', ['cli.js', 'lean-status', dir, path.join(dir, 'results.txt')], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.equal(run.status, 2, 'CI must fail when a file is not counted');
+  const s = JSON.parse(run.stdout);
   assert.equal(s.files.Good.ok, true);
+  assert.equal(s.files.Good.axioms, 'standard only');
   assert.equal(s.files.Bad.ok, false, 'Lean exited 0, but the file contains sorry');
   assert.match(s.files.Bad.rejected, /sorry/);
+  assert.match(s.files.Bad.rejected, /sorryAx/);
+  assert.match(leanNote({ ...s.files.Bad, run: '7' }), /is not counted as checked: Lean ran it in CI run 7, but it contains sorry/);
+  assert.match(proofNote(s.files.Bad, 'b'), /not counted as checked/);
+});
+
+test('the textual screen sees through character literals; Lean\'s own axiom report is decisive', () => {
+  // A quote character literal must not open a "string" that hides what follows.
+  assert.deepEqual(escapeHatches("def q := '\"'\naxiom cheat : False\ndef r := '\"'"), ['axiom']);
+  assert.deepEqual(escapeHatches("def c := 'a'\nrun_cmd pure ()"), ['run_cmd']);
+  assert.deepEqual(escapeHatches('def sorryless := 1\ntheorem t : True := trivial'), []);
+  const text = 'namespace UFM\ntheorem a : True := trivial\nend UFM\nnamespace Claim_X\ntheorem w1_A : True := trivial\ntheorem w1_B : True := trivial\nend Claim_X\n';
+  assert.deepEqual(qualifiedTheorems(text), ['UFM.a', 'Claim_X.w1_A', 'Claim_X.w1_B']);
+  assert.match(withAxiomReport(text), /#print axioms Claim_X\.w1_B\n$/);
+  const out = "'UFM.a' does not depend on any axioms\n'Claim_X.w1_A' depends on axioms: [propext, Classical.choice, Quot.sound]\n'Claim_X.w1_B' depends on axioms: [propext, Claim_X.cheat]\n";
+  assert.deepEqual(axiomReport(text, out), { ok: false, bad: ['Claim_X.w1_B uses Claim_X.cheat'], missing: [] });
+  assert.deepEqual(axiomReport(text, out.split('\n').slice(0, 2).join('\n')), { ok: false, bad: [], missing: ['Claim_X.w1_B'] });
+});
+
+test('a file with no axiom report from Lean is not counted', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ufm-noax-'));
+  fs.writeFileSync(path.join(dir, 'Good.lean'), 'theorem g : True := trivial\n');
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ Good: { sha256: 'a', theorems: ['g'] } }));
+  fs.writeFileSync(path.join(dir, 'results.txt'), 'Good ok\n');
+  const run = spawnSync('node', ['cli.js', 'lean-status', dir, path.join(dir, 'results.txt')], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.equal(run.status, 2);
+  assert.match(JSON.parse(run.stdout).files.Good.rejected, /no axiom report/);
 });

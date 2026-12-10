@@ -4,20 +4,22 @@
 
 import { parse, print, anchorsOf, walk } from './syntax.js';
 import { normaliseVocab, checkVocab, checkFormula, usedNames } from './vocab.js';
-import { findWorld, not, boundText, DEFAULT_BOUND, artefactCheck, sizeVectors } from './worlds.js';
+import { findWorld, not, boundText, DEFAULT_BOUND, artefactCheck, sizeVectors, either } from './worlds.js';
 import { worldToJSON, worldFromJSON, evaluate } from './world.js';
 import { describe, checkTemplate } from './describe.js';
 import { reasons, pieceName, hypotheses } from './pieces.js';
 import { ROUTES, rankRoutes, routeById, VIEWS } from './routes.js';
 import { proposeSlots } from './context.js';
 import { semanticsFor } from './semantics.js';
+import { noneProvesInconsistent } from './smallmodel.js';
 import { describeFacts } from './facts.js';
 
 export const FORMAT = 'ufm/1';
 // Pieces are searched over the reading's whole bound, with a fixed SAT budget per search (deterministic,
 // so CI and the browser get the same room); a search that hits the budget is "not settled", never "idle".
-const PIECE_CONFLICTS = 2_000;
-const PIECE_GROUND = 150_000;
+// Search budgets for pieces, hypotheses and further scenes. Exported so a test can shrink them and check
+// that a cut-short search never reads as "idle", "same" or "not needed".
+export const LIMITS = { pieceConflicts: 2_000, pieceGround: 150_000 };
 
 export const STOP_WORDS = new Set(['the', 'a', 'an', ',', '.', ';', ':', '!', '?']);
 
@@ -148,7 +150,7 @@ export function runClaim(claim, opts = {}) {
   const sem = cachedSemantics(semanticsFor(readings));
   const qopts = { bound, certify: opts.certify ?? true };
   const trail = [];
-  const step = (s) => { trail.push({ id: `m${trail.length + 1}`, by: 'machine', mark: 'checked', ...s }); };
+  const step = (s) => { trail.push({ id: `m${trail.length + 1}`, by: 'machine', mark: /not settled|cut short/.test(s.title || '') ? 'open' : 'checked', ...s }); };
 
   // Compile.
   step({ kind: 'compile', title: compiled.errors.length ? `The compiler found ${compiled.errors.length} problem(s)` : 'Every formula, template and definition compiles',
@@ -204,7 +206,11 @@ export function runClaim(claim, opts = {}) {
     ro.flags = [];
     // No world at all, with the context: bounded search cannot tell an inconsistent reading from one that
     // needs an infinite domain (density, "every number has a successor"), so it says exactly that.
-    if (ro.holds.none) {
+    if (ro.holds.none) ro.inconsistency = noneProvesInconsistent([...ctx, r.ast], vocab, ro.holds.bound);
+    if (ro.holds.none && ro.inconsistency.proved && ro.holds.certified) {
+      ro.flags.push({ kind: 'inconsistent', text: `inconsistent with the context: no world at all. Proved, not just searched: in this sentence's shape any world could be cut down to ${sizesText(ro.inconsistency.need)}, and every size up to that was searched, with each "none" certified`, certified: true });
+      step({ kind: 'vacuity', title: `Reading ${r.id} is inconsistent with the context (proved)`, why: `No "some" sits inside an "every" and there are no functions, so a world, if there were one, could be cut down to its named things and outer witnesses: ${sizesText(ro.inconsistency.need)}. Every size up to that was searched and each "none" certified.`, refs: { readings: [r.id] } });
+    } else if (ro.holds.none) {
       ro.flags.push({ kind: 'noFiniteWorld', text: `no world ${boundText(ro.holds.bound)} where it holds with the context: either it is inconsistent, or it needs an infinite domain (bounded search cannot tell which)`, certified: ro.holds.certified });
       step({ kind: 'vacuity', title: `Reading ${r.id}: no finite world ${boundText(ro.holds.bound)}`, why: `With the context, no world up to the bound makes it true${ro.holds.certified ? ' (certified)' : ''}. This is what an inconsistent reading looks like, and also what a reading that needs infinitely many things looks like; a finite search cannot tell the two apart.`, refs: { readings: [r.id] } });
     }
@@ -267,7 +273,7 @@ export function runClaim(claim, opts = {}) {
     const ro = readingOut.find((x) => x.id === r.id);
     // A theorem (true in every world): ask which hypotheses it needs instead of mutating pieces.
     if (sem.id === 'situation' && ro?.fails.none) {
-      const hs = hypotheses(r.ast, ctx, vocab, { bound, maxConflicts: PIECE_CONFLICTS, budget: PIECE_GROUND, certify: true });
+      const hs = hypotheses(r.ast, ctx, vocab, { bound, maxConflicts: LIMITS.pieceConflicts, budget: LIMITS.pieceGround, certify: true });
       if (hs) {
         const nodes = new Map(); walk(r.ast, (n) => nodes.set(n.id, n));
         pieceOut[r.id] = hs.map((h) => ({ piece: h.piece, name: `hypothesis ${h.text}`, at: nodes.get(h.piece)?.at || [], label: `drop "${h.text}"`, hypothesis: true,
@@ -279,7 +285,7 @@ export function runClaim(claim, opts = {}) {
         continue;
       }
     }
-    const rs = reasons(r.ast, ctx, vocab, { bound, maxConflicts: PIECE_CONFLICTS, budget: PIECE_GROUND }, sem, r);
+    const rs = reasons(r.ast, ctx, vocab, { bound, maxConflicts: LIMITS.pieceConflicts, budget: LIMITS.pieceGround }, sem, r);
     // When the reading's own answer changes above the bound, "idle up to the bound" says nothing.
     const roA = readingOut.find((x) => x.id === r.id);
     if (roA && (roA.holds.beyondBound || roA.fails.beyondBound)) for (const x of rs) if (x.idle) { x.idle = false; x.unsettled = true; x.whyUnsettled = 'the reading changes its answer above the bound, and a search up to the bound cannot show what a piece does there'; }
@@ -288,7 +294,7 @@ export function runClaim(claim, opts = {}) {
     // nothing, so it is not called idle.
     if (roA && sem.id !== 'situation' && (roA.holds.none || roA.fails.none)) for (const x of rs) if (x.idle) { x.idle = false; x.unaskable = true; x.whyUnaskable = `reading ${r.id} gives the same answer in every scene this view can show, so no scene can ask about its pieces here`; }
     const nodes = new Map(); walk(r.ast, (n) => nodes.set(n.id, n));
-    pieceOut[r.id] = rs.map((x) => ({ piece: x.piece, name: pieceName(nodes.get(x.piece)), at: nodes.get(x.piece)?.at || [], label: x.label, idle: x.idle, unsettled: !!x.unsettled, whyUnsettled: x.whyUnsettled, unaskable: !!x.unaskable, whyUnaskable: x.whyUnaskable, mutant: x.mutant, readingSays: x.readingSays,
+    pieceOut[r.id] = rs.map((x) => ({ piece: x.piece, name: pieceName(nodes.get(x.piece)), at: nodes.get(x.piece)?.at || [], label: x.label, idle: x.idle, unsettled: !!x.unsettled, whyUnsettled: x.whyUnsettled, unaskable: !!x.unaskable, whyUnaskable: x.whyUnaskable, searched: x.searched, mutant: x.mutant, readingSays: x.readingSays,
       scene: x.scene ? sceneOut(x.scene, vocab, readings, sem, ctx) : null,
       pair: x.pair ? { scene: sceneOut({ kind: 'world', world: x.pair.world, sizes: x.pair.world.sizes }, vocab, readings, sem, ctx), changes: x.pair.changes } : null,
       bound: x.bound }));
@@ -319,7 +325,7 @@ export function runClaim(claim, opts = {}) {
     for (let i = 0; i < reps.length; i++) for (let j = i + 1; j < reps.length; j++) {
       const A = reps[i].r, B = reps[j].r;
       let s = sem.find([T(A, true), T(B, false)], ctx, vocab, qopts);
-      if (!s.found) s = sem.find([T(A, false), T(B, true)], ctx, vocab, qopts);
+      if (!s.found) s = either(s, sem.find([T(A, false), T(B, true)], ctx, vocab, qopts));
       splits.push({ a: reps[i].o.id, b: reps[j].o.id, ra: A.id, rb: B.id, scene: s.found ? sceneOut(s.scene, vocab, readings, sem, ctx) : null, same: !s.found && !cutShort(s), open: cutShort(s), bound: s.bound, certified: s.certified });
       step({ kind: 'split', title: s.found ? `"${label(reps[i].o)}" and "${label(reps[j].o)}" are told apart by a scene` : cutShort(s) ? `"${label(reps[i].o)}" and "${label(reps[j].o)}": not settled` : `"${label(reps[i].o)}" and "${label(reps[j].o)}" are the same ${boundText(s.bound)}`,
         why: s.found ? `In the scene, reading ${A.id} says ${yes(s.scene, A, vocab, sem, ctx)} and reading ${B.id} says ${yes(s.scene, B, vocab, sem, ctx)}.` : cutShort(s) ? `No scene told them apart, but ${OPEN_WHY}.` : 'No scene within the bound gives them different answers; they are marked the same within the bound, not merged.',
@@ -371,8 +377,8 @@ export function runClaim(claim, opts = {}) {
   // it cannot hide from all of them.
   if (!question && residual.beyondFinite) {
     const id = residual.beyondFinite[0];
-    const proof = (claim.proofs || []).find((p) => p.reading === id);
-    question = { kind: 'beyond', reading: id, scene: null, why: `Your answers support ${residual.beyondWhy}.${proof ? ` A proof is written for it ("${proof.title || proof.id}"); the Checks panel says whether Lean has checked it.` : ' A proof in Lean is the way to settle it.'}` };
+    const proofs = (claim.proofs || []).filter((p) => p.reading === id || p.reading == null);
+    question = { kind: 'beyond', reading: id, scene: null, why: `Your answers point to ${residual.beyondWhy}.${proofs.length ? ` This claim carries ${proofs.length === 1 ? 'a proof' : 'proofs'}: ${proofs.map((p) => `"${p.title || p.id}"`).join('; ')} (the Checks panel says whether Lean has checked ${proofs.length === 1 ? 'it' : 'them'}).` : ''}` };
     step({ kind: 'beyond', title: `Reading ${id}: no finite scene left to ask`, why: question.why, refs: { readings: residual.beyondFinite } });
   }
   if (!question && !residual.missing && sem.id === 'situation' && (claim.verdicts || []).length) {
@@ -385,7 +391,7 @@ export function runClaim(claim, opts = {}) {
       const seen = new Set(judgedWorlds.map((w) => JSON.stringify(w.sizes)));
       const vecs = sizeVectors(vocab, bound);
       const order = [...vecs.filter((v) => !seen.has(JSON.stringify(v))), ...vecs.filter((v) => seen.has(JSON.stringify(v)))];
-      const findFresh = (f) => { for (const v of order) { const w = findWorld(vocab, f, { sizes: v, exclude: judgedWorlds, budget: PIECE_GROUND, maxConflicts: PIECE_CONFLICTS }); if (w.found) return w; } return { found: false }; };
+      const findFresh = (f) => { for (const v of order) { const w = findWorld(vocab, f, { sizes: v, exclude: judgedWorlds, budget: LIMITS.pieceGround, maxConflicts: LIMITS.pieceConflicts }); if (w.found) return w; } return { found: false }; };
       for (const want of sides) {
         const w = findFresh([...ctx, want ? R.ast : not(R.ast)]);
         if (w.found) {
@@ -394,6 +400,23 @@ export function runClaim(claim, opts = {}) {
           break;
         }
       }
+    }
+  }
+
+  // No question left: say so truthfully. If searches about the leading reading were cut short, the
+  // room is stuck, not finished, and lists them.
+  if (!question) {
+    const lead = readingOut.find((x) => x.id === residual.leading) || starredReading(claim, readingOut);
+    const open = [];
+    if (lead) {
+      if (lead.holds.open) open.push(`whether reading ${lead.id} can be true`);
+      if (lead.fails.open) open.push(`whether reading ${lead.id} can be false`);
+      for (const p of pieceOut[lead.id] || []) if (p.unsettled) open.push(`the reason for "${p.name}" in reading ${lead.id}`);
+    }
+    for (const c of choiceOut) for (const sp of c.splits) if (sp.open) open.push(`whether "${sp.a}" and "${sp.b}" differ`);
+    if (open.length) {
+      question = { kind: 'open', reading: lead?.id, scene: null, why: `No question can be asked, but the room is not finished: ${open.length} search${open.length === 1 ? ' was' : 'es were'} cut short (${open.join('; ')}). A larger budget, or a smaller vocabulary, would let them finish.` };
+      step({ kind: 'open', mark: 'open', title: `No question can be asked: ${open.length} search${open.length === 1 ? '' : 'es'} cut short`, why: question.why });
     }
   }
 
@@ -505,7 +528,7 @@ function checkClaim(cl, compiled, readings, vocab, ctx, sem0, opts, contextOut) 
         const A = R(cl.a), B = R(cl.b);
         if (!A || !B) return { claim: cl, ok: false, why: 'unknown reading' };
         let s = sem.find([T(A, true), T(B, false)], ctx, vocab, opts);
-        if (!s.found) s = sem.find([T(A, false), T(B, true)], ctx, vocab, opts);
+        if (!s.found) s = either(s, sem.find([T(A, false), T(B, true)], ctx, vocab, opts));
         const ok = cl.type === 'differs' ? s.found : !s.found;
         return { claim: cl, ok, why: s.found ? 'a scene tells them apart' : `no scene tells them apart ${boundText(s.bound)}` };
       }
@@ -601,10 +624,11 @@ export function makeResidual(claim, compiled, verdictStatus, choiceOut, statedOu
   return {
     epsilon: eps, judged, cantTell: (claim.verdicts || []).length - judged,
     surviving, leading: surviving[0]?.id ?? null,
-    // A reading is missing when every reading is contradicted, or when the only readings the answers
-    // leave standing can be true in no scene at all (then they cannot be what the person means).
-    // A survivor true in no finite scene is not proof that a reading is missing: it may need infinitely
-    // many things (density). Only a survivor whose own rules collide counts as impossible.
+    // A reading is missing when every reading is contradicted, or when every reading the answers leave
+    // standing is proved inconsistent (then none can be what the person means). A survivor true in no
+    // scene up to the bound is not proof of that: it may need infinitely many things (density). Only the
+    // small-model argument (core/smallmodel.js) with a certified search turns "none up to the bound"
+    // into "inconsistent"; otherwise both possibilities are named.
     ...(() => {
       const ro = (id) => readingOut.find((x) => x.id === id);
       const never = (id) => ro(id)?.holds?.none;
@@ -612,9 +636,12 @@ export function makeResidual(claim, compiled, verdictStatus, choiceOut, statedOu
       if (judged > 0 && !standing.length) return { missing: true, missingWhy: 'every reading is contradicted by an answer' };
       if (judged > 0 && standing.every((x) => never(x.id))) {
         const ids = standing.map((x) => x.id).join(', ');
+        const one = standing.length === 1;
         const b = boundText(ro(standing[0].id).holds.bound);
-        if (standing.every((x) => ro(x.id)?.conflict)) return { missing: true, missingWhy: `the only reading${standing.length === 1 ? '' : 's'} your answers leave standing (${ids}) cannot be true in any scene ${b}: ${standing.length === 1 ? 'its' : 'their'} rules collide` };
-        return { missing: false, beyondFinite: standing.map((x) => x.id), beyondWhy: `the reading${standing.length === 1 ? '' : 's'} your answers support (${ids}) ${standing.length === 1 ? 'has' : 'have'} no scene ${b}. That is what an inconsistent reading looks like, and also what a reading that needs infinitely many things looks like; finite scenes cannot ask about it further` };
+        // "Missing" only when inconsistency is proved (small-model shape, certified search).
+        if (standing.every((x) => ro(x.id)?.flags?.some((f) => f.kind === 'inconsistent'))) return { missing: true, missingWhy: `the only reading${one ? '' : 's'} your answers leave standing (${ids}) ${one ? 'is' : 'are'} proved inconsistent with the context` };
+        // Otherwise both possibilities, and both next steps.
+        return { missing: false, beyondFinite: standing.map((x) => x.id), beyondWhy: `${one ? 'reading' : 'readings'} ${ids}, which ${one ? 'has' : 'have'} no scene ${b}. Either ${one ? 'it is' : 'they are'} inconsistent (then the reading you mean may be missing, or an answer was a slip), or ${one ? 'it needs' : 'they need'} infinitely many things (then a proof, not a scene, settles it); a finite search cannot tell which` };
       }
       return { missing: false };
     })(),

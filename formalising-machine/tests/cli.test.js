@@ -45,9 +45,13 @@ test('lean-all and lean-status: files, manifest with hashes, and the combined st
   assert.deepEqual(Object.keys(m).sort(), ['EvalS01', 'EveryStudent']);
   assert.match(m.EveryStudent.sha256, /^[0-9a-f]{64}$/);
   fs.writeFileSync(path.join(dir, 'results.txt'), 'EveryStudent ok\nEvalS01 fail\n');
+  const ax = cli(['lean-axioms', path.join(dir, 'EveryStudent.lean')]).match(/^#print axioms (\S+)$/gm).map((l) => `'${l.split(' ')[2]}' depends on axioms: [propext]`);
+  assert.ok(ax.length > 3);
+  fs.writeFileSync(path.join(dir, 'EveryStudent.axioms.txt'), ax.join('\n'));
   const s = JSON.parse(cli(['lean-status', dir, path.join(dir, 'results.txt')], { LEAN_TOOLCHAIN: 'test', GITHUB_SHA: 'abc', GITHUB_RUN_ID: '1' }));
   assert.equal(s.files.EveryStudent.ok, true);
   assert.equal(s.files.EvalS01.ok, false);
+  assert.equal(s.files.EvalS01.rejected, undefined, 'a file Lean failed is reported as failed, not as screened');
   assert.equal(s.toolchain, 'test');
 });
 

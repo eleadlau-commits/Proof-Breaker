@@ -39,7 +39,8 @@ test('group: the abelian misreading is split off by a 6-element group, and that 
   const sq = r.pieces.Sq;
   assert.ok(sq.every((p) => p.hypothesis));
   assert.ok(sq.some((p) => p.needed) && sq.some((p) => !p.needed));
-  for (const ps of Object.values(r.pieces)) for (const p of ps) if (p.idle) assert.ok(!p.unsettled);
+  // An idle piece is backed by searches that all ran to the end; any cut-short size makes it "not settled".
+  for (const ps of Object.values(r.pieces)) for (const p of ps) if (p.idle) assert.ok(p.searched.length && p.searched.every((x) => x === 'none'), `${p.name}: ${p.searched}`);
 });
 
 test('cut-off artefact check: "at most 3 things" fails one size above the bound, and the whole room uses that', () => {
@@ -66,7 +67,7 @@ test('cut-off artefact check grows one sort at a time: "at most 3 apples or at l
   assert.deepEqual(a.fails.sizes, { A: 4, B: 1 });
 });
 
-test('pets: when the only reading the answers support can never be true, the room stops asking and says a reading is missing', () => {
+test('pets: when the only reading the answers support can never be true, the room stops asking and states both possibilities', () => {
   const c = JSON.parse(fs.readFileSync(new URL('../examples/pets-animals.json', import.meta.url), 'utf8'));
   c.verdicts = [];
   for (let k = 0; k < 3; k++) {
@@ -75,11 +76,13 @@ test('pets: when the only reading the answers support can never be true, the roo
     c.verdicts.push({ id: `v${k}`, scene: r.question.scene, answer: 'not' });
   }
   const r = runClaim(c);
-  const Q = r.residual.surviving.find((x) => x.id === 'Q');
-  assert.ok(Q.contradicts > 0);
-  assert.equal(r.question?.kind, 'missing', 'no more questions about a rejected reading');
-  assert.ok(r.residual.missing, 'a missing reading is flagged');
-  assert.match(r.residual.missingWhy, /P/);
+  assert.ok(r.residual.surviving.find((x) => x.id === 'Q').contradicts > 0);
+  // P is outside the small-model shape (a "some" inside an "every"), so inconsistency is not proved:
+  // the room must name both explanations, not pick one.
+  assert.equal(r.question.kind, 'beyond');
+  assert.match(r.question.why, /inconsistent/);
+  assert.match(r.question.why, /infinitely many things/);
+  assert.match(r.question.why, /missing/);
 });
 
 test('pets: the option whose reading is true in no scene is never asked about, and the question goes to the reading that can be true', () => {
@@ -121,6 +124,8 @@ test('rationals: answering the first scene correctly leaves density standing; th
   assert.equal(r.question.kind, 'beyond');
   assert.match(r.question.why, /infinitely many things/);
   assert.match(r.question.why, /up to 5 Q/);
+  assert.match(r.question.why, /^Your answers point to reading Strict, which has no scene up to 5 Q\. Either it is inconsistent/);
+  assert.match(r.question.why, /carries a proof/);
 });
 
 test('"If there are four things, every thing is red" over things bounded at 3: not called vacuous, because its condition holds at 4', () => {
@@ -148,4 +153,79 @@ test('when every planned question has an answer, the room asks a further scene, 
   assert.ok(!seen.has(JSON.stringify(more.scene.world)), 'different from every judged scene');
   const sizes = new Set(c.verdicts.map((v) => JSON.stringify(v.scene.sizes)));
   assert.ok(!sizes.has(JSON.stringify(more.scene.sizes)), 'at a size not yet shown');
+});
+
+// Fixtures the round-3 referee used: density written as two rules, and pets written as one formula.
+const ratParts = () => {
+  const c = JSON.parse(fs.readFileSync(new URL('../examples/rationals-dense.json', import.meta.url), 'utf8'));
+  const S = c.readings.find((r) => r.id === 'Strict');
+  const ctx = c.context.find((x) => x.formula);
+  S.parts = [{ id: 'dense', text: 'between any two there is another', formula: S.formula }, { id: 'two', text: 'there are two different rationals', formula: ctx.formula }];
+  delete S.formula;
+  c.context = c.context.filter((x) => x !== ctx);
+  return c;
+};
+
+test('density written as two rules, answered correctly: not "missing", not "collide"; both possibilities named', () => {
+  const c = ratParts(); c.verdicts = [];
+  const r0 = runClaim(c);
+  c.verdicts.push({ id: 'v0', scene: r0.question.scene, answer: r0.question.scene.answers.Strict === false ? 'not' : 'counts' });
+  const r = runClaim(c);
+  assert.equal(r.residual.missing, false);
+  assert.equal(r.question.kind, 'beyond');
+  assert.doesNotMatch(r.question.why, /collide/);
+  assert.match(r.question.why, /infinitely many things/);
+});
+
+test('an inconsistent reading in the small-model shape is proved inconsistent, and only then called missing', () => {
+  const claim = { format: 'ufm/1', id: 'inc', text: 'Every dog barks and some dog does not bark.', words: ['Every', 'dog', 'barks', 'and', 'some', 'dog', 'does', 'not', 'bark'],
+    vocabulary: { sorts: [{ name: 'D', gloss: 'dog' }], constants: [], functions: [], predicates: [{ name: 'barks', args: ['D'] }] },
+    readings: [
+      { id: 'Bad', formula: '(forall@0 x:D@1. barks@2(x)) &@3 (exists@4 y:D@5. ~@7 barks@8(y))', gloss: 'contradiction' },
+      { id: 'Ok', formula: 'forall@0 x:D@1. barks@2(x)', gloss: 'every dog barks' }], choices: [], context: [] };
+  const r = runClaim(claim);
+  const Bad = r.readings.find((x) => x.id === 'Bad');
+  assert.ok(Bad.flags.some((f) => f.kind === 'inconsistent'), JSON.stringify(Bad.flags));
+  // Reject Ok; Bad (proved inconsistent) is all that stands: a reading is missing.
+  claim.verdicts = [{ id: 'v0', scene: r.readings.find((x) => x.id === 'Ok').holds, answer: 'not' }];
+  const r2 = runClaim(claim);
+  assert.equal(r2.residual.missing, true);
+  assert.match(r2.residual.missingWhy, /proved inconsistent/);
+});
+
+import { LIMITS } from '../core/claim.js';
+test('with the piece budget cut to almost nothing, no piece is called idle and no hypothesis "not needed": cut short is "not settled"', () => {
+  const saved = { ...LIMITS };
+  Object.assign(LIMITS, { pieceConflicts: 1, pieceGround: 200 });
+  try {
+    for (const f of ['every-student', 'tenants-rent', 'rationals-dense', 'missed-train', 'everything-invertible', 'students-piano']) {
+      const r = runClaim(load(f));
+      // Idle only on searches that all finished (a search can finish within one conflict, by propagation).
+      for (const [rid, ps] of Object.entries(r.pieces)) for (const p of ps) {
+        if (p.idle && !(p.searched.length && p.searched.every((x) => x === 'none'))) assert.fail(`${f} ${rid}: "${p.name}" called idle after a cut-short search (${p.searched})`);
+        if (!p.idle && !p.scene && !p.unaskable && !p.needed && p.needed !== false) assert.ok(p.unsettled, `${f} ${rid}: "${p.name}" neither found, idle nor not settled`);
+      }
+    }
+  } finally { Object.assign(LIMITS, saved); }
+});
+
+test('the one-element flag is re-checked above the bound: "at most one thing or at least four" is not flagged', () => {
+  const claim = { format: 'ufm/1', id: 'triv', text: 'There is at most one thing or there are at least four.', words: ['at', 'most', 'one', 'or', 'at', 'least', 'four'],
+    vocabulary: { sorts: [{ name: 'T', gloss: 'thing', size: [1, 3] }], constants: [], functions: [], predicates: [] },
+    readings: [{ id: 'A', formula: '(atmost@0+1+2 1 x:T. x = x) |@3 (atleast@4+5+6 4 y:T. y = y)', gloss: 'one or four' }], choices: [], context: [] };
+  const r = runClaim(claim);
+  assert.ok(!(r.readings[0].flags || []).some((f) => f.kind === 'trivial'), JSON.stringify(r.readings[0].flags));
+  assert.ok(r.trail.some((t) => /one-element worlds" is an artefact of the cut-off/.test(t.title)));
+});
+
+test('the text CLI prints a question without a scene (beyond, missing) instead of crashing', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os'); const path = await import('node:path');
+  const c = JSON.parse(fs.readFileSync(new URL('../examples/rationals-dense.json', import.meta.url), 'utf8'));
+  const r0 = runClaim(c);
+  c.verdicts = [{ id: 'v0', scene: r0.question.scene, answer: r0.question.scene.answers.Strict === false ? 'not' : 'counts' }];
+  const f = path.join(os.tmpdir(), `ufm-beyond-${process.pid}.json`);
+  fs.writeFileSync(f, JSON.stringify(c));
+  const out = execFileSync('node', ['cli.js', 'run', f], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.match(out, /No scene to ask \(beyond\)/);
 });

@@ -32,12 +32,17 @@ jobs:
           lean --version
           status=0
           : > lean-out/results.txt
+          mkdir -p lean-ax
           for f in lean-out/*.lean; do
             n=$(basename "$f" .lean)
             echo "== $f"
-            if lean "$f"; then echo "$n ok" >> lean-out/results.txt; else echo "$n fail" >> lean-out/results.txt; status=1; fi
+            # The file plus a "#print axioms" line per theorem; Lean's answers go to <n>.axioms.txt and
+            # lean-status refuses any theorem that leans on more than propext, Quot.sound, Classical.choice.
+            node cli.js lean-axioms "$f" > "lean-ax/$n.lean"
+            if lean "lean-ax/$n.lean" > "lean-out/$n.axioms.txt" 2>&1; then echo "$n ok" >> lean-out/results.txt; else echo "$n fail" >> lean-out/results.txt; status=1; fi
+            cat "lean-out/$n.axioms.txt"
           done
-          LEAN_TOOLCHAIN="$(lean --version | head -1)" node cli.js lean-status lean-out lean-out/results.txt > lean-out/lean-status.json
+          LEAN_TOOLCHAIN="$(lean --version | head -1)" node cli.js lean-status lean-out lean-out/results.txt > lean-out/lean-status.json || status=1
           # Also into the log, base64 on one line: tools/pull-lean-status.sh reads it from there when
           # artifact storage cannot be reached.
           echo "LEAN-STATUS-B64 $(base64 -w0 lean-out/lean-status.json)"

@@ -79,6 +79,16 @@ function differsFrom(g, vocab, w) {
 }
 const setHas = (s, k) => (s instanceof Set ? s.has(k) : Array.isArray(s) ? s.map(String).includes(k) : false);
 
+// One result from two searches ("this way round, or that way round"): found if either found; cut short
+// if neither found and either was cut short; "none" only when both searched in full; certified only
+// when both were. Every place that asks two searches the same question goes through this, so one
+// search's truncation can never be hidden by the other's "none".
+export function either(a, b) {
+  if (a.found) return { ...a, first: true };
+  if (b.found) return { ...b, first: false };
+  return { found: false, bound: a.bound || b.bound, budget: !!(a.budget || b.budget), certified: !!(a.certified && b.certified), tried: [...(a.tried || []), ...(b.tried || [])], cut: a.cut || b.cut };
+}
+
 export function describeBound(vectors) {
   const max = {};
   for (const v of vectors) for (const [k, n] of Object.entries(v)) max[k] = Math.max(max[k] ?? 0, n);

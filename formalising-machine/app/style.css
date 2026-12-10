@@ -116,6 +116,7 @@ svg.world .changed { stroke: var(--added); stroke-width: 2.4; }
 .mark { font-size: 10.5px; padding: 1px 6px; border-radius: 99px; margin-right: 6px; border: 1px solid; text-transform: uppercase; letter-spacing: .06em; }
 .mark.checked { color: var(--good); border-color: var(--good); }
 .mark.stated { color: var(--muted); border-color: var(--line); }
+.mark.open { color: var(--muted); border-color: var(--muted); border-style: dashed; }
 .flag { color: var(--bad); font-size: 12px; }
 .alt { font-size: 12px; color: var(--ink-2); margin-top: 3px; }
 .alt b { font-weight: 600; color: var(--ink); }

@@ -601,7 +601,7 @@ Recruitment starts after the app is live. Nothing is paid.
 | 9 | Real replay. | Replay equals rebuild at every k, on two examples. | To do |
 | 10 | Visual fixes. | Playwright in CI: stable order, overlap at 1280×800 and 390×844, scope-tree folding; grammar fixtures. | To do |
 | 11 | Glosses. | No core symbols in any card. | To do |
-| 12 | Speed. Measured 2026-12-10, before the fixes, seconds per full run: s12 19.4; group-own-inverse 11.2; tenants-rent 2.0; s06 1.1; all others under 1. | First question under 2 s on every example and eval claim, z3 initialisation included where used. At most two rooms may exceed 2 s, each under 5 s, with the cause stated. | To do |
+| 12 | Speed. Measured 2026-12-10, before the fixes, seconds per full run: s12 19.4; group-own-inverse 11.2; tenants-rent 2.0; s06 1.1; all others under 1. After milestone 1 (pieces searched over the whole bound, both directions, artefact re-checks): group-own-inverse 45–55; s12 20–25; tenants-rent 2–3; s05, s06, s08, everything-invertible 0.4–1.1; all others under 0.5. | First question under 2 s on every example and eval claim, z3 initialisation included where used. At most two rooms may exceed 2 s, each under 5 s, with the cause stated. | To do |
 | 13 | Rationals: density as a linear statement over z3 `Real` (as `Rat`), plus the core theorem about orders with a midpoint. | A text test, a z3 test and CI. | To do |
 | 14 | Novelty: 5.1–5.9. | The pre-registered results. | To do |
 

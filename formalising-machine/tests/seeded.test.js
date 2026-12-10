@@ -92,7 +92,7 @@ test('a single seeded error in the reading is caught through questions alone (at
       // A seed that makes the reading true in no world is flagged before any question (the room shows
       // "no finite world"); it is counted apart, since no question is needed to catch it.
       const first = runClaim(c);
-      if ((first.readings[0].flags || []).some((f) => f.kind === 'noFiniteWorld')) { flagged++; fam[s.label.split(' at ')[0]] = (fam[s.label.split(' at ')[0]] || 0) + 1; continue; }
+      if ((first.readings[0].flags || []).some((f) => f.kind === 'noFiniteWorld' || f.kind === 'inconsistent')) { flagged++; fam[s.label.split(' at ')[0]] = (fam[s.label.split(' at ')[0]] || 0) + 1; continue; }
       for (let q = 0; q < MAXQ && !ok; q++) {
         const r = runClaim(c);
         if (!r.question) break;
