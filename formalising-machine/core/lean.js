@@ -225,8 +225,12 @@ export function exportLean(claim, report, compiled) {
 
   // What a proof of a reading must prove. A proof lives in its own file (exportProofs), which imports
   // this one; the checker counts a theorem as a proof of reading R only if its type is exactly goal_R.
+  // A reading with exceptions has no goal yet: reading<R> M says only that some choice of exceptions makes
+  // it true (every thing an exception will do), so "∀ M, reading<R> M" would be trivially provable and
+  // would say nothing about the reading's minimal-exception meaning.
   for (const r of compiled.readings) {
     if (!r.ast) continue;
+    if (!hasGoal(r, readingHidden)) { L(`-- No goal for reading ${doc(r.id)}: it has exceptions, and the export cannot yet state its minimal-exception meaning.`); continue; }
     L(`/-- What a proof of reading ${doc(r.id)} must prove: it holds in every Sig that meets the context. -/`);
     L(`abbrev ${goalName(r.id)} : Prop := ∀ M : Sig, context M → reading${ident(r.id)} M`);
   }
@@ -366,6 +370,14 @@ export function exportLean(claim, report, compiled) {
 }
 
 export const goalName = (rid) => `goal_${ident(rid)}`;
+const hasGoal = (r, hiddenOf) => !(hiddenOf.get(r.id) || []).length && !(r.minimise || []).length;
+// Which readings the export gives a goal_R (the readings a proof can be bound to).
+export function readingsWithGoal(compiled) {
+  const hidden = new Set(compiled.vocab.predicates.filter((p) => p.hidden).map((p) => p.name));
+  for (const r of compiled.readings) for (const p of r.minimise || []) hidden.add(p);
+  const usesHidden = (f) => { let u = false; walk(f, (n) => { if (n.t === 'atom' && hidden.has(n.p)) u = true; }); return u; };
+  return compiled.readings.filter((r) => r.ast && !(r.minimise || []).length && !usesHidden(r.ast)).map((r) => r.id);
+}
 
 // The proofs file: the proof texts a proposer wrote, kept out of the machine's export so that nothing in
 // them is compiled with it. It imports the export (module \`module\`) and reopens its namespace; a proof of

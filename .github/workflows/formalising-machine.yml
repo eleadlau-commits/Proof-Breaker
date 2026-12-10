@@ -30,7 +30,7 @@ jobs:
         run: |
           LIB="$(lean --print-libdir)"; export LEAN_PATH="$LIB:$PWD"
           lean -o SmokeGoal.olean SmokeGoal.lean
-          for m in SmokeProofs SmokeElab SmokeInit; do lean -o $m.olean $m.lean; done   # each compiles
+          for m in SmokeProofs SmokeElab SmokeInit SmokeFake; do lean -o $m.olean $m.lean; done   # each compiles
           fail=0
           lean --run ../Check.lean SmokeGoal n1 > goal.txt; cat goal.txt
           grep -q "UFM-AXIOM-END n1" goal.txt || { echo "FAIL: no report for the goal module"; fail=1; }
@@ -44,6 +44,10 @@ jobs:
           # Attack B (round 7): code at import time. The checker must not run initializers.
           lean --run ../Check.lean SmokeInit n4 SmokeGoal > init.txt 2>&1; cat init.txt
           grep -q "UFM-INIT-RAN" init.txt && { echo "FAIL: the checker ran the module's initializer"; fail=1; }
+          # A goal_A from another module (round 8, M21): no binding.
+          lean --run ../Check.lean SmokeFake n5 SmokeGoal > fake.txt; cat fake.txt
+          grep -q "UFM-PROVES" fake.txt && { echo "FAIL: a goal_ from outside the goal module was bound"; fail=1; }
+          grep -q "UFM-AXIOM-END n5" fake.txt || { echo "FAIL: no report for SmokeFake"; fail=1; }
           exit $fail
       - name: Export every example and eval claim to Lean
         run: node cli.js lean-all lean-out

@@ -17,7 +17,7 @@ for the rest is `docs/5-redo-plan.md`.
 Everything is plain ES modules with no dependencies and no build step. Node 22 or later.
 
 ```
-npm test                                   # the test suite (about a minute and a half; 106 tests)
+npm test                                   # the test suite (about a minute and a half; 116 tests)
 node cli.js check examples/every-student.json
 node cli.js run   examples/every-student.json          # the room as text
 node cli.js run   examples/every-student.json --json   # the room as JSON
@@ -85,13 +85,20 @@ The app (the "room"): serve this folder over HTTP and open `app/`, for example
    one-condition theorem falls back to mutants.
 7. **Lean.** The export writes the vocabulary as a structure (in finite mode, the one CI checks, with
    Bool-valued predicates), each reading as a definition, and every world and every known-facts question
-   as a theorem checked by `decide`. CI runs Lean v4.36.0 on every example and eval claim: a textual
-   screen first (a refused file is never run), then Lean compiles the export to an `.olean` as a
-   sandbox user that cannot write the checkout or the toolchain, then a separate report file imports
-   Lean and the export and lists, from Lean's own environment, every constant of the export's module
-   with the axioms it depends on, between two markers carrying a fresh random number. CI writes `lean-status.json` with each file's
-   hash, and the app shows "checked by Lean" only for an export whose hash CI checked and whose every
-   theorem depends on no axiom beyond `propext`, `Quot.sound` and `Classical.choice`.
+   as a theorem checked by `decide`. For each reading without exceptions it also states `goal_R`, what a
+   proof of the reading must prove (R holds in every `Sig` that meets the context); a reading with
+   exceptions gets no goal yet, because the export cannot state its minimal-exception meaning. Proofs
+   written by a proposer go in a second file that imports the export. CI runs Lean v4.36.0 on every
+   example and eval claim: a textual screen first (a refused file is never compiled), then Lean compiles
+   each file as a sandbox user that cannot write the checkout or the toolchain, and only the compiled
+   `.olean` is copied out. Then the kernel checker, `tools/leancheck/Check.lean`, loads it without
+   running any of its code, re-checks every constant in Lean's kernel, and lists each with its axioms
+   and which proofs have type `goal_R`, between two markers carrying a fresh random number (see "What is
+   checked"). CI writes `lean-status.json` with each file's hash, and the app shows "checked by Lean"
+   only for a file whose hash CI checked, whose every constant the kernel accepted and depends on no
+   axiom beyond `propext`, `Quot.sound` and `Classical.choice`; and "a Lean proof of this reading" only
+   when the checker bound a proof to that reading's `goal_R` (with an impossible context, it says the
+   proof holds for nothing).
 
 ## Layout
 
@@ -117,7 +124,7 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
   its computed size); every Lean file (Lean, in CI, matched by hash). Proofs written by a proposer
   are not in the machine's export: they go in a second file, `<Name>Proofs.lean`, which imports the
   export, and the export states what a proof of each reading R must prove, `goal_R`: R holds in every
-  `Sig` that meets the context. Each file is compiled by Lean as a sandbox user with no write access to
+  `Sig` that meets the context (readings with exceptions get no goal yet). Each file is compiled by Lean as a sandbox user with no write access to
   the checkout or the toolchain, after a textual screen has passed it; only the compiled `.olean` is
   copied out, to a directory the sandbox cannot write. Then `tools/leancheck/Check.lean` loads that
   `.olean` without running any of its code (no initializers), has Lean's kernel re-check every constant
@@ -134,8 +141,8 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
   textual screen is a first layer, not the guarantee: it scans the file once, recursively (strings,
   interpolations, nested comments, character literals), and refuses `sorry`, `axiom`, `#eval`, `IO`,
   `elab`, macros, `debug` options, «quoted» names, `_root_`, the `Lean` and `System` namespaces, and
-  every attribute but `simp` and `reducible`. CI also runs the checker on known attacks (a constant
-  added under `skipKernelTC`, an initializer, `sorry`, a theorem of the wrong type) and fails if any
+  every attribute but `simp` and `reducible`, `#guard` and `unsafe…IO`. CI also runs the checker on known attacks (a constant
+  added under `skipKernelTC`, an initializer, `sorry`, a theorem of the wrong type, a `goal_A` declared outside the export) and fails if any
   gets through.
 - **Trusted, and cross-checked in the tests against a naive evaluator:** grounding, the Tseitin step,
   the counting encoding.
@@ -161,7 +168,7 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
   it is flagged "either inconsistent, or it needs more things than were searched, perhaps infinitely
   many"; a finite search cannot tell which, and the room says so, naming both, and
   points to a proof if the claim carries one. Searches that run out of budget are "not settled".
-- Two rooms are slow: a full run of group-own-inverse takes 40 to 55 s and of eval claim s12 17 to
+- Two rooms are slow: a full run of group-own-inverse takes 38 to 55 s and of eval claim s12 17 to
   25 s. tenants-rent takes 2 to 3 s; s05, s06, s08 and everything-invertible 0.4 to 1.4 s; every
   other room under 0.5 s (measured several times on 2026-12-10 on the build container; times vary by
   about 10%). The first question under 2 s is milestone 2.

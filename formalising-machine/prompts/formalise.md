@@ -94,7 +94,13 @@ Optional fields that the machine understands:
   a "known facts" question takes as known); `parts` (one formula per sentence, for a reading of several
   rules; the machine shows where they collide); `view`.
 - `proofs`: `[{ "reading": "A", "title": "…", "steps": [...], "lean": "theorem …" }]`, a Lean 4 proof
-  over the exported `Sig` (checked in CI).
+  over the exported `Sig` (checked in CI). To count as a proof of reading A, the theorem must state
+  exactly `goal_A` (the export defines it as `∀ M : Sig, context M → readingA M`), for example
+  `theorem A_holds : goal_A := by intro M hctx; …`. The text is placed in a separate file that imports the
+  export, inside the claim's namespace (`Claim_<Id>`), so write names without a namespace. Core Lean
+  only: no `sorry`, `axiom`, `#eval`, `IO`, `Lean.…`, attributes other than `simp`, or «quoted» names.
+  A reading with exceptions (hidden or minimised predicates) has no `goal_A` yet; any other theorem
+  counts only for its own statement.
 
 ## Checkable claims (put them in the trail wherever you can)
 

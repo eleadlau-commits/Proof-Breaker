@@ -437,3 +437,45 @@ test('round 7: duplicate reading ids, and ids that become the same Lean name, ar
   const b = structuredClone(base); b.readings[0].id = "A'"; b.readings[1].id = 'A_';
   assert.ok(compileClaim(b).errors.some((e) => /become the same Lean name \(readingA_\)/.test(e.text)));
 });
+
+test('round 8 property: under raised floors or fixed sizes, no step claims sizes that were not searched', () => {
+  const skip = new Set(['group-own-inverse.json', 's12.json', 'index.json']); // the two slow rooms
+  const files = ['examples', 'eval/claims'].flatMap((d) => fs.readdirSync(new URL(`../${d}/`, import.meta.url)).filter((f) => f.endsWith('.json') && !skip.has(f)).map((f) => `${d}/${f}`));
+  const textsOf = (r) => [...r.trail.flatMap((t) => [t.title, t.why]), ...r.readings.flatMap((x) => (x.flags || []).map((fl) => fl.text)), r.question?.why || ''].filter(Boolean);
+  for (const variant of ['raised', 'fixed']) for (const f of files) {
+    const c = JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
+    for (const s of c.vocabulary.sorts) {
+      if (variant === 'fixed') s.size = [2, 2];
+      else if (!s.size) s.size = [2, 3];
+      else if (s.size[0] !== s.size[1]) s.size = [Math.max(2, s.size[0]), Math.max(2, s.size[1])];
+    }
+    const r = runClaim(c);
+    const texts = textsOf(r);
+    const bad = texts.filter((t) => /up to \d+ [A-Z]|every size up to (?!that)|from size 1 upward|up to the bound|searched in full\)/.test(t));
+    assert.deepEqual(bad, [], `${variant} ${f}`);
+    if (variant === 'fixed') assert.deepEqual(texts.filter((t) => /more things than were searched/.test(t)), [], `${f}: no larger sizes to need`);
+    for (const x of r.readings) if ((x.flags || []).some((fl) => fl.kind === 'always' && fl.below)) {
+      assert.ok(!texts.some((t) => t.startsWith(`Reading ${x.id} is a theorem`)), `${variant} ${f}: reading ${x.id} is false below the floor`);
+    }
+  }
+});
+
+test('round 8: a reading false below the floor is not called a theorem by the hypothesis step', () => {
+  const r = runClaim(fixture('theorem-floor'));
+  const titles = r.trail.map((t) => t.title);
+  assert.ok(titles.includes('Reading A: never false with the claim\'s sizes, but false below them'));
+  const hyp = r.trail.find((t) => t.kind === 'pieces' && t.refs?.readings?.includes('A'));
+  assert.match(hyp.title, /^Reading A holds at every size the claim allows \(not a theorem\): \d of 2 hypotheses are needed at those sizes$/);
+  assert.match(hyp.why, /^It is false with 1 Thing, below the claim's smallest sizes/);
+  assert.ok(r.pieces.A.every((p) => p.atClaimSizes));
+});
+
+test('round 8: fixed sizes leave no "larger sizes" to need, and idle pieces name the range searched', () => {
+  const r = runClaim(JSON.parse(fs.readFileSync(new URL('../eval/claims/s06.json', import.meta.url), 'utf8')));
+  const B = r.readings.find((x) => x.id === 'B');
+  assert.match(B.flags.find((f) => f.kind === 'noFiniteWorld').text, /the claim fixes every kind's size, so there are no larger sizes to need/);
+  const texts = r.trail.flatMap((t) => [t.title, t.why]);
+  assert.ok(!texts.some((t) => /every size up to the bound|more things than were searched/.test(t)));
+  const idle = texts.find((t) => /^Idle/.test(t || ''));
+  if (idle) assert.match(idle, /with exactly 4 Even, exactly 4 Prime, searched in full at every size in that range/);
+});

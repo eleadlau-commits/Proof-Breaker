@@ -5,8 +5,9 @@
 import { drawWorld, drawScene, sortColours } from './draw.js';
 const sceneId = (sc) => JSON.stringify([sc?.world || null, sc?.facts || null, sc?.conclusion || null]);
 import { proposeClaim, proposerAvailable } from './propose.js';
-import { sha256, lookup, leanNote, proofNote, proofsLookup } from '../core/leanstatus.js';
-import { exportProofs, ident } from '../core/lean.js';
+import { leanNote } from '../core/leanstatus.js';
+import { leanLookups, proofChip, proofChipShort } from '../core/proofchip.js';
+import { compileClaim } from '../core/claim.js';
 import { claimCoverage } from '../core/claim.js';
 import { boundText, floorsOf } from '../core/worlds.js';
 
@@ -135,7 +136,7 @@ async function rerun() {
     const report = res.report; S.report = report;
     const starred = starred_();
     if (!S.reading || !report.readings.some((r) => r.id === S.reading)) S.reading = starred?.id;
-    S.leanHit = undefined; S.proofsHit = undefined; S.proofsText = null; S.lean = res.lean || null;
+    S.leanHit = undefined; S.proofsHit = undefined; S.proofsText = null; S.compiled = null; S.lean = res.lean || null;
     render();
     checkLeanStatus();
   } catch (err) {
@@ -168,13 +169,14 @@ function renderSummary() {
   const agree = st ? r.verdictStatus[st.id]?.agrees.length || 0 : 0;
   const idle = st ? (r.pieces[st.id] || []).filter((p) => p.idle).length : 0;
   const proof = (S.claim.proofs || []).find((p) => p.reading === st?.id && p.lean);
-  const evidence = proof ? (S.leanHit === undefined ? 'proof written; checking its Lean status…' : proofNote(S.proofsHit, ident(st.id))) : st && st.fails.none ? `no counter-world ${boundStr(st.fails.bound)}` : `${agree} verdict${agree === 1 ? '' : 's'} agree`;
+  const proofFull = proof && S.leanHit !== undefined ? proofChip(chipArgs(proof)) : null;
+  const evidence = proof ? (S.leanHit === undefined ? 'proof: checking its Lean status…' : proofChipShort(proofFull)) : st && st.fails.none ? `no counter-world ${boundStr(st.fails.bound)}` : `${agree} verdict${agree === 1 ? '' : 's'} agree`;
   $('#summary').replaceChildren(...[
     el('span', { class: 'chip', title: 'Words of the sentence with a thread, in the starred reading' }, `Coverage ${Math.round((st?.coverage.value ?? 0) * 100)}%`, el('span', { class: 'bar' }, el('i', { style: `width:${Math.round((st?.coverage.value ?? 0) * 100)}%` }))),
     el('span', { class: 'chip' }, `${live} of ${r.readings.length} readings live`),
     r.residual && r.residual.judged ? el('span', { class: 'chip', title: `Soft weights from your ${r.residual.judged} verdict(s), allowing a slip rate of ${Math.round(r.residual.epsilon * 100)}% per verdict` },
       r.residual.missing ? 'a reading may be missing' : `leading ${r.residual.leading} ${Math.round(r.residual.surviving[0].weight * 100)}%`) : null,
-    el('span', { class: 'chip', title: 'How strong the evidence for the starred reading is' }, evidence),
+    el('span', { class: 'chip', title: proofFull || 'How strong the evidence for the starred reading is' }, evidence),
     ...(st?.flags || []).filter((f) => f.kind !== 'always').map((f) => el('span', { class: 'chip', style: 'color:var(--bad)', title: f.text }, f.kind === 'trivial' ? 'only one-element worlds' : f.kind === 'noFiniteWorld' ? (st.inconsistency?.below ? 'no world at the claim\'s sizes; one below them' : `no world ${boundStr(st.holds.bound)}`) : f.kind === 'inconsistent' ? 'inconsistent (proved)' : 'vacuous')),
     st?.conflict ? el('span', { class: 'chip', style: 'color:var(--bad)', title: `The rules of the starred reading cannot all hold in any world ${boundStr(st.conflict.bound)}; larger worlds were not searched. The collision scenes show where` }, `rules conflict ${boundStr(st.conflict.bound)}${st.conflict.certified ? ' (certified)' : ''}`) : null,
     idle ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${idle} idle piece${idle === 1 ? '' : 's'}`) : null,
@@ -447,7 +449,7 @@ function renderScenes() {
     for (const p of r.pieces[reading.id] || []) {
       const words = p.at?.length ? p.at.map((i) => r.words[i]).join(' ') : p.name;
       if (p.hypothesis) {
-        if (p.needed) cards.push({ label: `The theorem needs "${words}": without it, this is a counterexample`, scene: p.scene });
+        if (p.needed) cards.push({ label: `${p.atClaimSizes ? 'At the claim\'s sizes, the reading needs' : 'The theorem needs'} "${words}": without it, this is a counterexample`, scene: p.scene });
         else if (p.unsettled) cards.push({ label: `Without "${words}": not settled ${boundStr(p.bound)}`, none: true, neutral: true });
         else cards.push({ label: `"${words}" is not needed ${boundStr(p.bound)}: the other conditions already give the conclusion`, none: true, certified: p.certified, neutral: true });
       } else if (p.unaskable) cards.push({ label: `"${words}": cannot be asked about here (${p.whyUnaskable})`, none: true, neutral: true });
@@ -561,7 +563,7 @@ function renderPanel() {
     if (!S.lean) { p.append(el('button', { class: 'primary', onclick: loadLean }, 'Export to Lean 4')); return; }
     p.append(el('div', { class: 'alt' }, `${leanSays('This export')}. Click a line to light its words.`), leanPre(S.lean),
       el('button', { onclick: () => download(`${S.claim.id}.lean`, S.lean) }, 'Download .lean'));
-    if (S.proofsText) p.append(H('Proofs (a separate file that imports this export)'), el('div', { class: 'alt' }, (S.claim.proofs || []).filter((x) => x.lean).map((x) => `${x.title || 'untitled'}: ${proofNote(S.proofsHit, x.reading ? ident(x.reading) : null)}`).join(' · ')), leanPre(S.proofsText),
+    if (S.proofsText) p.append(H('Proofs (a separate file that imports this export)'), el('div', { class: 'alt' }, (S.claim.proofs || []).filter((x) => x.lean).map((x) => `${x.title || 'untitled'}: ${proofChip(chipArgs(x))}`).join(' · ')), leanPre(S.proofsText),
       el('button', { onclick: () => download(`${S.claim.id}-proofs.lean`, S.proofsText) }, 'Download proofs .lean'));
   }
 }
@@ -589,14 +591,14 @@ async function checkLeanStatus() {
     const text = S.lean || (await ask({ cmd: 'lean', claim })).text;
     if (S.claim !== claim) return;
     S.lean = text;
-    const hit = lookup(leanStatusFile, await sha256(text));
-    // The proofs file imports the export by its CI module name, so it can only be matched once the export is.
-    S.proofsText = exportProofs(claim, hit ? hit.name : 'Export'); // 'Export': the name to save the export under
-    S.proofsHit = await proofsLookup(leanStatusFile, hit, S.proofsText);
-    S.leanHit = hit;
+    const { leanHit, proofsText, proofsHit } = await leanLookups(leanStatusFile, claim, text);
+    S.compiled = compileClaim(claim);
+    S.proofsText = proofsText; S.proofsHit = proofsHit; S.leanHit = leanHit;
   } catch { S.leanHit = null; S.proofsHit = null; }
   renderSummary(); if (['Checks', 'Lean'].includes(S.tab)) renderPanel();
 }
+// What the proof chip and the Lean tab say about a proof: core/proofchip.js, from CI's record.
+const chipArgs = (proof) => ({ proof, proofsHit: S.proofsHit, compiled: S.compiled || compileClaim(S.claim), contextImpossible: (S.report?.trail || []).some((t) => t.kind === 'context' && /has no world/.test(t.title)) });
 const leanSays = (what) => (S.leanHit === undefined ? `comparing ${what} with what CI has checked…` : leanNote(S.leanHit, what));
 
 async function loadLean() {

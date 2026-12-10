@@ -357,3 +357,15 @@ test('round 6: a mutual block or a dotted namespace cannot hide a theorem from t
   assert.equal(r2.ok, false);
   assert.match(r2.missing.join(' '), /not among Lean's constants/);
 });
+
+test('round 8\'s screen probes: #guard, #guard_msgs, unsafe IO, register_simp_attr, declare_syntax_cat are refused', () => {
+  const cases = { guard: ['#guard (unsafeBaseIO (pure true))', '#guard'], guardMsgs: ['#guard_msgs in #check 1', '#guard_msgs'], unsafeIO: ['def x := unsafeIO (pure ())', 'unsafeIO'], simpAttr: ['register_simp_attr foo', 'register_simp_attr'], syntaxCat: ['declare_syntax_cat x', 'declare_syntax_cat'] };
+  for (const [k, [t, want]] of Object.entries(cases)) assert.ok(escapeHatches(t).includes(want), `${k}: ${escapeHatches(t)}`);
+});
+
+test('CI also checks that a goal_A declared outside the export binds nothing (round 8, M21)', () => {
+  const wf = fs.readFileSync(new URL('../../.github/workflows/formalising-machine.yml', import.meta.url), 'utf8');
+  assert.match(wf, /Check\.lean SmokeFake n5 SmokeGoal/);
+  assert.match(fs.readFileSync(new URL('../tools/leancheck/smoke/SmokeFake.lean', import.meta.url), 'utf8'), /abbrev Other\.goal_A/);
+  assert.match(fs.readFileSync(new URL('../tools/leancheck/Check.lean', import.meta.url), 'utf8'), /getModuleIdxFor\? g == goalIdx\?/);
+});

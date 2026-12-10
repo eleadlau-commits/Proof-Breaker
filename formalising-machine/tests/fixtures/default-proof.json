@@ -1,0 +1,265 @@
+{
+ "format": "ufm/1",
+ "id": "birds-fly-proof",
+ "text": "Birds fly.",
+ "domain": "everyday",
+ "words": [
+  "Birds",
+  "fly"
+ ],
+ "routes": {
+  "filled": [
+   "classical",
+   "counting",
+   "default"
+  ],
+  "skipped": [
+   {
+    "route": "probability",
+    "why": "No number or \"likely\": the sentence gives no odds. \"Most\" (counting) covers the proportion reading without inventing a number."
+   },
+   {
+    "route": "temporal",
+    "why": "Present tense here is generic (a habit of the kind), not a claim about now."
+   },
+   {
+    "route": "modal",
+    "why": "\"Birds can fly\" would be modal; the sentence says they do."
+   }
+  ]
+ },
+ "vocabulary": {
+  "sorts": [
+   {
+    "name": "Bird",
+    "gloss": "bird",
+    "names": [
+     "Tweety",
+     "Polly",
+     "Pingu"
+    ]
+   }
+  ],
+  "constants": [],
+  "functions": [],
+  "predicates": [
+   {
+    "name": "flies",
+    "args": [
+     "Bird"
+    ],
+    "say": "{0} flies",
+    "sayNot": "{0} does not fly",
+    "gloss": "x flies"
+   },
+   {
+    "name": "penguin",
+    "args": [
+     "Bird"
+    ],
+    "say": "{0} is a penguin",
+    "sayNot": "{0} is not a penguin",
+    "gloss": "x is a penguin"
+   },
+   {
+    "name": "ab",
+    "args": [
+     "Bird"
+    ],
+    "say": "{0} is an exception to \"birds fly\"",
+    "gloss": "x is an exception",
+    "hidden": true
+   }
+  ]
+ },
+ "context": [
+  {
+   "id": "c1",
+   "slot": "world-knowledge",
+   "text": "Penguins do not fly.",
+   "formula": "forall x:Bird. penguin(x) -> ~flies(x)",
+   "status": "assumed",
+   "why": "Everyone who says \"birds fly\" also knows penguins don't. The context is what makes the readings come apart: with it, \"every bird flies\" says there are no penguins."
+  }
+ ],
+ "choices": [
+  {
+   "id": "strength",
+   "at": [
+    0,
+    1
+   ],
+   "title": "All birds, most birds, or birds unless there is a reason not?",
+   "options": [
+    {
+     "id": "all",
+     "label": "every bird, no exceptions"
+    },
+    {
+     "id": "most",
+     "label": "more than half of the birds"
+    },
+    {
+     "id": "normally",
+     "label": "a bird flies unless it is an exception"
+    }
+   ],
+   "star": "normally",
+   "why": "A bare plural with no quantifier word is generic. Generics tolerate exceptions (penguins), so \"every bird\" is usually too strong, and \"most\" says nothing about a particular bird. The default reading lets you conclude that Tweety flies when you know nothing against it."
+  }
+ ],
+ "readings": [
+  {
+   "id": "All",
+   "choices": {
+    "strength": "all"
+   },
+   "route": "classical",
+   "formula": "forall@0 x:Bird@0. flies@1(x)",
+   "gloss": "Every bird flies, without exception."
+  },
+  {
+   "id": "Most",
+   "choices": {
+    "strength": "most"
+   },
+   "route": "counting",
+   "formula": "most@0 x:Bird@0. flies@1(x)",
+   "gloss": "More than half of the birds fly."
+  },
+  {
+   "id": "Normally",
+   "choices": {
+    "strength": "normally"
+   },
+   "route": "default",
+   "formula": "forall@0 x:Bird@0. ~ab(x) -> flies@1(x)",
+   "minimise": [
+    "ab"
+   ],
+   "fixed": [
+    "penguin"
+   ],
+   "gloss": "A bird flies unless it is an exception; assume as few exceptions as the facts allow."
+  }
+ ],
+ "bridges": [],
+ "trail": [
+  {
+   "id": "t1",
+   "kind": "depth0",
+   "title": "The sentence as one proposition",
+   "why": "The whole sentence first stands as one statement S; everything after deepens it.",
+   "refs": {
+    "words": [
+     0,
+     1
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "concept",
+   "title": "One kind of thing: birds",
+   "why": "\"Birds\" names what the sentence is about. Penguins are birds too, so penguin is a property of birds, not a second sort.",
+   "alternatives": [
+    {
+     "option": "A sort Penguin separate from Bird",
+     "whyNot": "Then a penguin would not be a bird, and \"birds fly\" could not even be tested against one."
+    }
+   ],
+   "refs": {
+    "words": [
+     0
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "ambiguity",
+   "title": "How strong is a bare plural?",
+   "why": "No quantifier word: \"birds\" can mean all, most, or normally. All three are kept; they say different things.",
+   "claims": [
+    {
+     "type": "implies",
+     "a": "All",
+     "b": "Most"
+    },
+    {
+     "type": "differs",
+     "a": "Most",
+     "b": "Normally"
+    }
+   ],
+   "refs": {
+    "words": [
+     0
+    ],
+    "readings": [
+     "All",
+     "Most",
+     "Normally"
+    ]
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "concept",
+   "title": "Exceptions are hidden and kept to a minimum",
+   "why": "The default reading adds a hidden predicate \"is an exception\" and asks only about worlds with as few exceptions as the facts allow. This is circumscription: it is why, knowing nothing about Tweety, you conclude that Tweety flies.",
+   "alternatives": [
+    {
+     "option": "A probability: P(flies | bird) is high",
+     "whyNot": "Needs a number the sentence does not give, and never lets you conclude anything outright. Kept as a skipped route."
+    }
+   ],
+   "refs": {
+    "readings": [
+     "Normally"
+    ]
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "context",
+   "title": "Penguins do not fly",
+   "why": "Known to every speaker; it is what makes the readings differ in practice.",
+   "claims": [
+    {
+     "type": "loadBearing",
+     "context": "c1"
+    }
+   ],
+   "refs": {
+    "context": [
+     "c1"
+    ]
+   }
+  },
+  {
+   "id": "t6",
+   "kind": "star",
+   "title": "Star \"normally\"",
+   "why": "Generics tolerate exceptions, and speakers draw conclusions about particular birds from them. Only the default reading does both.",
+   "refs": {
+    "readings": [
+     "Normally"
+    ]
+   }
+  }
+ ],
+ "verdicts": [],
+ "proofs": [
+  {
+   "reading": "Normally",
+   "title": "Normally holds",
+   "steps": [
+    {
+     "id": "p1",
+     "text": "take every bird as an exception"
+    }
+   ],
+   "lean": "theorem Normally_holds : goal_Normally := fun M _ => ⟨⟨2 ^ M.nBird - 1, Nat.sub_lt (Nat.pos_pow_of_pos _ (by decide)) (by decide)⟩, fun x hx => absurd (Nat.testBit_two_pow_sub_one M.nBird x.val ▸ (decide_eq_true x.isLt)) hx⟩"
+  }
+ ]
+}

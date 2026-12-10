@@ -134,7 +134,7 @@ export function artefactCheck(vocab, formulas, { bound = DEFAULT_BOUND, budget =
     }
     for (const sizes of combos) plan.push({ label: `one more ${g.name}`, sizes });
   }
-  if (growable.length) out.covers.push(`each of ${growable.map((s) => s.name).join(', ')} one above its bound, with the others ${full ? 'at every size up to theirs' : 'at their smallest and largest sizes only (too many combinations to try them all)'}`);
+  if (growable.length) out.covers.push(`each of ${growable.map((s) => s.name).join(', ')} one above its bound, with the others ${full ? 'at every size in their range' : 'at their smallest and largest sizes only (too many combinations to try them all)'}`);
   // 2. all together, doubled
   if (growable.length) for (const k of ARTEFACT_FACTORS) {
     const sizes = Object.fromEntries(vocab.sorts.map((s) => { const r = range(s); return [s.name, r[0] === r[1] ? r[0] : k * r[1]]; }));

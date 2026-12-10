@@ -95,7 +95,7 @@ export function leanCode(text) {
 // (tools/leancheck/Check.lean, read by checkReport), which loads the compiled file without running it.
 // Beyond the words: «quoted» names, _root_, the Lean and System namespaces (Lean.addDecl, Lean.Name.mkStr2
 // "debug" …), code-registering attributes, and any attribute but simp and reducible.
-export const HATCHES = ['«', '_root_', 'Lean', 'System', 'attribute', 'init', 'builtin_init', 'command_elab', 'term_elab', 'tactic', 'simproc', 'dsimproc', 'by_elab', 'sorry', 'admit', 'axiom', 'axiomDecl', 'addDecl', 'run_cmd', 'run_tac', 'run_elab', 'run_meta', 'native_decide', '+native', 'implemented_by', 'extern', 'unsafe', 'opaque', 'elab', 'elab_rules', 'macro', 'macro_rules', 'syntax', 'initialize', 'builtin_initialize', '#eval', '#eval!', '#print', '#exit', 'IO', 'Process', 'sorryAx', 'skipKernelTC', 'debug'];
+export const HATCHES = ['«', '_root_', '#guard', '#guard_msgs', 'register_simp_attr', 'declare_syntax_cat', 'unsafeBaseIO', 'unsafeIO', 'unsafeEIO', 'unsafeCast', 'Lean', 'System', 'attribute', 'init', 'builtin_init', 'command_elab', 'term_elab', 'tactic', 'simproc', 'dsimproc', 'by_elab', 'sorry', 'admit', 'axiom', 'axiomDecl', 'addDecl', 'run_cmd', 'run_tac', 'run_elab', 'run_meta', 'native_decide', '+native', 'implemented_by', 'extern', 'unsafe', 'opaque', 'elab', 'elab_rules', 'macro', 'macro_rules', 'syntax', 'initialize', 'builtin_initialize', '#eval', '#eval!', '#print', '#exit', 'IO', 'Process', 'sorryAx', 'skipKernelTC', 'debug'];
 export function escapeHatches(text) {
   const code = leanCode(text);
   const hits = HATCHES.filter((w) => (w === '«' ? code.includes('«') : new RegExp(`(^|[^A-Za-z0-9_.])${w.replace(/[[@#+!]/g, '\\$&')}($|[^A-Za-z0-9_!])`, 'm').test(code)));

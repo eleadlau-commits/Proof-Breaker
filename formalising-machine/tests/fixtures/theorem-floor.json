@@ -1,0 +1,5 @@
+{"format":"ufm/1","id":"theorem-floor","text":"Whatever is red and blue has something else beside it.","words":["Whatever","is","red","and","blue","has","something","else","beside","it"],
+"vocabulary":{"sorts":[{"name":"Thing","size":[2,3]}],"constants":[],"functions":[],"predicates":[{"name":"red","args":["Thing"]},{"name":"blue","args":["Thing"]}]},
+"context":[],"choices":[{"id":"c","title":"t","star":"a","options":[{"id":"a","label":"a"},{"id":"b","label":"b"}]}],
+"readings":[{"id":"A","choices":{"c":"a"},"route":"classical","gloss":"g","formula":"forall@0 x:Thing@0. red@2(x) & blue@4(x) -> exists@6 y:Thing@6. ~(y = x)"},
+{"id":"B","choices":{"c":"b"},"route":"classical","gloss":"g","formula":"exists@6 x:Thing@6. red@2(x)"}],"verdicts":[]}
