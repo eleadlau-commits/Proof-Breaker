@@ -344,7 +344,7 @@ prototype with a test or a CI check; "planned" names the milestone.
 | 2 One world per question, judged absolutely, beside its contrast | Question card; a piece question shows its minimal-pair partner side by side | Built |
 | 3 A family with choice points and starred defaults; nothing blocks | Readings on spans, stars, "Can't tell" | Built |
 | 4 Typed steps threaded to words; loose words visible | Trail (stated and checked steps), spine threads, coverage | Built |
-| 5 Interfaces with a built instance, mutation marks, junk lint, probes | `Sig` with concrete worlds; mutants (Idea C); `valid` and `possible` claims as probes; junk lint with the maths stand-ins | Partly built; junk lint in M5 |
+| 5 Interfaces with a built instance, mutation marks, junk lint, probes | `Sig` with concrete worlds; mutants (Idea C); `valid` and `possible` claims as probes; junk lint with the maths stand-ins | Partly built; the junk (degenerate-scene) lint is redo-plan row 6 |
 | 6 Lean as the single source of truth; logics as libraries; deletable modules | See the divergence below; routes and semantics are registries, each a deletable module | Built, with the divergence |
 | 7 One glossary entry per concept, with versions | Concepts carried across claims (Idea G) | Planned (M6) |
 | 8 Evidence shown as intensity, computed, never stored | Summary bar chips are computed from each run | Built |
@@ -386,28 +386,28 @@ mode, not run in the prototype.
 ## 4.12 As built (milestone 1 of the redo, 2026-12-10)
 
 Written from the code, not from the plan. Where this section and 4.1–4.11 differ, this section is
-what exists. Each line names the test that holds it.
+what exists. Each line names the test that holds it. Referee reports: `docs/referee/m1-redo-round*.md`.
 
-**Built as designed**
+**Built**
 
 | Part | Where | Held by |
 |---|---|---|
 | Core language, compiler, sorts, anchors | `core/syntax.js`, `core/vocab.js` | `tests/core.test.js` (round-trip; unknown names, sorts, arities) |
 | Grounding, own CDCL SAT, counting encoding | `core/ground.js`, `core/sat.js` | `tests/core.test.js`: grounding agrees with `core/naive.js` on every query |
 | DRUP certificates and an independent checker (two watched literals, plus the plain checker as a reference) | `core/drup.js` | `tests/drup.test.js`: both checkers agree on 300 random formulas and on corrupted proofs |
-| Worlds from size 1 to the bound; a "none" lists its sizes, refutations and clause counts | `core/worlds.js`, `core/claim.js` | `tests/question.test.js` (certificate listing) |
-| The cut-off artefact check: "never up to the bound" re-checked one size above, then at double, four times and so on until a world appears or the problem outgrows the budget | `artefactCheck` in `core/worlds.js` | "at most 3 things" fails one size above the bound |
-| Three semantics: situation, known facts (minimisation with fixed facts), outcomes | `core/semantics.js`, `core/facts.js` | `tests/facts.test.js`, `tests/examples.test.js` |
-| 22 routes, each with a worked example; deleting any route leaves the rest working | `core/routes.js`, `examples/` | `tests/routes.test.js` |
-| Pieces searched over the whole bound; unsettled pieces shown as unsettled, not idle; two quantifiers in a row are a piece (scope) | `core/pieces.js` | `tests/question.test.js` |
-| Hypotheses of a theorem: each is dropped, and a counterexample shows it is needed | `hypotheses` in `core/pieces.js` | the group example: the 6-element split comes first |
-| Questions follow the leading reading; an option true in no scene is not asked about | `nextQuestion` in `core/claim.js` | `tests/question.test.js` (every student, pets) |
-| Soft elimination with a slip rate, and the missing-reading flag | `makeResidual` | `tests/facts.test.js` |
-| A seeded single error in a reading is caught by questions alone | `tests/seeded.test.js` | 14 seeded errors on every example and eval claim (the two slowest rooms left out): 2 make the reading true in no world and are flagged before any question; the other 12 are each caught within 10 questions (median 3) |
-| Lean 4 export with Bool vocabulary; worlds and known-facts questions as `decide` theorems; known exceptions fix the hidden mask | `core/lean.js` | CI, Lean v4.36.0, every example and eval claim |
-| `lean-status.json` from CI, matched by hash; no Lean claim in the app without it | `core/leanstatus.js`, `cli.js`, `tools/pull-lean-status.sh` | `tests/leanstatus.test.js` |
+| A reading's "never true" or "never false" is certified; the room lists sizes, refutations and clause counts | `core/worlds.js`, `certificateOf` in `core/claim.js` | `tests/question.test.js` |
+| The cut-off re-check of a reading's "never": each sort one size up with the others at every size up to theirs, then all sorts at double and four times. An artefact becomes the reading's scene, marked "only above the bound"; its flags and pieces follow it | `artefactCheck`, `core/claim.js` | `tests/question.test.js`: "at most 3 things" (no "always" flag, no idle piece) and "at most 3 apples or at least 2 boxes" (fails at 4 apples and 1 box) |
+| Known-facts view: minimisation with fixed facts; an enumeration that reports when it is cut short | `core/facts.js` | `tests/facts.test.js`; s12's pieces read "not settled", not "idle" |
+| 22 routes, each with a claim that runs end to end; deleting a route record changes nothing for claims that do not use it and is reported for claims that do | `core/routes.js`, `compileClaim(claim, { routes })` | `tests/routes.test.js` |
+| Pieces searched over the whole bound; unsettled shown as unsettled; scope and relation direction are pieces; operators with no mutant are counted as "not analysed" | `core/pieces.js`, `core/claim.js` | `tests/question.test.js` |
+| Hypotheses of a theorem with two or more conditions: each dropped, and a counterexample shows it is needed | `hypotheses` in `core/pieces.js` | the group example: the 6-element split comes first |
+| Questions follow the leading reading; an option or reading true in no scene is not asked about; when the planned questions are answered, further scenes at sizes not yet shown | `nextQuestion`, `runClaim` | `tests/question.test.js` (every student; pets for three rounds) |
+| Soft elimination with a slip rate; a missing reading when every reading is contradicted or only impossible ones stand | `makeResidual` | `tests/facts.test.js`, `tests/question.test.js` |
+| A seeded single error is caught by questions alone | `tests/seeded.test.js` | every reading of every example and eval claim, except those with hidden exceptions, those made of several rules, the abelian misreading and the two slowest rooms: 74 seeds (49 converses of an "if", 23 restrictions joined with the wrong connective, 2 negations over the wrong scope); 6 make the reading true in no scene and are flagged before any question; the other 68 are caught within 12 questions each (median 2). Seeding operators are kept apart from the pieces' operators |
+| Lean 4 export; worlds and known-facts questions as `decide` theorems; in finite mode, the one CI checks, Bool-valued vocabulary; known exceptions fix the hidden mask | `core/lean.js` | CI, Lean v4.36.0, every example and eval claim |
+| `lean-status.json` from CI, matched by hash; no Lean result stated in the app or in any claim file without it | `core/leanstatus.js`, `cli.js`, `tools/pull-lean-status.sh` | `tests/leanstatus.test.js` |
 | Every CLI command | `cli.js` | `tests/cli.test.js` |
-| Home coverage computed from the claim each time, never stored | `homeCoverage` in `app/app.js` | by reading the code; a browser test comes with milestone 2 |
+| Home coverage computed from the claim each time, never stored | `claimCoverage` in `core/claim.js` | `tests/question.test.js` |
 
 **Cut, with the reason**
 
@@ -415,26 +415,28 @@ what exists. Each line names the test that holds it.
   and the room says so. A third value would need a second semantics in the solver and in the Lean
   export for one route. The route record no longer claims it.
 - **Mathlib in CI.** Mathlib would add a Lake project and a multi-gigabyte dependency to a folder that is
-  meant to stay self-contained with no build step, for two proofs. Maths runs
-  on finite stand-ins, and proofs are written in core Lean (the rationals example proves density for
-  any order with a midpoint operation, not for ℚ). Density over the rationals as a z3 `Real` statement
-  is milestone 3.
-- **`bench`.** The seeded-error benchmark moved into `tests/seeded.test.js`, with seeding operators
-  kept apart from the pieces' operators so the machine is not tested against its own mutations.
+  meant to stay self-contained with no build step, for two proofs. Maths runs on finite stand-ins, and
+  proofs are written in core Lean (the rationals example proves density for any order with a midpoint
+  operation, not for ℚ). Density over the rationals as a z3 `Real` statement moves to milestone 3.
+- **`bench`.** The seeded-error benchmark moved into `tests/seeded.test.js`.
 
 **Changed from the design**
 
-- The trail marks each step "checked" or "stated". A machine step whose claim was searched to the bound
-  is "checked"; a proposer's reason is "stated" until a search backs it.
+- The trail marks each step "checked" or "stated". A machine step whose claim was searched is
+  "checked"; a proposer's reason is "stated" until a search backs it.
 - The pets example: the permission reading is true in no scene. The design asked a question to split
-  it from the possibility reading. That question taught nothing, so the room now flags the reading and
-  asks about the other.
+  it from the possibility reading. That question taught nothing, so the room flags the reading, asks
+  about the other, and says a reading is missing if only the impossible one is left standing.
 - Self-reference and the maths idiom were described as built when they were not. The route records
-  now say what runs.
+  now say what runs, and say that routes translate nothing: the proposer writes the core formula.
+- The seeded-error test found that a preference written the wrong way round (`better(v, u)` for
+  `better(u, v)`) escaped every question in the obligation examples. Relation direction became a
+  piece, and seeded argument swaps left the test, since the test must not use the pieces' operators.
 
 **Not yet built (milestone 2 and later, `docs/5-redo-plan.md` 5.12)**
 
-Steps saved with undo; deontic questions (allowed, required, owed after a breach); the time, tickets,
-scale, valuation and branches views; the `no`, ±1, `<->`, `&` and `<`/`<=` mutants; real replay; the
-visual fixes; glosses in every card; the first question under 2 s (group-own-inverse takes about 47 s
-and s12 about 23 s for a full run today); Playwright tests in CI; z3 and shared concepts.
+Steps saved with undo; deontic questions (allowed, required, owed after a breach) and the degenerate
+lint (empty groups, an empty comparison class), both row 6; the time, tickets, scale, valuation and
+branches views; mutants for "no", the counting quantifiers, "->" and "<->", ±1 and `<`/`<=`; real
+replay; the visual fixes; glosses in every card; the first question under 2 s (group-own-inverse takes
+about 52 s and s12 about 24 s for a full run today); Playwright tests in CI; z3 and shared concepts.

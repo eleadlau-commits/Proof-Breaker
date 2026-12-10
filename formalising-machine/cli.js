@@ -36,8 +36,8 @@ function printRoom(claim, r) {
   for (const x of r.readings) {
     out.push(`Reading ${x.id} [${x.route}] ${x.anchored}`);
     out.push(`  coverage ${(x.coverage.value * 100).toFixed(0)}%${x.coverage.gaps.length ? `, unthreaded: ${x.coverage.gaps.map((i) => claim.words[i]).join(', ')}` : ''}`);
-    out.push(`  holds: ${x.holds.none ? 'never' : x.holds.description.text}`);
-    out.push(`  fails: ${x.fails.none ? 'never' : x.fails.description.text}`);
+    out.push(`  holds: ${x.holds.none ? 'never' : (x.holds.beyondBound ? '(only above the bound, an artefact of the cut-off) ' : '') + x.holds.description.text}`);
+    out.push(`  fails: ${x.fails.none ? 'never' : (x.fails.beyondBound ? '(only above the bound, an artefact of the cut-off) ' : '') + x.fails.description.text}`);
   }
   for (const c of r.choices) for (const s of c.splits) out.push(`Split ${s.a} / ${s.b}: ${s.scene ? s.scene.description.text + ' ' + JSON.stringify(s.scene.answers) : 'same within the bound'}`);
   if (r.question) out.push(`Next question (${r.question.kind}): ${r.question.scene.description?.text || ''}\n  ${r.question.why}`);

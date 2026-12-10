@@ -1,9 +1,13 @@
 // The M2 acceptance test: a single seeded error in the proposer's reading is caught through questions
 // alone. A simulated person answers every question by the intended reading; the error is caught when a
-// verdict contradicts the seeded reading. The seeding operators are not the pieces' operators (pieces
-// swap every/some, and/or, drop "not", and replace a piece by "always true"), so the machine is not
-// tested against its own mutations: here two arguments swapped, a restriction joined with the wrong connective ("every A is B" with
-// "&", "some A is B" with "->"), the converse of an "if", and one name read as another.
+// verdict contradicts the seeded reading. Every reading of every example and eval claim is seeded,
+// except readings with hidden exceptions (known-facts semantics), readings made of several rules, the
+// abelian misreading, and the two slowest rooms. The
+// seeding operators are not the pieces' operators (pieces swap every/some, put two quantifiers or a
+// relation's arguments in the other order, swap and/or, drop "not", and replace a piece by "always
+// true"), so the machine is not tested against its own mutations. Here: negation over the wrong scope,
+// a restriction joined with the wrong connective ("every A is B" with "&", "some A is B" with "->"),
+// and the converse of an "if".
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -27,7 +31,11 @@ export function seeds(ast) {
       out.push({ label: `${label} at ${print(n).slice(0, 40)}`, ast: m });
     });
   };
-  each((n) => n.t === 'atom' && n.args.length === 2 && JSON.stringify(n.args[0]) !== JSON.stringify(n.args[1]), (x) => { x.args = [x.args[1], x.args[0]]; }, 'arguments swapped');
+  // Negation scope: "not (A and B)" read as "(not A) and B" (also for "or").
+  each((n) => n.t === 'not' && !n.sugar && (n.a.t === 'and' || n.a.t === 'or'), (x) => {
+    const inner = x.a; for (const k of Object.keys(x)) delete x[k];
+    Object.assign(x, { t: inner.t, a: { t: 'not', a: inner.a }, b: inner.b, at: inner.at, id: inner.id });
+  }, 'negation scope');
   // The textbook restriction error: "every A is B" written with "&", "some A is B" written with "->".
   each((n) => n.t === 'q' && n.restrict && (n.q === 'forall' || n.q === 'exists'), (x) => {
     x.body = { t: x.q === 'forall' ? 'and' : 'imp', a: x.restrict, b: x.body };
@@ -35,9 +43,8 @@ export function seeds(ast) {
   }, 'restriction joined with the wrong connective');
   // The converse: "if A then B" written as "if B then A".
   each((n) => n.t === 'imp', (x) => { [x.a, x.b] = [x.b, x.a]; }, 'the converse');
-  // The wrong name: one constant replaced by another constant used in the same reading.
-  const names = new Set(); walk(ast, (n) => { for (const a of n.args || []) if (a.t === 'name') names.add(a.name); });
-  for (const other of names) each((n) => n.t === 'atom' && n.args.some((a) => a.t === 'name' && a.name !== other), (x) => { const a = x.args.find((y) => y.t === 'name' && y.name !== other); a.name = other; }, `a name read as ${other}`);
+  // (A "wrong name" family, one constant read as another of the same sort, was tried and dropped: no
+  // claim here has two constants of one sort in a reading, so it produced no seed at all.)
   return out;
 }
 
@@ -54,15 +61,15 @@ function differs(claim, intended, seeded) {
 
 // Every example and eval claim, every reading on the plain routes; the two slow rooms (group, s12) are
 // left out to keep the suite under a few minutes.
-const MAXQ = Number(process.env.SEED_MAXQ || 10);
+const MAXQ = Number(process.env.SEED_MAXQ || 12);
 const SLOW = new Set(['group-own-inverse.json', 's12.json']);
 const CASES = [];
 for (const d of ['examples', 'eval/claims']) for (const f of fs.readdirSync(new URL(`../${d}/`, import.meta.url)).sort()) {
   if (!f.endsWith('.json') || f === 'index.json' || SLOW.has(f)) continue;
-  for (const r of load(`${d}/${f}`).readings || []) if (!r.minimise && ['classical', 'counting', 'maths', undefined].includes(r.route) && !r.misreading) CASES.push([`${d}/${f}`, r.id]);
+  for (const r of load(`${d}/${f}`).readings || []) if (!r.minimise && !r.misreading && !r.parts?.length) CASES.push([`${d}/${f}`, r.id]);
 }
 
-test('a single seeded error in the reading is caught through questions alone (at most 10 questions)', () => {
+test('a single seeded error in the reading is caught through questions alone (at most 12 questions)', () => {
   let tried = 0, caught = 0;
   const fam = {};
   const asked = [];

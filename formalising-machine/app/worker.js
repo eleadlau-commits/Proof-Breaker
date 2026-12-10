@@ -13,8 +13,11 @@ self.onmessage = (e) => {
   const { id, cmd, claim, formula, against } = e.data;
   try {
     if (cmd === 'run') {
+      // One run serves both the room and the Lean export (the export reads only what the run found).
       const report = runClaim(claim);
-      self.postMessage({ id, report });
+      let lean = null;
+      try { lean = exportLean(claim, report, compileClaim(claim)); } catch { /* the Lean tab says so */ }
+      self.postMessage({ id, report, lean });
     } else if (cmd === 'lean') {
       const report = runClaim(claim, { pieces: true });
       self.postMessage({ id, text: exportLean(claim, report, compileClaim(claim)) });

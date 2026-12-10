@@ -12,6 +12,15 @@ test('no Lean claim in the app is made outside core/leanstatus.js', () => {
   }
 });
 
+test('no claim file (example or eval) states a Lean result: only CI\'s record may', () => {
+  const strings = (x, out = []) => { if (typeof x === 'string') out.push(x); else if (x && typeof x === 'object') for (const [k, v] of Object.entries(x)) if (k !== 'lean') strings(v, out); return out; };
+  for (const d of ['examples', 'eval/claims']) for (const f of fs.readdirSync(new URL(`../${d}/`, import.meta.url)).filter((f) => f.endsWith('.json'))) {
+    const c = JSON.parse(fs.readFileSync(new URL(`../${d}/${f}`, import.meta.url), 'utf8'));
+    const bad = strings(c).filter((t) => /Lean|CI\b/.test(t) && /(proved|checked|kernel|verified)/i.test(t) && !/whether CI has checked/.test(t));
+    assert.deepEqual(bad, [], `${d}/${f} states a Lean result`);
+  }
+});
+
 test('the status lookup matches only the exact exported text', async () => {
   const text = 'theorem w1_A : True := trivial\n';
   const status = { toolchain: 'Lean (version 4.36.0)', commit: 'abc1234def', run: '42', files: { X: { sha256: await sha256(text), ok: true, theorems: ['w1_A'] } } };

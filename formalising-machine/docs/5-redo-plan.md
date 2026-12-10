@@ -565,7 +565,8 @@ Recruitment starts after the app is live. Nothing is paid.
 
 ## 5.10 Order of work, with the referee at each milestone
 
-1. **Correctness:** rows 1–4 and 13, plus the items carried over. Then the referee.
+1. **Correctness:** rows 1–4, plus the items carried over. Then the referee. (Row 13's core-Lean part,
+   the theorem about orders with a midpoint, is done; its z3 part moves to step 3 with z3 itself.)
 2. **Experience:** rows 5–12. Then the referee.
 3. **New pieces:** z3 (node and the cross-origin-isolated build), the addressee-relative deontic order,
    counterexample-guided generation, concepts, the harness, `fol2ufm`, `datalog.mjs` and the Lean
@@ -589,10 +590,10 @@ Recruitment starts after the app is live. Nothing is paid.
 
 | # | Change | Acceptance test | Status |
 |---|---|---|---|
-| 1 | CI writes `lean-status.json`. The app's Lean strings (`app.js:155`, `:513`, `:517`, `:530`) read it. Eval claims are added to the Lean job. | A test that every Lean string reads the file; one theorem per reading per world; CI green including the eval claims. | To do. CI is green on `3eaa44b` and `df55e86`, Lean is pinned at v4.36.0, and the finite mode uses Bool vocabulary. |
-| 2 | The artefact check keeps doubling. The Kleene engine and Mathlib-in-CI are dropped, and the README says so. The degenerate lint. Every route has a tested example or `built: false` shown in the room. `bench` is removed. The delete-a-route test. The README and 4.12 are written from the code. | Route coverage, the delete-a-route test, every CLI command. | To do |
-| 3 | Pieces are searched to the bound. Unsettled pieces are neutral. Hypothesis necessity. The abelian misreading. | No idle piece below the bound; the S3 split comes first. | To do |
-| 4 | `nextQuestion` follows the leader. | The every-student test. | To do |
+| 1 | CI writes `lean-status.json`. The app's Lean strings (`app.js:155`, `:513`, `:517`, `:530`) read it. Eval claims are added to the Lean job. | A test that every Lean string reads the file; one theorem per reading per world; CI green including the eval claims. | Done in milestone 1; see 4.12 in `docs/4-design.md`. |
+| 2 | The artefact check keeps doubling. The Kleene engine and Mathlib-in-CI are dropped, and the README says so. (The degenerate lint moves to row 6, where it is also listed.) Every route has a tested example or `built: false` shown in the room. `bench` is removed. The delete-a-route test. The README and 4.12 are written from the code. | Route coverage, the delete-a-route test, every CLI command. | Done in milestone 1; see 4.12 in `docs/4-design.md`. |
+| 3 | Pieces are searched to the bound. Unsettled pieces are neutral. Hypothesis necessity. The abelian misreading. | No idle piece below the bound; the S3 split comes first. | Done in milestone 1; see 4.12 in `docs/4-design.md`. |
+| 4 | `nextQuestion` follows the leader. | The every-student test. | Done in milestone 1; see 4.12 in `docs/4-design.md`. |
 | 5 | Persistent steps of every kind. Undo into a bin. | Save, load, rerun and undo tests. | To do |
 | 6 | Deontic questions as in 5.5. "Owed now" is replaced by O(φ\|ψ). The degenerate lint. | The two tests in 5.5; the students-piano and smoking-cancer lint. | To do |
 | 7 | Views: scale, tickets, timeline, valuation, branches. "View not built" otherwise. | A Playwright render test per view, in CI. | To do |

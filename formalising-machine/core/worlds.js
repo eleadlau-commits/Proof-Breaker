@@ -31,7 +31,7 @@ export function sizeVectors(vocab, bound = DEFAULT_BOUND, overrides = {}, cap = 
 // Find a world where every formula holds. Returns
 //   { found: true, world, sizes, tried }               or
 //   { found: false, bound, tried, certified, budget }  (certified: every size's "none" checked by DRUP)
-export function findWorld(vocab, formulas, { bound = DEFAULT_BOUND, sizes = null, certify = false, budget, cap = Infinity, maxConflicts } = {}) {
+export function findWorld(vocab, formulas, { bound = DEFAULT_BOUND, sizes = null, certify = false, budget, cap = Infinity, maxConflicts, exclude = [] } = {}) {
   const vectors = sizes ? [sizes] : sizeVectors(vocab, bound, {}, cap);
   const tried = [];
   let certified = true; let overBudget = false;
@@ -40,6 +40,8 @@ export function findWorld(vocab, formulas, { bound = DEFAULT_BOUND, sizes = null
     try {
       g = new Grounder(vocab, sz, budget ? { budget } : {});
       for (const f of formulas) g.assert(g.formula(f));
+      // Excluded worlds (scenes already judged): the world found must differ from each in some fact.
+      for (const w of exclude) if (sameSizes(w.sizes, sz)) g.add(differsFrom(g, vocab, w));
     } catch (e) {
       if (e instanceof BudgetError) { tried.push({ sizes: sz, result: 'budget' }); overBudget = true; certified = false; continue; }
       throw e;
@@ -62,6 +64,21 @@ export function findWorld(vocab, formulas, { bound = DEFAULT_BOUND, sizes = null
   return { found: false, bound: describeBound(vectors), tried, certified: certify && certified, budget: overBudget };
 }
 
+const sameSizes = (a, b) => vocabKeys(a, b).every((k) => (a[k] ?? 0) === (b[k] ?? 0));
+const vocabKeys = (a, b) => [...new Set([...Object.keys(a || {}), ...Object.keys(b || {})])];
+// A clause saying "not exactly this world": some predicate fact, constant or function value differs.
+function differsFrom(g, vocab, w) {
+  const lits = [];
+  for (const [name, v] of g.atoms) {
+    let m;
+    if ((m = /^([^:=]+)=(\d+)$/.exec(name))) { if (w.consts?.[m[1]] === Number(m[2])) lits.push(-v); }
+    else if ((m = /^([^:]+):([\d,]*)=(\d+)$/.exec(name))) { if (w.funcs?.[m[1]]?.[m[2]] === Number(m[3])) lits.push(-v); }
+    else if ((m = /^([^:]+):([\d,]*)$/.exec(name)) && w.preds?.[m[1]]) lits.push(setHas(w.preds[m[1]], m[2]) ? -v : v);
+  }
+  return lits;
+}
+const setHas = (s, k) => (s instanceof Set ? s.has(k) : Array.isArray(s) ? s.map(String).includes(k) : false);
+
 export function describeBound(vectors) {
   const max = {};
   for (const v of vectors) for (const [k, n] of Object.entries(v)) max[k] = Math.max(max[k] ?? 0, n);
@@ -74,24 +91,44 @@ export function boundText(bound) {
 }
 
 // The cut-off artefact check. A "none up to the bound" may be an artefact of the bound ("at most 3
-// things" never fails up to 3). Re-search at one size above each sort's bound, and at double it; a world
-// found there means the "none" was an artefact. Sorts whose size the claim fixes exactly are kept.
+// things" never fails up to 3). Exactly what is re-searched:
+//   1. each growable sort at one size above its bound, with every other sort at every size from its
+//      minimum to its bound ("at most 3 apples or at least 2 boxes" fails at 4 apples and 1 box);
+//   2. every growable sort together at double, then four times, its bound.
+// A world found means the "none" was an artefact. Sorts whose size the claim fixes exactly are kept. A
+// search over the grounding or conflict budget makes the check unsettled for that size and stops the
+// doubling. Nothing beyond these sizes is claimed.
+export const ARTEFACT_FACTORS = [2, 4];
 export function artefactCheck(vocab, formulas, { bound = DEFAULT_BOUND, budget = 150_000, maxConflicts = 20_000 } = {}) {
-  const grow = (f) => Object.fromEntries(vocab.sorts.map((s) => {
-    const r = s.size ?? [1, bound];
-    return [s.name, r[0] === r[1] ? r[0] : f(r[1])];
-  }));
-  const out = { tried: [], artefact: null, unsettled: false };
-  // One more, then keep doubling until a world appears or the problem outgrows the budget.
-  const steps = [['one more', (h) => h + 1]];
-  for (let k = 2; k <= 64; k *= 2) steps.push([k === 2 ? 'double' : `${k} times`, (h) => k * h]);
-  for (const [label, f] of steps) {
-    const sizes = grow(f);
-    if (out.tried.some((t) => JSON.stringify(t.sizes) === JSON.stringify(sizes))) continue;
-    const w = findWorld(vocab, formulas, { sizes, budget, maxConflicts });
-    out.tried.push({ label, sizes, result: w.found ? 'found' : w.budget ? 'budget' : 'none' });
-    if (w.found) { out.artefact = { sizes, world: w.world }; break; }
-    if (w.budget) { out.unsettled = out.tried.length === 1 || out.tried.every((t) => t.result === 'budget'); break; }
+  const range = (s) => s.size ?? [1, bound];
+  const growable = vocab.sorts.filter((s) => { const r = range(s); return r[0] !== r[1]; });
+  const out = { tried: [], artefact: null, unsettled: false, covers: [] };
+  const plan = [];
+  // 1. one sort one size up, the others at every size up to their bound
+  for (const g of growable) {
+    let combos = [{}];
+    for (const s of vocab.sorts) {
+      const r = range(s);
+      const vals = s === g ? [r[1] + 1] : Array.from({ length: r[1] - r[0] + 1 }, (_, k) => r[0] + k);
+      combos = combos.flatMap((c) => vals.map((v) => ({ ...c, [s.name]: v })));
+    }
+    for (const sizes of combos) plan.push({ label: `one more ${g.name}`, sizes });
+  }
+  if (growable.length) out.covers.push(`each of ${growable.map((s) => s.name).join(', ')} one above its bound, with the others at every size up to theirs`);
+  // 2. all together, doubled
+  for (const k of ARTEFACT_FACTORS) {
+    const sizes = Object.fromEntries(vocab.sorts.map((s) => { const r = range(s); return [s.name, r[0] === r[1] ? r[0] : k * r[1]]; }));
+    plan.push({ label: k === 2 ? 'double' : `${k} times`, sizes, doubling: true });
+  }
+  if (growable.length) out.covers.push(`all of them at ${ARTEFACT_FACTORS.map((k) => (k === 2 ? 'double' : `${k} times`)).join(' and ')} the bound`);
+  let doublingStopped = false;
+  for (const step of plan) {
+    if (step.doubling && doublingStopped) continue;
+    if (out.tried.some((t) => JSON.stringify(t.sizes) === JSON.stringify(step.sizes))) continue;
+    const w = findWorld(vocab, formulas, { sizes: step.sizes, budget, maxConflicts });
+    out.tried.push({ label: step.label, sizes: step.sizes, result: w.found ? 'found' : w.budget ? 'budget' : 'none' });
+    if (w.found) { out.artefact = { sizes: step.sizes, world: w.world }; break; }
+    if (w.budget) { out.unsettled = true; if (step.doubling) doublingStopped = true; }
   }
   return out;
 }

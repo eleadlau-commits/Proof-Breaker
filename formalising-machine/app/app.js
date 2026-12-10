@@ -6,7 +6,7 @@ import { drawWorld, drawScene, sortColours } from './draw.js';
 const sceneId = (sc) => JSON.stringify([sc?.world || null, sc?.facts || null, sc?.conclusion || null]);
 import { proposeClaim, proposerAvailable } from './propose.js';
 import { sha256, lookup, leanNote, proofNote, theoremsIn } from '../core/leanstatus.js';
-import { compileClaim, coverage, starredReading } from '../core/claim.js';
+import { claimCoverage } from '../core/claim.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -64,11 +64,7 @@ function showHome() {
 }
 
 function homeCoverage(c) {
-  try {
-    const compiled = compileClaim(c);
-    const st = starredReading(c, compiled.readings.filter((r) => r.ast).map((r) => ({ ...r, choices: r.choices || {} })));
-    return st ? coverage(c, st.ast).value : null;
-  } catch { return null; }
+  try { return claimCoverage(c); } catch { return null; }
 }
 
 function miniSpine(c) {
@@ -133,16 +129,23 @@ async function openClaim(id) {
 async function rerun() {
   $('#busy').hidden = false;
   try {
-    const { report } = await ask({ cmd: 'run', claim: S.claim });
-    S.report = report;
+    const res = await ask({ cmd: 'run', claim: S.claim });
+    const report = res.report; S.report = report;
     const starred = starred_();
     if (!S.reading || !report.readings.some((r) => r.id === S.reading)) S.reading = starred?.id;
-    S.leanHit = undefined; S.lean = null;
+    S.leanHit = undefined; S.lean = res.lean || null;
     render();
     checkLeanStatus();
   } catch (err) {
     $('#question').replaceChildren(el('div', { class: 'ask glass err' }, `The engine failed: ${err.message}`));
   } finally { $('#busy').hidden = true; }
+}
+
+// What the cut-off check found for a "never": how many larger sizes were re-checked.
+function cutNote(s) {
+  const c = s.cutoff; if (!c) return '';
+  const none = c.tried.filter((t) => t.result === 'none').length, big = c.tried.filter((t) => t.result === 'budget').length;
+  return `; still never at ${none} larger size${none === 1 ? '' : 's'}${big ? ` (${big} too large to search)` : ''}`;
 }
 
 function starred_() {
@@ -370,7 +373,7 @@ function renderQuestion() {
   const box = $('#question'); box.replaceChildren();
   const q = S.report.question;
   const reading = S.report.readings.find((r) => r.id === S.reading);
-  if (!q) { box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, 'No open questions'), el('div', { class: 'why' }, 'Every choice point is settled and every scene for the starred reading has a verdict. Use "Why not mine?" in the Properties panel to challenge it.'))); return; }
+  if (!q) { box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, 'No open questions'), el('div', { class: 'why' }, 'Every choice point is settled, and every scene and piece of the reading your answers now support has an answer. Use "Why not mine?" in the Properties panel to challenge it.'))); return; }
   if (q.kind === 'missing') {
     box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, 'No reading fits all your answers'),
       el('div', { class: 'why' }, 'Each proposed reading contradicts at least one verdict. Either one answer was a slip (change it in the Scene panel), or the reading you mean was never proposed.'),
@@ -427,10 +430,10 @@ function renderScenes() {
   for (const k of reading?.conflict?.collisions || []) if (k.scene) cards.push({ label: `Collision: where the other rule holds, "${k.text}" fails`, scene: k.scene, conflict: true });
   for (const c of r.choices) for (const s of c.splits) if (s.scene) cards.push({ label: `Splits "${s.a}" from "${s.b}"`, scene: s.scene });
   if (reading) {
-    if (!reading.holds.none) cards.push({ label: `Reading ${reading.id} holds`, scene: reading.holds });
-    else cards.push({ label: `Reading ${reading.id} never holds ${boundStr(reading.holds.bound)}`, none: true, certified: reading.holds.certified });
-    if (!reading.fails.none) cards.push({ label: `Reading ${reading.id} fails`, scene: reading.fails });
-    else cards.push({ label: `Reading ${reading.id} never fails ${boundStr(reading.fails.bound)}`, none: true, certified: reading.fails.certified });
+    if (!reading.holds.none) cards.push({ label: reading.holds.beyondBound ? `Reading ${reading.id} holds only above the bound (an artefact of the cut-off)` : `Reading ${reading.id} holds`, scene: reading.holds });
+    else cards.push({ label: `Reading ${reading.id} never holds ${boundStr(reading.holds.bound)}${cutNote(reading.holds)}`, none: true, certified: reading.holds.certified });
+    if (!reading.fails.none) cards.push({ label: reading.fails.beyondBound ? `Reading ${reading.id} fails only above the bound (an artefact of the cut-off)` : `Reading ${reading.id} fails`, scene: reading.fails });
+    else cards.push({ label: `Reading ${reading.id} never fails ${boundStr(reading.fails.bound)}${cutNote(reading.fails)}`, none: true, certified: reading.fails.certified });
     for (const p of r.pieces[reading.id] || []) {
       const words = p.at?.length ? p.at.map((i) => r.words[i]).join(' ') : p.name;
       if (p.hypothesis) {
@@ -528,11 +531,11 @@ function renderPanel() {
     p.append(H('Worlds'));
     for (const x of r.readings) {
       const cert = (c) => c ? el('div', { class: 'alt' }, `${c.searched} size${c.searched === 1 ? '' : 's'} searched, ${c.checked} refutation${c.checked === 1 ? '' : 's'} checked by the independent DRUP checker${c.overBudget ? `, ${c.overBudget} too large to search` : ''}; ${c.clauses.toLocaleString()} clauses in all${c.largest ? `, the largest ${c.largest.vars.toLocaleString()} variables and ${c.largest.clauses.toLocaleString()} clauses (${Object.entries(c.largest.sizes).map(([k, v]) => `${v} ${k}`).join(', ')})` : ''}.`) : null;
-      const line = (lbl, s) => el('div', {}, `${lbl}: `, s.none ? el('span', {}, `none ${boundStr(s.bound)} `, s.certified ? el('span', { class: 'ok' }, '(certified by the independent proof checker)') : '(not certified)', cert(s.certificate)) : el('span', { class: 'ok' }, `found (${Object.entries(s.sizes || {}).map(([k, v]) => `${v} ${k}`).join(', ')}), re-checked by direct evaluation`));
+      const line = (lbl, s) => el('div', {}, `${lbl}: `, s.beyondBound ? el('span', { class: 'err' }, `never up to the bound, but found at ${Object.entries(s.sizes || {}).map(([k, v]) => `${v} ${k}`).join(', ')}: the "never" was an artefact of the cut-off`) : s.none ? el('span', {}, `none ${boundStr(s.bound)} `, s.certified ? el('span', { class: 'ok' }, '(certified by the independent proof checker)') : '(not certified)', cert(s.certificate)) : el('span', { class: 'ok' }, `found (${Object.entries(s.sizes || {}).map(([k, v]) => `${v} ${k}`).join(', ')}), re-checked by direct evaluation`));
       p.append(el('div', { class: 'box' }, el('b', {}, `Reading ${x.id}`), line('holds', x.holds), line('fails', x.fails)));
     }
     p.append(H('Routes considered'), el('div', {}, ...r.routesRanked.map((x) => el('div', { class: 'alt' }, `${x.cued ? '●' : '○'} ${x.name}${(S.claim.routes?.skipped || []).find((s) => s.route === x.id) ? ' — skipped: ' + S.claim.routes.skipped.find((s) => s.route === x.id).why : ''}`))));
-    p.append(H('Trusted base'), el('div', { class: 'alt' }, 'Certified: every "none" (independent DRUP checker); every world found (direct evaluation). Trusted, cross-checked by a naive evaluator in the tests: grounding, the Tseitin step, the counting encoding. Uncertified: minimality (default route), best-split choices (logged).'), el('div', { class: 'alt' }, `Lean: ${leanSays('the Lean export of this room')}.`));
+    p.append(H('Trusted base'), el('div', { class: 'alt' }, 'Checked: every world found (direct evaluation). Certified by the independent DRUP checker: a reading never true or never false up to the bound, two options the same up to the bound, a hypothesis not needed. Trusted, cross-checked by a naive evaluator in the tests: grounding, the Tseitin step, the counting encoding. Not certified: idle pieces, the cut-off re-check, context and conflict searches, and every search in the known-facts view (an enumeration; when it is cut short it says "not settled"), minimality on the default route, and the choice of the best split.'), el('div', { class: 'alt' }, `Lean: ${leanSays('the Lean export of this room')}.`));
   } else if (S.tab === 'Scene') {
     const c = S.scene;
     if (!c) { p.append(el('div', { class: 'alt' }, 'Click a scene below the spine.')); return; }

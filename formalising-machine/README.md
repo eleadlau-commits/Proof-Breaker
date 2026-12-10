@@ -17,7 +17,7 @@ for the rest is `docs/5-redo-plan.md`.
 Everything is plain ES modules with no dependencies and no build step. Node 22 or later.
 
 ```
-npm test                                   # the test suite (about a minute)
+npm test                                   # the test suite (about a minute; 59 tests)
 node cli.js check examples/every-student.json
 node cli.js run   examples/every-student.json          # the room as text
 node cli.js run   examples/every-student.json --json   # the room as JSON
@@ -38,27 +38,46 @@ The app (the "room"): serve this folder over HTTP and open `app/`, for example
    and a route.
 2. **Routes.** 22 routes (plain, counting, time, possibility, obligation, obligation after a breach,
    default, degree, probability, counterfactual, single-case cause, population cause, knowledge, taste,
-   plural, context words, command, question, performative, metaphor, self-reference, maths) translate
-   into one many-sorted first-order core with counting quantifiers. Every route is considered for every
-   sentence and the skipped ones are logged with a reason. Every route has at least one worked, tested
-   example (`tests/routes.test.js`).
+   plural, context words, command, question, performative, metaphor, self-reference, maths). A route is a
+   record: what it is for, cue words that rank it, idioms showing how its sentences are written in the
+   one many-sorted first-order core with counting quantifiers, and the view its scenes are drawn in. The
+   proposer writes every reading in that core; a route translates nothing by itself. Every route is
+   considered for every sentence and the skipped ones are logged with a reason. Every route has a claim
+   that runs end to end, and deleting any route record changes nothing for claims that do not use it
+   (`tests/routes.test.js`).
 3. **Worlds.** Each reading is grounded over small domains (sizes 1 up to a bound) and handed to the
    machine's own CDCL SAT solver (`core/sat.js`). A world found is re-checked by direct evaluation. A
-   "none" is certified: the solver writes a DRUP refutation and an independent checker (`core/drup.js`)
-   accepts it. The Checks panel lists, for every "none", the sizes searched, how many refutations were
-   checked, and the size of the largest problem.
-4. **The cut-off.** A "never up to the bound" is re-checked one size above the bound, then at double,
-   four times and so on, until a world appears or the problem outgrows the budget. If the answer changes, it is marked an artefact of the cut-off and the larger world is shown.
-5. **Questions.** Choice points are split by the most even scene that exists. After that, questions
-   follow the reading your answers now support: a scene where it says no, one where it says yes, then
-   the pieces. Answers are soft: each contradicted answer lowers a reading's weight by the odds of a
-   slip (5% by default), and a "missing reading" flag rises when every reading is contradicted.
-6. **Pieces.** Each piece of a reading (a quantifier, two quantifiers in a row, a connective, a negation,
-   a predicate, a comparison) gets a mutant. A scene that tells the reading from the mutant is the
-   piece's reason, and a minimal pair (one fact changed, the answer flips) shows it. For a theorem, each
-   hypothesis is dropped in turn, and a counterexample shows it is needed.
-7. **Lean.** The export writes the vocabulary as a structure, each reading as a definition, and every
-   world and every known-facts question as a theorem checked by `decide`. CI runs Lean v4.36.0 on every
+   reading's "never true" or "never false" is certified: the solver writes a DRUP refutation for every
+   size and an independent checker (`core/drup.js`) accepts it. The Checks panel lists, for each, the
+   sizes searched, how many refutations were checked, and the size of the largest problem. Readings with
+   hidden exceptions (the default route) use the known-facts view instead: an enumeration of scenes,
+   capped, and not certified. When it is cut short it says "not settled", never "none".
+4. **The cut-off.** A reading's "never true" or "never false" up to the bound is re-checked: each sort
+   one size above its bound with the other sorts at every size up to theirs, then all sorts at double
+   and at four times the bound. If a world appears, the "never" was an artefact of the cut-off: the larger
+   world becomes the reading's scene, marked "only above the bound", and its flags and pieces follow
+   it. Splits, idle pieces and hypotheses are not re-checked above the bound, and nothing beyond the
+   sizes listed is claimed.
+5. **Questions.** Choice points are split by the most even scene that exists; an option whose reading
+   is true in no scene is not asked about. After that, questions follow the reading your answers now
+   support: a scene where it says no, one where it says yes, then the pieces. When those are answered,
+   the room keeps going with further scenes, different from every scene judged, at sizes not yet shown.
+   Answers are soft: each contradicted answer lowers a reading's weight by the odds of a slip (5% by
+   default). A "missing reading" flag rises when every reading is contradicted, or when the only
+   readings left standing can be true in no scene. In `tests/seeded.test.js`, 74 single errors seeded
+   into the readings of the examples and eval claims are all caught: 6 before any question (the reading
+   becomes true in no scene), 68 by questions, within 12 questions each (median 2).
+6. **Pieces.** Each piece of a reading gets a mutant: "every", "some" and "most" (swapped), two
+   quantifiers in a row (the other order), a two-place relation between things of one sort (the other
+   way round), "and"/"or" (swapped), "not" (dropped), and each predicate or comparison (always true).
+   A scene that tells the reading from the mutant is the piece's reason, and a minimal pair (one fact
+   changed, the answer flips) shows it. "No", "at least", "at most", "exactly", "share", "raises", "->"
+   and "<->" get no mutant yet; the room counts them as "not analysed". For a theorem whose "if" part
+   has two or more conditions, each is dropped in turn, and a counterexample shows it is needed; a
+   one-condition theorem falls back to mutants.
+7. **Lean.** The export writes the vocabulary as a structure (in finite mode, the one CI checks, with
+   Bool-valued predicates), each reading as a definition, and every world and every known-facts question
+   as a theorem checked by `decide`. CI runs Lean v4.36.0 on every
    example and eval claim. CI writes `lean-status.json` with each file's hash, and the app shows "checked
    by Lean" only for an export whose hash CI checked.
 
@@ -79,11 +98,13 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
 
 ## What is checked, and what is trusted
 
-- **Checked:** every world found (direct evaluation); every "none" (independent DRUP checker); every
-  Lean theorem (Lean, in CI, matched by hash).
+- **Checked:** every world found (direct evaluation); a reading never true or never false, two options
+  the same up to the bound, a hypothesis not needed (independent DRUP checker); every Lean theorem
+  (Lean, in CI, matched by hash).
 - **Trusted, and cross-checked in the tests against a naive evaluator:** grounding, the Tseitin step,
   the counting encoding.
-- **Not certified:** minimality on the default route, the choice of the "best" split, and stated
+- **Not certified:** idle pieces, the cut-off re-check, context and conflict searches, every search in
+  the known-facts view, minimality on the default route, the choice of the "best" split, and stated
   reasons from the proposer. Stated reasons are marked "stated", not "checked", and a stated reason
   that contradicts a checked fact is flagged.
 
@@ -91,8 +112,9 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
 
 - Search is bounded. Every "none" states its bound. A reading true in no finite world is flagged
   "either inconsistent, or it needs an infinite domain"; a finite search cannot tell which.
-- Two rooms are slow: group-own-inverse takes about 47 s and eval claim s12 about 23 s for a full run
-  (tenants-rent about 2.4 s; every other room under 1 s). The first question under 2 s is milestone 2.
+- Two rooms are slow: group-own-inverse takes about 52 s and eval claim s12 about 24 s for a full run.
+  tenants-rent takes about 3 s, s05, s06 and s08 between 0.5 and 1 s, and every other room under 0.3 s
+  (measured 2026-12-10 on the build container). The first question under 2 s is milestone 2.
 - Three of the nine route views are drawn (dots and arrows, known facts, outcomes). Time, tickets,
   scale, valuation and branches fall back to dots: milestone 2.
 - Self-reference is classical only. The three-valued (Kleene) engine was dropped.

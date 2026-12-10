@@ -3,8 +3,8 @@
 // CI exports every example and eval claim, runs `lean` on each file, and records the result with the
 // SHA-256 of the exact exported text (`lean-status.json`). The app exports the claim it is showing,
 // hashes that text, and looks the hash up. A match means: this very file was checked by Lean's kernel in
-// that CI run. No match (the claim was edited, verdicts were added, or CI has not run) means: not yet
-// checked. So no claim about Lean is made from the code alone.
+// that CI run. No match (the claim was edited, or CI has not run on this version) means: not yet
+// checked. Verdicts do not change the export, so answering questions keeps a match. So no claim about Lean is made from the code alone.
 
 export async function sha256(text) {
   const buf = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));

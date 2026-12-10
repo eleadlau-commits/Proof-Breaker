@@ -42,16 +42,44 @@ test('group: the abelian misreading is split off by a 6-element group, and that 
   for (const ps of Object.values(r.pieces)) for (const p of ps) if (p.idle) assert.ok(!p.unsettled);
 });
 
-test('cut-off artefact check: "at most 3 things" never fails up to 3, but fails one size above the bound', () => {
+test('cut-off artefact check: "at most 3 things" fails one size above the bound, and the whole room uses that', () => {
   const claim = { format: 'ufm/1', id: 'atmost3', text: 'There are at most three things.', words: ['There', 'are', 'at', 'most', 'three', 'things'],
     vocabulary: { sorts: [{ name: 'T', gloss: 'thing', size: [1, 3] }], constants: [], functions: [], predicates: [] },
     readings: [{ id: 'A', formula: 'atmost@0+1+2+3+4 3 x:T@5. x = x', gloss: 'at most three things' }], choices: [], context: [] };
   const r = runClaim(claim);
   const a = r.readings[0];
-  assert.ok(a.fails.none, 'never false up to 3');
+  assert.ok(!a.fails.none && a.fails.beyondBound, 'the larger world is the reading\'s "fails" scene');
+  assert.equal(a.fails.sizes.T, 4);
   assert.equal(a.fails.cutoff.artefact, true);
-  assert.equal(a.fails.cutoff.tried[0].sizes.T, 4);
+  assert.ok(!(a.flags || []).some((f) => f.kind === 'always'), 'no "true in every world" flag');
+  assert.ok((r.pieces.A || []).every((p) => !p.idle), 'no piece is called idle');
   assert.ok(r.trail.some((s) => s.kind === 'artefact' && /artefact of the cut-off/.test(s.title)));
+});
+
+test('cut-off artefact check grows one sort at a time: "at most 3 apples or at least 2 boxes" fails at 4 apples and 1 box', () => {
+  const claim = { format: 'ufm/1', id: 'twosort', text: 'There are at most three apples or at least two boxes.', words: ['at', 'most', 'three', 'apples', 'or', 'at', 'least', 'two', 'boxes'],
+    vocabulary: { sorts: [{ name: 'A', gloss: 'apple', size: [1, 3] }, { name: 'B', gloss: 'box', size: [1, 3] }], constants: [], functions: [], predicates: [] },
+    readings: [{ id: 'R', formula: '(atmost@0+1+2 3 x:A@3. x = x) |@4 (atleast@5+6+7 2 y:B@8. y = y)', gloss: 'either' }], choices: [], context: [] };
+  const r = runClaim(claim);
+  const a = r.readings[0];
+  assert.ok(a.fails.beyondBound);
+  assert.deepEqual(a.fails.sizes, { A: 4, B: 1 });
+});
+
+test('pets: when the only reading the answers support can never be true, the room stops asking and says a reading is missing', () => {
+  const c = JSON.parse(fs.readFileSync(new URL('../examples/pets-animals.json', import.meta.url), 'utf8'));
+  c.verdicts = [];
+  for (let k = 0; k < 3; k++) {
+    const r = runClaim(c);
+    if (!r.question || !r.question.scene) break;
+    c.verdicts.push({ id: `v${k}`, scene: r.question.scene, answer: 'not' });
+  }
+  const r = runClaim(c);
+  const Q = r.residual.surviving.find((x) => x.id === 'Q');
+  assert.ok(Q.contradicts > 0);
+  assert.equal(r.question?.kind, 'missing', 'no more questions about a rejected reading');
+  assert.ok(r.residual.missing, 'a missing reading is flagged');
+  assert.match(r.residual.missingWhy, /P/);
 });
 
 test('pets: the option whose reading is true in no scene is never asked about, and the question goes to the reading that can be true', () => {
@@ -67,4 +95,17 @@ test('every certified "none" lists what stands behind it: sizes searched, refuta
   const r = runClaim(JSON.parse(fs.readFileSync(new URL('../examples/pets-animals.json', import.meta.url), 'utf8')));
   const c = r.readings.find((x) => x.id === 'P').holds.certificate;
   assert.ok(c.searched > 0 && c.checked === c.searched && c.clauses > 0 && c.largest.vars > 0);
+});
+
+import { claimCoverage } from '../core/claim.js';
+test('Home coverage is computed from the claim, and equals the room\'s starred coverage, for every example', () => {
+  const idx = JSON.parse(fs.readFileSync(new URL('../examples/index.json', import.meta.url), 'utf8'));
+  for (const f of idx.files.filter((f) => f !== 'group-own-inverse.json')) {
+    const c = JSON.parse(fs.readFileSync(new URL(`../examples/${f}`, import.meta.url), 'utf8'));
+    const r = runClaim(c);
+    const st = r.readings.find((x) => x.id === (r.readings.find((y) => Object.entries(Object.fromEntries((c.choices || []).map((ch) => [ch.id, ch.star]))).every(([k, v]) => !(k in y.choices) || y.choices[k] === v)) || r.readings[0]).id);
+    assert.equal(claimCoverage(c), st.coverage.value, f);
+  }
+  const app = fs.readFileSync(new URL('../app/app.js', import.meta.url), 'utf8');
+  assert.ok(!/store\.(get|set)\(`cov:/.test(app), 'coverage is never stored or read from storage');
 });

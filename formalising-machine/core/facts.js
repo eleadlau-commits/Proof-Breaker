@@ -138,11 +138,14 @@ export const factsSemantics = {
     const visible = vocab.predicates.filter((p) => !p.def && !hidden.has(p.name));
     const visVocab = { ...vocab, predicates: visible };
     const kinds = opts.kinds || ['world', 'facts'];
+    // Truncation is reported, never hidden: a size with too many worlds, a cut list of worlds, or a cut
+    // list of fact sets makes a "none" unsettled (budget), not a finding.
+    const cut = { worlds: 0, skipped: 0, facts: 0 };
     for (const sizes of sizeVectors(vocab, bound)) {
       // Complete situations: "can this happen?" First pass: only scenes whose exceptions the facts
       // explain (minimal worlds for every minimising reading that says yes), so a question shows a
       // penguin rather than a bird that fails to fly for no reason. Unexplained scenes come last.
-      const worlds = kinds.includes('world') ? [...limited(safeWorlds(visVocab, sizes), 4096)] : [];
+      const worlds = kinds.includes('world') ? [...limited(safeWorlds(visVocab, sizes, cut), 4096, cut)] : [];
       const TRUE = { t: 'true' };
       const fits = (w) => consistent(TRUE, context, vocab, w, hidden) && targets.every((t) => consistent(t.reading, context, vocab, w, hidden) === t.want);
       const explainedAll = (w) => targets.every((t) => !t.want || !(t.minimise || []).length || explained(t, context, vocab, w, hidden));
@@ -157,8 +160,8 @@ export const factsSemantics = {
       const varying = visible.filter((p) => !fixed.has(p.name));
       const fixedVocab = { ...vocab, constants: [], functions: [], predicates: fixedPreds };
       let n2 = 0;
-      if (fixed.size && kinds.includes('facts')) for (const fw of safeWorlds(fixedVocab, sizes)) {
-        if (++n2 > 512) break;
+      if (fixed.size && kinds.includes('facts')) for (const fw of safeWorlds(fixedVocab, sizes, cut)) {
+        if (++n2 > 512) { cut.facts++; break; }
         // The known facts must be possible on every reading; otherwise the question is unfair
         // (from impossible facts everything follows).
         if (!targets.every((t) => factsPossible(t.reading, context, vocab, sizes, fixed, fw.preds))) continue;
@@ -174,11 +177,12 @@ export const factsSemantics = {
       }
       if (unexplained.length) return { found: true, scene: { kind: 'world', world: unexplained[0], sizes } };
     }
-    return { found: false, bound: Object.fromEntries(vocab.sorts.map((s) => [s.name, s.size ? s.size[1] : bound])), certified: false };
+    const budget = cut.worlds + cut.skipped + cut.facts > 0;
+    return { found: false, bound: Object.fromEntries(vocab.sorts.map((s) => [s.name, s.size ? s.size[1] : bound])), certified: false, budget, cut };
   },
 };
 
-function* limited(it, n) { let i = 0; for (const x of it) { if (i++ >= n) return; yield x; } }
+function* limited(it, n, cut) { let i = 0; for (const x of it) { if (i++ >= n) { if (cut) cut.worlds++; return; } yield x; } }
 
 // A complete scene is explained for a minimising reading when its exceptions are as few as the fixed
 // facts allow: no world with the same fixed facts has a strictly smaller set of exceptions.
@@ -220,8 +224,8 @@ function shrink(g, vocab, sizes, minimise, ab) {
   g.add(ab.map((name) => -g.var(name)));
 }
 
-function* safeWorlds(vocab, sizes) {
-  try { yield* allWorlds(vocab, sizes, { limit: 1 << 14 }); } catch { /* too many: skip this size */ }
+function* safeWorlds(vocab, sizes, cut) {
+  try { yield* allWorlds(vocab, sizes, { limit: 1 << 14 }); } catch { if (cut) cut.skipped++; /* too many: this size is skipped, and the search says so */ }
 }
 
 function normWorld(w) {

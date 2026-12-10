@@ -1,7 +1,8 @@
 // Routes: one record per logic. A route is data: what it is for, which cue words rank it, how its idioms
-// are written in the core language, which view shows its scenes, and which engine feature it needs.
-// Every route is considered for every sentence; cues only rank them. Removing a record leaves every
-// other route working (tested).
+// are written in the core language, and which view shows its scenes by default. A route does not
+// translate anything: the proposer writes each reading in the core language, guided by the idioms.
+// Every route is considered for every sentence; cues only rank them. Deleting a record changes nothing
+// for claims that do not use it, and is reported for claims that do (tests/routes.test.js).
 
 export const VIEWS = {
   situation: { name: 'Situation', ask: 'Can this happen, if the sentence is true?', complete: 'Is the sentence true here?', answers: ['Counts', "Doesn't count", "Can't tell"] },
@@ -81,7 +82,7 @@ export const ROUTES = [
     'a proposition tied to its content by context, in classical two-valued logic: a liar sentence then has no consistent valuation, and the room shows that (a three-valued option is not built)',
     'Sentences about themselves, such as the liar.'),
   R('maths', 'Maths (finite stand-ins)', 'situation', [/\b(number|numbers|prime|even|odd|group|set|function|continuous|rational|integer|real|order|element|abelian|sum|product|divides)\b/],
-    'labelled finite stand-ins: numbers below N, finite orders, finite groups; every "never up to the bound" is re-checked one size above and at double the bound, and marked an artefact if it changes',
+    'labelled finite stand-ins: numbers below N, finite orders, finite groups; a reading’s "never true" or "never false" up to the bound is re-checked above the bound (each sort one size up, then all sorts at double and four times), and an artefact is shown as the reading’s scene; splits, idle pieces and hypotheses are not re-checked',
     'Mathematics, run on small finite cases; proofs written in Lean are checked in CI.'),
 ];
 

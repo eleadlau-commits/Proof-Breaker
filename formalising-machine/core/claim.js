@@ -4,7 +4,7 @@
 
 import { parse, print, anchorsOf, walk } from './syntax.js';
 import { normaliseVocab, checkVocab, checkFormula, usedNames } from './vocab.js';
-import { findWorld, not, boundText, DEFAULT_BOUND, artefactCheck } from './worlds.js';
+import { findWorld, not, boundText, DEFAULT_BOUND, artefactCheck, sizeVectors } from './worlds.js';
 import { worldToJSON, worldFromJSON, evaluate } from './world.js';
 import { describe, checkTemplate } from './describe.js';
 import { reasons, pieceName, hypotheses } from './pieces.js';
@@ -21,7 +21,7 @@ const PIECE_GROUND = 150_000;
 
 export const STOP_WORDS = new Set(['the', 'a', 'an', ',', '.', ';', ':', '!', '?']);
 
-export function compileClaim(claim) {
+export function compileClaim(claim, { routes = ROUTES } = {}) {
   const errors = [];
   const vocab = normaliseVocab(claim.vocabulary);
   errors.push(...checkVocab(vocab).map((e) => ({ where: 'vocabulary', text: e })));
@@ -40,10 +40,13 @@ export function compileClaim(claim) {
   // A reading of several sentences (one claim per rule of a document) lists its parts; the reading
   // is their conjunction, and the parts are kept so a conflict can be shown rule by rule.
   const readings = (claim.readings || []).map((r) => {
-    const route = routeById(r.route) || routeById('classical');
+    // A route record supplies the reading's default view. A reading whose route is not in the
+    // catalogue is reported, and falls back to the plain situation view.
+    const route = routes.find((x) => x.id === (r.route || 'classical'));
+    if (!route) errors.push({ where: `reading ${r.id}`, text: `route "${r.route || 'classical'}" is not in the route catalogue` });
     const parts = (r.parts || []).map((pt) => ({ ...pt, ast: one(`reading ${r.id}, part ${pt.id}`, pt.formula) }));
     const formula = r.formula || parts.map((pt) => `(${pt.formula})`).join(' & ');
-    return { ...r, formula, parts, ast: one(`reading ${r.id}`, formula), view: r.view || route.view, minimise: r.minimise || [] };
+    return { ...r, formula, parts, ast: one(`reading ${r.id}`, formula), view: r.view || route?.view || 'situation', minimise: r.minimise || [] };
   });
   // minimise and fixed name predicates (the exceptions kept few; what a known-facts question takes as known).
   const predNames = new Set(vocab.predicates.filter((p) => !p.def).map((p) => p.name));
@@ -138,7 +141,7 @@ export function applyVerdicts(compiled, verdicts, sem, ctx = []) {
 export function runClaim(claim, opts = {}) {
   const bound = opts.bound ?? claim.bound ?? DEFAULT_BOUND;
   const t0 = Date.now();
-  const compiled = compileClaim(claim);
+  const compiled = compileClaim(claim, { routes: opts.routes || ROUTES });
   const { vocab } = compiled;
   const ctx = activeContext(compiled);
   const readings = compiled.readings.filter((r) => r.ast);
@@ -175,14 +178,18 @@ export function runClaim(claim, opts = {}) {
     const artefact = (res, want) => {
       if (res.found || sem.id !== 'situation') return undefined;
       const a = artefactCheck(vocab, [...ctx, want ? r.ast : not(r.ast)], { bound });
-      step({ kind: 'artefact', title: `Reading ${r.id}: "never ${want ? 'true' : 'false'}" ${a.artefact ? 'is an artefact of the cut-off' : a.unsettled ? 'could not be re-checked above the bound' : `also holds at ${sizesText([...a.tried].reverse().find((t) => t.result === 'none').sizes)}, the largest size re-checked`}`,
-        why: a.tried.map((t) => `${sizesText(t.sizes)} (${t.label}): ${t.result === 'found' ? `a world where it is ${want ? 'true' : 'false'}` : t.result === 'budget' ? 'too large to search' : 'none'}`).join('; ') + '.', refs: { readings: [r.id] } });
+      const nNone = a.tried.filter((t) => t.result === 'none').length, nBig = a.tried.filter((t) => t.result === 'budget').length;
+      step({ kind: 'artefact', title: `Reading ${r.id}: "never ${want ? 'true' : 'false'}" ${a.artefact ? `is an artefact of the cut-off: it is ${want ? 'true' : 'false'} with ${sizesText(a.artefact.sizes)}` : `still holds at the ${nNone} larger size${nNone === 1 ? '' : 's'} re-checked${nBig ? ` (${nBig} too large to search)` : ''}`}`,
+        why: `Re-checked: ${a.covers.join('; ')}. ` + a.tried.map((t) => `${sizesText(t.sizes)} (${t.label}): ${t.result === 'found' ? `a world where it is ${want ? 'true' : 'false'}` : t.result === 'budget' ? 'too large to search' : 'none'}`).join('; ') + '.', refs: { readings: [r.id] } });
       return { artefact: !!a.artefact, unsettled: a.unsettled, tried: a.tried, scene: a.artefact ? sceneOut({ kind: 'world', world: a.artefact.world, sizes: a.artefact.sizes }, vocab, readings, sem, ctx) : null };
     };
     const hArt = artefact(holds, true), fArt = artefact(fails, false);
+    // An artefact overturns the "never": the larger world is the reading's scene from now on, marked as
+    // found above the bound, so flags, pieces and questions all see it.
+    const above = (art) => ({ ...art.scene, beyondBound: true, cutoff: art });
     readingOut.push({ id: r.id, route: r.route || 'classical', view: r.view, formula: print(r.ast), anchored: print(r.ast, { anchors: true }), gloss: r.gloss, label: r.label, choices: r.choices || {},
-      holds: holds.found ? sceneOut(holds.scene, vocab, readings, sem, ctx) : { none: true, bound: holds.bound, certified: holds.certified, cutoff: hArt, certificate: certificateOf(holds) },
-      fails: fails.found ? sceneOut(fails.scene, vocab, readings, sem, ctx) : { none: true, bound: fails.bound, certified: fails.certified, cutoff: fArt, certificate: certificateOf(fails) },
+      holds: holds.found ? sceneOut(holds.scene, vocab, readings, sem, ctx) : hArt?.artefact ? above(hArt) : { none: true, bound: holds.bound, certified: holds.certified, cutoff: hArt, certificate: certificateOf(holds) },
+      fails: fails.found ? sceneOut(fails.scene, vocab, readings, sem, ctx) : fArt?.artefact ? above(fArt) : { none: true, bound: fails.bound, certified: fails.certified, cutoff: fArt, certificate: certificateOf(fails) },
       coverage: cov, used: [...usedNames(r.ast, vocab)] });
     step({ kind: 'run', title: `Reading ${r.id}: ${holds.found ? 'can be true' : 'never true ' + boundText(holds.bound)}, ${fails.found ? 'can be false' : 'never false ' + boundText(fails.bound)}`,
       why: `Searched worlds from size 1 upward${holds.found ? `; first world where it holds has ${sizesText(holds.scene.sizes)}` : ''}${fails.found ? `; first where it fails has ${sizesText(fails.scene.sizes)}` : ''}.${(!holds.found || !fails.found) ? ((holds.certified ?? fails.certified) ? ' The "none" is certified by the independent proof checker.' : '') : ''}`,
@@ -266,17 +273,29 @@ export function runClaim(claim, opts = {}) {
       }
     }
     const rs = reasons(r.ast, ctx, vocab, { bound, maxConflicts: PIECE_CONFLICTS, budget: PIECE_GROUND }, sem, r);
+    // When the reading's own answer changes above the bound, "idle up to the bound" says nothing.
+    const roA = readingOut.find((x) => x.id === r.id);
+    if (roA && (roA.holds.beyondBound || roA.fails.beyondBound)) for (const x of rs) if (x.idle) { x.idle = false; x.unsettled = true; x.whyUnsettled = 'the reading changes its answer above the bound, so a search up to the bound settles nothing'; }
+    // A reading that gives one answer to every scene this view can show (a hidden predicate with
+    // nothing known, say) cannot have its pieces told apart by any scene: that is not a piece doing
+    // nothing, so it is not called idle.
+    if (roA && sem.id !== 'situation' && (roA.holds.none || roA.fails.none)) for (const x of rs) if (x.idle) { x.idle = false; x.unsettled = true; x.whyUnsettled = `reading ${r.id} gives the same answer in every scene this view can show, so no scene can ask about its pieces here`; }
     const nodes = new Map(); walk(r.ast, (n) => nodes.set(n.id, n));
-    pieceOut[r.id] = rs.map((x) => ({ piece: x.piece, name: pieceName(nodes.get(x.piece)), at: nodes.get(x.piece)?.at || [], label: x.label, idle: x.idle, unsettled: !!x.unsettled, mutant: x.mutant, readingSays: x.readingSays,
+    pieceOut[r.id] = rs.map((x) => ({ piece: x.piece, name: pieceName(nodes.get(x.piece)), at: nodes.get(x.piece)?.at || [], label: x.label, idle: x.idle, unsettled: !!x.unsettled, whyUnsettled: x.whyUnsettled, mutant: x.mutant, readingSays: x.readingSays,
       scene: x.scene ? sceneOut(x.scene, vocab, readings, sem, ctx) : null,
       pair: x.pair ? { scene: sceneOut({ kind: 'world', world: x.pair.world, sizes: x.pair.world.sizes }, vocab, readings, sem, ctx), changes: x.pair.changes } : null,
       bound: x.bound }));
     const idle = rs.filter((x) => x.idle);
     const open = rs.filter((x) => x.unsettled);
-    step({ kind: 'pieces', title: `Reading ${r.id}: ${rs.length - idle.length - open.length} of ${rs.length} pieces have a reason${idle.length ? `; ${idle.length} idle` : ''}${open.length ? `; ${open.length} not settled` : ''}`,
-      why: [idle.length ? `Idle (no scene tells the reading from "${idle.map((x) => x.label).join('", "')}" ${boundText(idle[0].bound)}, the whole bound searched): a sign the piece does nothing.` : '',
-        open.length ? `Not settled ("${open.map((x) => x.label).join('", "')}"): the search ran out of budget before the bound, so nothing is concluded.` : '',
-        !idle.length && !open.length ? 'Every piece changes what the reading says in some scene.' : ''].filter(Boolean).join(' '), refs: { readings: [r.id] } });
+    // Pieces that no mutation operator reaches yet are counted and named, not left out silently.
+    const reached = new Set(rs.map((x) => x.piece));
+    const unanalysed = [];
+    walk(r.ast, (n) => { if (((n.t === 'q' && !['forall', 'exists', 'most'].includes(n.q)) || n.t === 'imp' || n.t === 'iff') && !reached.has(n.id)) unanalysed.push(n.t === 'q' ? `"${n.q}"` : n.t === 'imp' ? '"->"' : '"<->"'); });
+    step({ kind: 'pieces', title: `Reading ${r.id}: ${rs.length - idle.length - open.length} of ${rs.length} pieces have a reason${idle.length ? `; ${idle.length} idle` : ''}${open.length ? `; ${open.length} not settled` : ''}${unanalysed.length ? `; ${unanalysed.length} not analysed` : ''}`,
+      why: [idle.length ? `Idle (no scene tells the reading from "${idle.map((x) => x.label).join('", "')}" ${boundText(idle[0].bound)}, every size up to the bound searched in full): a sign the piece does nothing.` : '',
+        open.length ? `Not settled ("${open.map((x) => x.label).join('", "')}"): ${open[0].whyUnsettled || 'the search was cut short before the bound (out of budget, or too many worlds at some size)'}, so nothing is concluded.` : '',
+        !idle.length && !open.length ? 'Every piece analysed changes what the reading says in some scene.' : '',
+        unanalysed.length ? `Not analysed: ${[...new Set(unanalysed)].join(', ')} (no mutation operator for these yet, so their reason is not shown).` : ''].filter(Boolean).join(' '), refs: { readings: [r.id] } });
   }
 
   // Choice points: split the options.
@@ -331,12 +350,37 @@ export function runClaim(claim, opts = {}) {
     scene: sceneOut(v.scene.world ? { ...v.scene, world: worldFromJSON(v.scene.world) } : v.scene, vocab, readings, sem, ctx) }));
 
   // The residual: what the verdicts leave standing, with soft weights, and what is still open.
-  const residual = makeResidual(claim, compiled, verdictStatus, choiceOut, statedOut, bound);
-  if (residual.missing) step({ kind: 'missing', title: 'No proposed reading fits every verdict', why: `Each reading contradicts at least one of your ${residual.judged} verdicts. Either a verdict was a slip, or the reading you mean was never proposed: use "Why not mine?" to add it.` });
+  const residual = makeResidual(claim, compiled, verdictStatus, choiceOut, statedOut, bound, readingOut);
+  if (residual.missing) step({ kind: 'missing', title: 'No proposed reading fits every verdict', why: `After your ${residual.judged} answers, ${residual.missingWhy}. Either an answer was a slip, or the reading you mean was never proposed: use "Why not mine?" to add it.` });
 
   // Next question.
-  const question = residual.missing ? { kind: 'missing', why: 'Each proposed reading contradicts at least one of your answers.', scene: null }
+  let question = residual.missing ? { kind: 'missing', why: `No proposed reading fits: ${residual.missingWhy}.`, scene: null }
     : nextQuestion(choiceOut, readingOut, pieceOut, claim.verdicts || [], claim, compiled, residual);
+  // When every planned question has an answer, the room does not stop while scenes remain: it asks a
+  // further scene for the leading reading, different from every scene already judged, on the side
+  // (says yes, says no) with fewer answers so far. A wrong reading can hide from a few small scenes;
+  // it cannot hide from all of them.
+  if (!question && !residual.missing && sem.id === 'situation' && (claim.verdicts || []).length) {
+    const lead = readingOut.find((x) => x.id === residual.leading);
+    const R = lead && !lead.holds.none ? readings.find((x) => x.id === lead.id) : null;
+    if (R) {
+      const judgedWorlds = (claim.verdicts || []).filter((v) => v.scene?.world).map((v) => worldFromJSON(v.scene.world));
+      const sides = (claim.verdicts || []).filter((v) => v.scene?.answers?.[R.id] === true).length <= (claim.verdicts || []).filter((v) => v.scene?.answers?.[R.id] === false).length ? [true, false] : [false, true];
+      // Sizes not yet shown come first, so further scenes spread out instead of repeating one size.
+      const seen = new Set(judgedWorlds.map((w) => JSON.stringify(w.sizes)));
+      const vecs = sizeVectors(vocab, bound);
+      const order = [...vecs.filter((v) => !seen.has(JSON.stringify(v))), ...vecs.filter((v) => seen.has(JSON.stringify(v)))];
+      const findFresh = (f) => { for (const v of order) { const w = findWorld(vocab, f, { sizes: v, exclude: judgedWorlds, budget: PIECE_GROUND, maxConflicts: PIECE_CONFLICTS }); if (w.found) return w; } return { found: false }; };
+      for (const want of sides) {
+        const w = findFresh([...ctx, want ? R.ast : not(R.ast)]);
+        if (w.found) {
+          question = { kind: 'more', reading: R.id, scene: sceneOut({ kind: 'world', world: w.world, sizes: w.sizes }, vocab, readings, sem, ctx),
+            why: `Every planned question has an answer. Here is a further scene where reading ${R.id} says ${want ? 'yes' : 'no'}, different from every scene you have judged; a wrong reading can hide from a few small scenes, not from all of them.` };
+          break;
+        }
+      }
+    }
+  }
 
   step({ kind: 'time', title: `Run took ${Date.now() - t0} ms`, why: `Bound: ${bound} of each sort unless the claim fixes a size.` });
 
@@ -497,7 +541,11 @@ export function nextQuestion(choices, readingsOut, pieces, verdicts, claim, comp
   let starred = leader || starredReading(claim, readingsOut);
   // A reading true in no scene says "no" to every scene, so questions about it teach nothing; its flag
   // carries the news. Ask about a reading that can be true instead, if there is one.
-  if (starred && starred.holds?.none) starred = readingsOut.find((r) => !r.holds?.none) || null;
+  if (starred && starred.holds?.none) {
+    // The live reading with the highest weight that can be true; none left means a reading is missing.
+    const order = residual ? residual.surviving.filter((x) => x.contradicts === 0).map((x) => x.id) : readingsOut.map((r) => r.id);
+    starred = order.map((id) => readingsOut.find((r) => r.id === id)).find((r) => r && !r.holds?.none) || null;
+  }
   if (!starred) return null;
   for (const which of ['fails', 'holds']) {
     const s = starred[which];
@@ -512,7 +560,7 @@ export function nextQuestion(choices, readingsOut, pieces, verdicts, claim, comp
 
 // Soft elimination: a verdict can be a slip (rate epsilon), so a reading's weight falls by the odds
 // ratio r = epsilon / (1 - epsilon) for each verdict it contradicts, from a uniform prior.
-export function makeResidual(claim, compiled, verdictStatus, choiceOut, statedOut, bound) {
+export function makeResidual(claim, compiled, verdictStatus, choiceOut, statedOut, bound, readingOut = []) {
   const eps = claim.epsilon ?? 0.05;
   const r = eps / (1 - eps);
   const rs = compiled.readings.filter((x) => x.ast);
@@ -524,11 +572,27 @@ export function makeResidual(claim, compiled, verdictStatus, choiceOut, statedOu
   return {
     epsilon: eps, judged, cantTell: (claim.verdicts || []).length - judged,
     surviving, leading: surviving[0]?.id ?? null,
-    missing: judged > 0 && surviving.every((x) => x.contradicts > 0),
+    // A reading is missing when every reading is contradicted, or when the only readings the answers
+    // leave standing can be true in no scene at all (then they cannot be what the person means).
+    ...(() => {
+      const never = (id) => readingOut.find((ro) => ro.id === id)?.holds?.none;
+      const standing = surviving.filter((x) => x.contradicts === 0);
+      if (judged > 0 && !standing.length) return { missing: true, missingWhy: 'every reading is contradicted by an answer' };
+      if (judged > 0 && standing.every((x) => never(x.id))) return { missing: true, missingWhy: `the only reading${standing.length === 1 ? '' : 's'} your answers leave standing (${standing.map((x) => x.id).join(', ')}) can be true in no scene at all` };
+      return { missing: false };
+    })(),
     searched: { bound },
     unresolved: choiceOut.filter((c) => !c.settled).map((c) => ({ id: c.id, star: c.star })),
     evidence: { checked: statedOut.filter((x) => x.mark === 'checked').length, stated: statedOut.filter((x) => x.mark !== 'checked').length, flagged: statedOut.filter((x) => x.flagged).length },
   };
+}
+
+// The Home pane's coverage: the starred reading's share of threaded words, computed from the claim
+// alone (compiling, no search), so it is never read from storage.
+export function claimCoverage(claim) {
+  const compiled = compileClaim(claim);
+  const st = starredReading(claim, compiled.readings.filter((r) => r.ast).map((r) => ({ ...r, choices: r.choices || {} })));
+  return st ? coverage(claim, st.ast).value : null;
 }
 
 export function starredReading(claim, readingsOut) {

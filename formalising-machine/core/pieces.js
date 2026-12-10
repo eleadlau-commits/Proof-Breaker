@@ -4,8 +4,8 @@
 // changed, where the answer flips.
 //
 // Operators (the evaluation's seeded errors use a different set, so they are not tested against
-// themselves): every ↔ some, most → some, two quantifiers in the other order, and ↔ or, drop a
-// negation, a predicate or comparison replaced by always-true.
+// themselves): every ↔ some, most → some, two quantifiers in the other order, a two-place relation
+// the other way round, and ↔ or, drop a negation, a predicate or comparison replaced by always-true.
 
 import { walk, clone, print } from './syntax.js';
 import { findWorld, not, and } from './worlds.js';
@@ -13,7 +13,10 @@ import { evaluate, cloneWorld, tuples, key } from './world.js';
 
 const SWAP = { forall: 'exists', exists: 'forall', most: 'exists' };
 
-export function mutants(formula) {
+export function mutants(formula, vocab = null) {
+  const sortOf = new Map();
+  if (vocab) walk(formula, (n) => { if (n.t === 'q') sortOf.set(n.v, n.sort); });
+  const argSort = (a) => (a.t === 'var' ? sortOf.get(a.name) : a.t === 'name' ? vocab?.constants?.find((c) => c.name === a.name)?.sort : null);
   const out = [];
   walk(formula, (n) => {
     const make = (label, change) => {
@@ -36,6 +39,9 @@ export function mutants(formula) {
     if (n.t === 'and') make('and → or', (x) => { x.t = 'or'; });
     if (n.t === 'or') make('or → and', (x) => { x.t = 'and'; });
     if (n.t === 'not' && !n.sugar) make('drop "not"', (x) => { const a = x.a; for (const k of Object.keys(x)) delete x[k]; Object.assign(x, a); x.id = n.id; });
+    // Direction: a relation between two things of one sort with its arguments the other way round
+    // ("better(u, v)" against "better(v, u)"), the classic error with orders and preferences.
+    if (vocab && n.t === 'atom' && n.args.length === 2 && JSON.stringify(n.args[0]) !== JSON.stringify(n.args[1]) && argSort(n.args[0]) && argSort(n.args[0]) === argSort(n.args[1])) make(`"${n.p}" the other way round`, (x) => { x.args = [x.args[1], x.args[0]]; });
     if (n.t === 'atom' || n.t === 'eq' || n.t === 'lt' || n.t === 'le') make(`${pieceName(n)} → always true`, (x) => { for (const k of Object.keys(x)) if (k !== 'id' && k !== 'at' && k !== 'pos') delete x[k]; x.t = 'true'; });
   });
   return out;
@@ -63,7 +69,7 @@ export function pieceName(n) {
 export function reasons(formula, context, vocab, opts = {}, sem = null, meta = {}) {
   const out = [];
   const T = (f, want) => ({ reading: f, want, minimise: meta.minimise, fixed: meta.fixed });
-  for (const m of mutants(formula)) {
+  for (const m of mutants(formula, vocab)) {
     if (sem && sem.id !== 'situation') {
       let s = sem.find([T(formula, true), T(m.mutant, false)], context, vocab, opts);
       let readingSays = true;

@@ -234,7 +234,7 @@
       "id": "t5",
       "kind": "proof",
       "title": "A proof in Lean for every size",
-      "why": "Finite search covers groups up to six elements; the Lean proof (checked in CI) covers every group, of any size.",
+      "why": "Finite search covers groups up to six elements; a Lean proof covers every group, of any size (the Checks panel says whether CI has checked it).",
       "refs": {
         "readings": [
           "Sq"
