@@ -1,142 +1,328 @@
-# 5. Redo plan after the M1–M5 referee report
+# 5. Redo plan after the M1–M5 referee report (version 3)
 
-The referee's round-1 review of the build (`docs/referee/m1-m5-round1.md`) graded every criterion
-weak and asked for 14 changes. The heaviest finding was about novelty: the build is "a well-engineered
-integration of known techniques ... no learning, no scaling behaviour, no measured result". This plan
-answers that finding first, because the fixes should serve the idea and not the other way round. Then
-it maps every required change to the work that answers it.
+Each version of this plan is refereed by a fresh agent that is given only the files. The reports are
+saved verbatim:
 
-## 5.1 The novelty gap, stated precisely
+- `docs/referee/m1-m5-round1.md`: the build review, with 14 changes.
+- `docs/referee/redo-plan-round1.md`: plan version 1.
+- `docs/referee/redo-plan-round2.md`: plan version 2.
 
-LLMs changed what machines can do in one way above all: **capability that grows with data**, through
-one general mechanism and no task-specific engineering. For code, two things around the model made
-that capability usable: a **repository** (most of what a request leaves unsaid is already written down
-nearby) and **tests** (an executor plus judgements on concrete cases, which accumulate and are re-run
-for ever).
+Version 3 answers the 13 changes from round 2. Section 5.12 maps each one to where it is answered.
 
-The build so far has the tests half for a single sentence: scenes are executable judgements of meaning.
-But every claim starts from zero. A verdict on "is paying on the 1st paying *by* the 1st?" is spent on
-one sentence and then forgotten. Nothing accumulates, so nothing scales: each new sentence costs the
-person the same questions as the first. That is why the referee placed it at "a strong systems paper".
+## 5.1 What is claimed, and what would count as success
 
-## 5.2 The idea: meaning that compounds
+LLMs were a step change because one mechanism did an open-ended class of tasks it was not built for, and
+it improved smoothly as data grew by orders of magnitude. This plan makes no claim to that class in
+advance. It names the results that would earn the claim, fixes them now, and says what each shortfall
+would mean.
 
-**Every verdict becomes a meaning test, attached to concepts, and meaning tests transfer.** The machine
-keeps a *meaning library*: concepts (a word sense, such as "by" for a deadline, or "pet") with their
-formal candidates, and the scenes a person has judged for them. A new sentence that uses a known
-concept inherits that concept's tests. Its candidate readings are run against the tests automatically,
-so readings already ruled out never reach the person, and the person is asked only about distinctions
-the library has never seen. Each new answer is a new test, and it serves every later sentence.
+**The idea.** For formalisation, the scarce resource has always been *judgement of meaning*. Today only
+an expert who can read the formula can give it. The machine changes the unit of judgement:
 
-The analogy with LLMs is close in mechanism, not just in spirit:
+- The solver turns any two candidate formalisations into a **scene that tells them apart**, for free and
+  without limit.
+- Judging a scene ("does this situation count?") needs no logic, so a lay person can do it. A small
+  model can too, though not always correctly.
+- Each verdict is an executable test of meaning. It can be re-run against every later formula.
 
-| LLMs for code | The formalising machine after the redo |
-|---|---|
-| Trained on a corpus; ability grows with data | The library grows with every verdict; questions per new sentence fall as it grows |
-| The repository supplies context the request omits | The library supplies meanings the sentence omits (context first, report D3) |
-| Unit tests check generated code, accumulate and are re-run | Meaning tests check proposed readings, accumulate and are re-run on every claim and every library change (report D1 consequence) |
-| The model is conditioned on the surrounding code | The proposer is conditioned on the library's tests and must pass them (the compiler tool reports violations) |
-| Code review only where tests do not decide | The person is asked only where the library and a surrogate do not decide |
+So meaning data becomes cheap, checkable and accumulable. That is the precondition that made code models
+work: plentiful text that runs. Three hypotheses follow, each measured on keys written by people:
 
-Three mechanisms make this concrete. Each is buildable on the existing engine.
+| | Hypothesis | Result that supports it | If it fails |
+|---|---|---|---|
+| H1 | **Scene supervision beats formula supervision for weak judges.** A weak judge who judges scenes steers a strong proposer to more faithful formalisations than the same judge reading formulas, and more faithful than the proposer alone. | On every domain's external key: arm "scenes" − arm "formulas" ≥ 8 points of faithfulness (95% interval above 0), for both a small model and lay people. | The machine is a traceability tool, not a new kind of supervision. Novelty is not claimed. |
+| H2 | **Meaning data scales.** Faithfulness on held-out external keys rises log-linearly with the number of judged records (10², 10³, 10⁴), and only when the verdicts are real (not shuffled). | The slope per decade ≥ 3 points, with its interval above 0, in at least 3 of 4 domains. The placebo slope's interval includes 0. | The library is useful for reuse only. That is reported, and the scaling claim is dropped. |
+| H3 | **Meaning transfers across domains.** Records from one domain help another. | Out-of-domain memory beats placebo memory by ≥ 3 points in at least 2 domain pairs. | "One mechanism for every statement" is not supported. Per-domain libraries are reported instead. |
+| H4 | **Non-experts reach expert faithfulness.** Lay people in the room match the expert gold. | Pilot participants' final formalisations agree with the gold at a rate within 10 points of an expert's, in less time. | Democratisation is not claimed. |
 
-1. **Transfer of verdicts (deterministic).** A library concept has a *signature* (its sorts and
-   predicates) and a set of judged scenes over that signature, each with the answer and the reading
-   family it was asked about. A new claim declares which of its vocabulary items instantiate which
-   library concepts (a bridge, checked by the compiler for matching arity and sorts). Each judged scene
-   is translated through the bridge into the new claim's vocabulary and answered by each new reading.
-   A reading that contradicts an inherited verdict is down-weighted exactly as if the person had
-   answered here (soft elimination, the same `epsilon`), and the History panel shows "settled by your
-   verdict on clause 3, scene 2". This is new: model finders and clarification loops answer each
-   question once, for one formula.
-2. **A surrogate speaker with escalation (model, measured).** For a scene the library cannot settle,
-   two independent model instances answer it from the sentence, its document and the library, each
-   with a confidence. If both agree with high confidence, the answer is recorded as a *surrogate*
-   verdict (its own layer, never mixed with the person's, always shown). If they disagree or either is
-   unsure, the scene goes to the person. Surrogate verdicts are re-asked of the person later at a
-   sampled rate, which measures their error rate; that rate is the surrogate layer's `epsilon`.
-3. **The proposer must pass the library (model, checked).** When the proposer formalises a new
-   sentence, the compiler tool also runs the inherited meaning tests and reports every violated test as
-   a problem to fix, exactly as failing unit tests are reported to a code model. The proposer is
-   told which concept and scene, in words.
+The claim "as good as or better than LLMs as an innovation" is made only if H1, H2 and H3 all hold. If
+only H1 holds, the claim is "a new and better way to supervise formalisation". If none holds, the claim
+is "an integrated, traceable verification room".
 
-Together these give the property the referee asked for: **a capability that grows with use**, with
-one general mechanism (scenes plus verdicts) and no per-domain engineering. They also give something no
-existing tool offers: a person's or an organisation's meanings as a growing, executable, shared asset
-that any non-expert extends by judging pictures, and that machines reuse automatically.
+## 5.2 Concepts: the unit of transfer
 
-**Disagreement as an output (built on the same library).** Two people's verdict layers on the same
-concept yield the *smallest scene on which they disagree*, with the readings each implies. "Negotiate
-a contract by scenes": for a lease, landlord and tenant judge independently and the machine shows the
-one situation they read differently. (Referee idea F5; the data model already has layers.)
+**A concept** is a named, typed definition with candidate bodies (senses). It is stored in
+`library/<scope>.json` in format `ufm/2`. A claim *uses* a concept (`"uses"`); the word "bridge" stays
+with context axioms. Senses can call other concepts and vocabulary.
 
-## 5.3 What will be measured (pre-registered before building)
+**Closure signature.** A concept's closure is every predicate, function and sort reachable from any of
+its senses. For `onTime(v,t,m)`, that is `paid`, `first` and `<` on Day. A concept test is a world over
+the closure signature, labelled with the answer for one tuple of arguments ("in this situation, did
+tenant t pay month m on time?"). Every sense is evaluated on the test exactly, by the same engine, so
+nothing is partial.
 
-**Document study (the scaling curve).** A separate model writes a 30-clause lease (plain, realistic,
-with recurring concepts: deadlines, payments, notice, permissions, pets, repairs, guests) and, apart
-from it, an intended-meaning key per clause. Fresh proposers formalise each clause from the contract
-alone, in clause order. Verdicts are supplied by a *simulated speaker* that answers each scene from the
-key (a model instance given only the key and the scene, its answers spot-checked against the key by a
-second instance). Three arms over the same clauses:
+**Nested concepts.** If concept A's senses call concept B, the posterior is joint over (A-sense,
+B-sense) pairs. Tests on A update the pairs. Tests on B update B's marginal, which conditions A. Readings
+are generated lazily: only sense combinations whose joint weight is at least 1% of the leader's are
+built. A claim that uses k concepts therefore builds at most the surviving combinations, not 2^k.
+At most 16 combinations are built, and pruned ones are listed. Cost: one engine evaluation per test per
+surviving combination. Each evaluation is linear in the world's size, so it takes milliseconds.
 
-- **Alone:** each clause on its own (today's machine).
-- **Library:** transfer of verdicts and library-conditioned proposals.
-- **Library + surrogate:** as above, with the surrogate answering what it confidently can.
+**How a test is earned (credit assignment).** There are two ways:
 
-Reported: questions to the (simulated) person per clause against clause index, for each arm; total
-questions against the sum of the per-clause bounds `fn: ceil(log_2 N_i)`; final agreement of the leading
-reading with the key, per arm; surrogate error rate on the re-asked sample. **Bars, fixed now:** the
-library arm asks at most half the questions of the alone arm over clauses 11–30, with agreement no lower
-than the alone arm's minus 5 points; the surrogate arm asks at most a quarter, with the same agreement
-bar. If a bar is missed, the result is reported as missed.
+1. **A concept-local question:** a scene over the closure signature, asked about the concept alone.
+2. **A minimal pair** in a whole-sentence scene. The two readings split by the scene differ only in the
+   concept's sense, both by syntax and in that scene.
 
-**Held-out sentences (the existing set).** The 20 claims in `eval/` are run through the same three arms
-in a second order (shuffled), with the 20 intended meanings as the key: this checks that transfer helps
-across unrelated sentences only where concepts recur, and does no harm where they do not.
+A test earned by a minimal pair carries **conditional provenance**: the senses of every other choice in
+the reading at the time. If one of those senses later loses the lead, the test is suspended and shown as
+"depends on 'each student' being read as A, which you have since rejected". All other verdicts stay
+local to their claim.
 
-**Real mis-statements (referee idea F3), as a stretch.** If a public list of Lean statements that
-compile but were judged unfaithful can be fetched from this environment, the room is run on a sample of
-them and its catch rate is compared with an LLM judge given the formula and the informal statement. If
-it cannot be fetched, this is reported and left for later; it is not replaced with synthetic items.
+**Missing sense.** If every sense's weight falls below 5% of the prior, the concept is flagged "none of
+the senses fits your answers". The proposer is then asked for a new sense, which must pass all the
+concept's tests.
 
-## 5.4 The 14 required changes, and where each is answered
+**Slip or sense shift.** A single verdict that conflicts with the leading sense is first treated as a
+possible slip. The machine re-asks with a fresh concept-local scene that tests the same distinction.
+Two independent conflicts in one scope make a shift: the machine proposes a split into two senses of
+the word, each with its own tests, and asks which sense each clause uses.
 
-| # | Referee's required change | Answer in the redo |
+Shifts that cause no conflict could merge silently. Every claim that uses a concept therefore gets one
+**sense-check question** from a sample of its tests, asked in the new clause's own words, so a silent
+shift surfaces. One test (the "month" document) covers the conflicting shift. Another covers a silent
+one ("month" used for 30 days in a clause that no earlier test separates).
+
+## 5.3 Scope, versions, impact
+
+Unchanged from version 2:
+
+- Scope runs from narrow to wide: speaker, document, organisation.
+- Every library change is a step.
+- The impact preview lists the claims whose leading reading would change, before any change is made.
+- Affected claims are marked "library changed: review".
+
+## 5.4 Traceability, including the memory
+
+- **The concept page:** senses, tests with who and when, users, weights, conditional provenance and
+  suspended tests.
+- **Matches:** the proposer's concept matches are stated, challengeable steps.
+- **Transfers:** each transfer links to its tests. Surrogate answers show both instances' answers,
+  confidences and reasons, plus the error rate in use and a one-click overrule.
+- **Disagreement view** between two scopes.
+- **The retrieval set is a step.** It lists the records placed in the proposer's context, each with its
+  similarity score and the gloss it matched on.
+- **Attribution by ablation.** For each choice point in the proposal, the machine re-proposes without
+  each group of retrieved records (at most 5 groups, by concept). It reports which group the choice
+  depends on: "you chose 'on or before' because of your verdicts on 'by' in clause 3; without them the
+  proposer chose 'strictly before'". This costs at most 5 extra proposals, on demand.
+- **Each repair round is a step:** the test that failed, the change made, and the gloss before and after.
+
+## 5.5 The flywheel: how meaning data is produced at scale
+
+For each item in a domain's training pool:
+
+1. A proposer writes readings from the informal text alone.
+2. The engine finds distinguishing scenes between the readings.
+3. A judge answers the scenes.
+4. Each verdict becomes a record: (text, scene, readings, verdict, judge, layer). Concept-local
+   verdicts also become concept tests (5.2).
+
+**Judges.** There are three layers, each kept separate:
+
+- **Small model:** Haiku 5.5.
+- **Surrogate pair:** Opus 5.5 and Haiku 5.5, which must agree with high confidence.
+- **People:** in the pilot.
+
+A calibrated sample of the model layers is checked against the external key's own labels where they
+exist (SARA's Prolog, FOLIO's gold formulas). That gives each layer's measured `epsilon`. The flywheel
+never sees a held-out item.
+
+**Memory at scale.** Records are retrieved by similarity over glosses and text (a local embedding
+model if one can be installed, otherwise BM25 over glosses, which is stated). The proposer's context
+holds the top 40 records, and solver repair runs with every reachable concept test. There is no fine-tuning, because no
+training access exists here. The curve is shown with retrieval, and this limit is stated.
+
+## 5.6 The studies
+
+**Domains and external keys.** Data comes from hosts that are blocked today. The owner was asked on
+2026-12-10 to allow:
+
+- `huggingface.co`
+- `nlp.jhu.edu`
+- `github.com`
+- `raw.githubusercontent.com`
+- `codeload.github.com`
+
+Until they are allowed, nothing runs and nothing is substituted.
+
+| Domain | Key (written by people) | What faithfulness means | Contamination control |
+|---|---|---|---|
+| Law | **SARA**: statute sections, expert Prolog, test cases. Official train/test split. | Concept level: a concept's leading sense agrees with the gold Prolog definition on every scene up to the bound. Case level: the leading reading answers held-out cases as the gold does. | **Perturbed statutes:** nonce names for every defined term, shuffled section numbers, shifted dates and ages. The perturbed gold is relabelled by running SARA's own rules through a Datalog evaluator in this folder (see Numbers below). |
+| Everyday | **FOLIO**: expert first-order formulas for natural-language premises. **AmbiEnt**: ambiguous sentences with disambiguations written by people. | FOLIO: logical equivalence to the gold formula up to the bound, with known gold errors excluded (and used in F3′). AmbiEnt: the room's readings cover the written disambiguations, and its choice points fall where the key marks ambiguity. | Nonce-word rewrites of FOLIO premises, with the gold rewritten the same way. AmbiEnt is reported both raw and with nonce rewrites. |
+| Maths | **miniF2F / ProofNet**, the statements over finite or decidable structures (finite algebra, combinatorics with small n, finite orders). | Equivalence with the corrected gold up to the bound. Equivalence on exported instances is checked in Lean CI with `decide`. | Renamed structures and shifted constants. |
+| Science | Held for a key: a set of hypotheses with expert-coded logical forms. If none can be fetched, the table reports three domains, and H2's "3 of 4" becomes "3 of 3". | | |
+
+**Numbers (SARA).** SARA's arithmetic cases (tax amounts) are **excluded**, and their count is reported
+once the data arrives. Cases whose numbers are only thresholds on small ranges (ages, years) are kept on
+finite ordered sorts. For those cases the **cut-off artefact check is restored**: every answer is
+recomputed at bound n+1, and an answer that changes is marked an artefact and not scored. Integer
+arithmetic (a bit-vector backend) is listed as not built.
+
+The Datalog evaluator (`eval/datalog.mjs`) covers SARA's non-arithmetic rules, with stratified negation.
+It is tested against SARA's published answers on the unperturbed cases before it is used to relabel
+anything.
+
+**What a SARA case becomes.** Each defined predicate in SARA's Prolog becomes a library concept with a
+known gold sense. A case, restricted to the closure signature of a defined predicate, becomes a
+concept-local scene labelled by the gold. The flywheel's judges answer such scenes. Their records enter
+the library under the 5.2 rules. Whole-case scenes are facts scenes. They are never transferred and
+are used only for case-level scoring.
+
+**Arms.** Every arm gets the same informal text:
+
+- (a) Proposer alone.
+- (b) In-context memory: the same records as plain text.
+- (b+r) (b) plus the same solver repair against the same tests.
+- (c) The machine: library, retrieval and repair.
+- (c-placebo) (c) with verdicts shuffled within each concept.
+- For H1: "scenes" (a judge answers the room's scenes) against "formulas" (the same judge reads the
+  candidate formulas with glosses and picks one). The judge, budget and items are the same.
+
+**Design and statistics.**
+
+- **Learning curve.** For each target unit (a SARA section, a FOLIO story, a maths topic), memories
+  hold 0, 10², 10³ or 10⁴ records drawn from *other* units, with 3 draws each.
+- **Model.** A mixed model of faithfulness on log₁₀(records), with unit fixed effects. Intervals come
+  from a hierarchical bootstrap over units, then items.
+- **Scoring.** Concept-disjoint: only items whose concepts appear nowhere in memory. Reuse (items whose
+  concepts do appear) is scored and reported separately, with SARA's cross-reference graph published.
+- **Decisive comparisons:** (c) against (b+r), and (c) against (c-placebo). Each needs a minimum effect
+  of 5 points, with its interval above 0.
+- **Power.** A ceiling pilot runs arm (a) on 20 items per domain. If arm (a) is already above 90%, the
+  domain's bars move to the perturbed version only. The pilot also gives the variance for a power
+  analysis. The number of items is then set for 80% power to detect the minimum effect. The bars are
+  fixed in `eval/preregistration.md` before any arm runs, and its commit hash is quoted in the report.
+- **Wrong transfer.** Clopper–Pearson upper 95% bound ≤ 5%, over at least 150 transfers.
+- **Paired items:** McNemar's test.
+- **Repeats.** Model sampling cannot be seeded here, so every arm runs 3 times and the spread is
+  reported.
+
+**Leakage control.** Proposers, judges and surrogates run as a custom agent with no tools (defined in
+`formalising-machine/eval/agents/`, installed for the run). They receive only their prompt. A **canary**
+string is written into every gold file. Any transcript that contains it is voided and reported. Gold
+files live outside the folder the run reads from, and the scorer is a script, not an agent.
+
+**F3: compiled but wrong.** This runs on two sets:
+
+- the misformalisation sets' items in the finite or decidable subset;
+- FOLIO's documented gold errors (F3′), which are everyday logic within the engine's reach and need no
+  Mathlib.
+
+The protocol:
+
+1. The room proposes from the informal text alone. It never sees the correction.
+2. A separate toolless translator turns the given (wrong) formula into `ufm`. The translation is
+   checked by exporting both to Lean and comparing them on all instances up to the bound in CI.
+3. A catch counts only if the room's readings include one equivalent to the correction up to the bound,
+   *and* its question separates the wrong formula from it.
+
+The comparison is the same model (Opus 5.5) as a judge given the informal text and the wrong formula,
+with McNemar's test.
+
+**The pilot (H4 and the real `epsilon`).** At least 5 people, E included. E was asked on 2026-12-10 for
+people and a date, and the date is entered here when given.
+
+- **Material:** one perturbed SARA section, 10 FOLIO stories, and one lease section.
+- **Measures:**
+  - verdict time;
+  - "Can't tell" rate;
+  - slip rate, from repeated scenes;
+  - sense stability across clauses, from paired concept-local questions;
+  - lay agreement with the gold;
+  - time against the expert's.
+
+If the pilot has not run within 3 weeks of the build, H4 is reported as "not run", and no claim
+depends on it.
+
+**Section 4.8 is replaced** by this section. The model judge given the prose meaning is removed from
+every scored comparison.
+
+**Lease study.** It is kept, labelled synthetic and an upper bound. Its only purpose is to show reuse
+and harm from planted shifts.
+
+## 5.7 Harness
+
+- **Runner.** `eval/harness.mjs` writes one prompt file per call and a manifest. This session launches
+  the toolless agents in batches of about 20 and collects their answers into `eval/transcripts/`
+  (prompt, answer, model and hash). The scorer runs offline.
+- **Models.** Proposer: Opus 5.5. Small judge: Haiku 5.5. Surrogates: Opus 5.5 and Haiku 5.5.
+- **Budget.** It is fixed after the ceiling pilot sets the item counts. It is estimated at 3,000 to
+  6,000 calls for H1–H3, run over several sessions, with progress shown on the thread checklist.
+
+## 5.8 Deontic questions, defined
+
+Write `fn: Best(S)` for the outcomes in S that no outcome in S is strictly better than (from the
+dyadic relation `better`, given the context).
+
+- **Allowed(o):** o is in Best(all outcomes).
+- **Required(φ):** every outcome in Best(all outcomes) satisfies φ.
+- **Conditional, written O(φ | ψ):** every outcome in Best(the ψ-outcomes) satisfies φ.
+
+The rent room's key question is conditional: "The 1st has passed unpaid. Is paying late now required?"
+That is O(paysAtAll | ¬onTime). It is true on reading A (the duty survives) and false on reading C (it
+lapses). A test asserts that this question is the split the room offers for that choice point. "Still
+owed" is dropped, because it is descriptive.
+
+## 5.9 The 14 build changes, with acceptance tests
+
+| # | Change | Acceptance test |
 |---|---|---|
-| 1 | Lean CI green, kept green; Lean claims conditional on recorded CI results | Done first: finite mode for claims with definitions or an order (fixes the rent failure). CI writes `lean-status.json` (per file, per theorem) as an artifact and into the published app; every Lean string in the app reads it ("checked in CI on commit …" or "not yet checked"). A test asserts that each exported world has one theorem per reading and that every example exports. |
-| 2 | Remove overclaims or build | A section 4.12 "As built" lists what exists and what was cut, with reasons; route records that promise unbuilt engine features are corrected; `bench` is removed from the CLI until it exists; the delete-a-route test is written; a README for the folder is added. |
-| 3 | False idle findings | Pieces are searched to the reading's own bound. A piece not settled within the piece bound is shown as "not settled up to n" in neutral colour, never as idle. For valid readings (theorems), mutation is replaced by **hypothesis necessity**: drop each hypothesis and search for a counterexample; the group example gains the misreading "every group is abelian", split only at size 6. |
-| 4 | Next question after a verdict | `nextQuestion` follows the leading live reading (residual), not the claim's star; a test covers the every-student case. |
-| 5 | Persist the person's steps | Verdicts, stars, challenges ("Why not mine?") and context decisions become trail steps in the claim file, with who and when, shown in History, surviving reruns. |
-| 6 | Questions non-experts can answer | Outcomes view: single-outcome questions ("Is this allowed?", "Was the rule kept?", "Is rent still owed now?") computed from the preference or allowed relation, not "do these preferences fit". A degenerate-scene lint: no question whose split rests on an empty comparison class or group, a minimum population for comparative readings, and no one-element structure offered for a theorem. |
-| 7 | Missing views | Scale (things on an axis with the threshold), tickets (a row of tickets, filled or not), timeline (an ordered axis with events), valuation (the sentence and its value). Any route still without its view says so in the room. |
-| 8 | Broader piece analysis | Mutants for `no`, counting thresholds ±1, `->` to `<->` and `&`, `<` to `<=` and back; every piece not analysed is listed. Argument swap stays out, because it is a seeded error in the evaluation. |
-| 9 | Real replay | The trail slider rebuilds the room as it stood after step k: readings, choice points, context and scenes that exist by then, with a short morph between states; otherwise it is relabelled. |
-| 10 | Visual defects | Home pane text, the trail bar docked so it never covers cards, scope tree folded per definition, stable element order across scenes, template grammar fixes. |
-| 11 | Explanations in the person's words | Piece cards: "Without '{word}', the sentence would also allow this scene." Questions name readings by their glosses: "'A book each' says yes, 'one book for all' says no, so your answer decides." |
-| 12 | Speed | The question's scene is computed first and shown; pieces and context stream in. A time-budget test for the group example and the slowest held-out claim: first question under 2 s. |
-| 13 | Rationals | The "two different numbers" context item; the room then reports "no world up to n: inconsistent, or needs an infinite domain"; a core-Lean proof that density holds in any order with a midpoint operation, stated as a theorem over the exported signature. |
-| 14 | Novelty in M6 | Sections 5.2 and 5.3: transfer, surrogate, library-conditioned proposals, disagreement scenes, and the pre-registered document study. |
+| 1 | **Done:** Lean CI green on `b183ba0` (run 48536233935). Finite mode uses Bool-valued vocabulary. Defined predicates stay `Prop` abbrevs over Bool fields, and `decide` handles them (verified in that run). The toolchain is pinned to v4.36.0. CI writes `lean-status.json`, and the app reads it. | CI green on the head. A test checks that every Lean claim in `app/` comes from the status file. A test checks one theorem per reading per world. |
+| 2 | Overclaims. The artefact check is **restored** (5.6). The Kleene engine and Mathlib-in-CI are dropped and stated. The degenerate lint is built. Every route has a tested example or `built: false`, which the room shows. `bench` is removed. The delete-a-route test is written. The README and 4.12 are written from the code. | A route-coverage test. The delete-a-route test. Every CLI command runs. |
+| 3 | Pieces are searched to the reading's bound. Pieces not settled are neutral. Theorems use hypothesis necessity. The abelian misreading is added. | No idle piece below the bound. The S3 split is the group room's first question. |
+| 4 | `nextQuestion` follows the leader. | The every-student test. |
+| 5 | Persistent steps for every kind of step, including retrieval, repair, matches, transfers and overrules. Undo into a bin. | A save, load and rerun test. An undo test. |
+| 6 | Outcome questions as defined in 5.8. The degenerate lint. | The conditional-split test on tenants-rent. The students-piano and smoking-cancer lint tests. |
+| 7 | Views: scale, tickets, timeline, valuation. **Branches** (a tree of next states for temporal and counterfactual routes) is built for missed-train. Every other route view without a picture shows "view not built". | A render test per view, checked in Playwright Chromium (already installed for screenshots). Screenshots in `docs/screens/`. |
+| 8 | Mutants: `no`, ±1, `<->`, `&`, `<`/`<=`. | A test per family. |
+| 9 | Real replay. | Replay at step k equals a rebuild from the first k steps, for every k, on two examples. |
+| 10 | Visual fixes. | A stable-order test. An overlap check in Playwright Chromium at 1280×800 and 390×844. A test that folding the scope tree per definition gives one box per definition. Grammar fixtures. |
+| 11 | Glosses in all cards. | No core symbols in any card. |
+| 12 | Speed. Measured now (2026-12-10, before the fixes), in seconds per full run: s12 19.4; group-own-inverse 11.2; tenants-rent 2.0; s06 1.1; every other example and eval claim under 1. The first question is computed first, and the rest streams in. | First question in under 2 s on **every example and every eval claim**, s12 and the group room included. The S3 split's time is measured. If a room misses the target, it is listed with its time. |
+| 13 | Rationals wording, and the theorem about orders with a midpoint. | A text test and CI. |
+| 14 | Novelty: 5.1–5.7. | The pre-registered results, whatever they are. |
 
-## 5.5 Order of work, with the referee at every step
+**Round-1 items carried over, each with a test:**
+- the impossible pets split;
+- the M2 seeded-error test;
+- Home coverage computed;
+- the Checks certificate listing.
 
-1. Correctness: changes 1, 3, 4, 13; then 2 (the "As built" section written last, from the code).
-2. Referee on correctness (A, E).
-3. The person's experience: changes 5, 6, 7, 9, 10, 11, 12, 8.
-4. Referee on B, C, D.
-5. The library, transfer, disagreement scenes, surrogate, library-conditioned proposer; then the
-   pre-registered document study and the held-out run.
-6. Referee on everything, F included; redo until every criterion is outstanding.
-7. M6's remaining items (study mode, the 4.8 evaluation), the PR and the live app.
+## 5.10 Order of work, with the referee at each step
 
-## 5.6 What could make the idea fail, and what then
+1. Correctness: rows 1–4, 13 and the carried-over items. Then the referee.
+2. Experience: rows 5–12. Then the referee.
+3. Library, closure, provenance, memory traceability, harness, toolless agents and the Datalog
+   evaluator. Then the referee.
+4. Pre-registration: the ceiling pilot, then fixing the bars. Then the referee on the pre-registration.
+5. The studies and F3. The pilot when people are available. Then the referee on everything.
+6. The PR and the live app.
 
-- **Concepts do not recur enough** in real text for transfer to matter. The lease study is chosen
-  because leases do recur; the held-out arm checks the unrelated case. If transfer saves little, the
-  result is reported as such and the novelty claim is narrowed.
-- **Bridges between a new claim and the library are wrong.** A wrong bridge transfers a verdict that
-  does not apply. Mitigation: bridges are checked for shape by the compiler, every transferred verdict
-  is visible with its source, and a person can reject a transfer in one click (it becomes a step).
-- **Surrogates agree and are wrong.** The sampled re-asks measure this; the surrogate layer's weight is
-  set from the measured rate, and surrogate verdicts never settle a choice point alone when the stakes
-  field of the claim says high.
+## 5.11 Risks
+
+- **Data stays blocked.** Steps 1–4 do not need the data. The studies wait, and the thread says so.
+- **Retrieval does not scale like training.** The H2 curve is flat. That is reported, H2 fails, and the
+  claim falls back as 5.1 states.
+- **Few SARA cases are non-arithmetic.** The count is reported. The law domain then rests on perturbed
+  SARA concepts plus the lease.
+- **"Library learning doesn't"** (rarely reused libraries). The placebo and concept-disjoint scores
+  catch this directly. The placebo control runs first, because it is cheap and decisive.
+
+## 5.12 Map of the round-2 required changes
+
+| # | Required change | Where |
+|---|---|---|
+| 1 | SARA consistent with 5.2 | 5.6, "What a SARA case becomes" |
+| 2 | Numbers | 5.6, "Numbers" (arithmetic excluded, artefact check restored) |
+| 3 | Closure, nesting, cost, provenance, missing sense, slip versus shift | 5.2 |
+| 4 | Deontic derivations and the conditional question | 5.8, row 6 |
+| 5 | Identifying generalisation | 5.6, arms and design |
+| 6 | Contamination and leakage | 5.6, contamination column, leakage, ceiling pilot, repeats |
+| 7 | F3 feasible and leak-free | 5.6, F3 and F3′ |
+| 8 | Everyday key | FOLIO and AmbiEnt |
+| 9 | The pilot committed, 4.8 redesigned | 5.6, pilot (people and date asked of E) |
+| 10 | Memory traceability | 5.4 |
+| 11 | Data access asked now | 5.6 (hosts listed, E asked on 2026-12-10) |
+| 12 | Loose build rows | 5.9, rows 1, 7, 10 and 12 |
+| 13 | 5.1 reworded | 5.1 (claims conditional on H1–H3, fallbacks stated) |
