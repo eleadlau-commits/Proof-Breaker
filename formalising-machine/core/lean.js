@@ -88,22 +88,16 @@ export function exportLean(claim, report, compiled) {
   for (const c of vocab.constants) L(`  ${ident(c.name)} : ${fieldSortT(c.sort)}`, `constant ${c.name}`);
   for (const f of vocab.functions) L(`  ${ident(f.name)} : ${[...f.args.map(fieldSortT), fieldSortT(f.result)].join(' → ')}`, `function ${f.name}`);
   const field = (p) => !p.def && !hidden.has(p.name);
-  for (const p of vocab.predicates) if (field(p)) L(`  ${ident(p.name)} : ${[...(p.args || []).map(fieldSortT), 'Prop'].join(' → ')}`, `predicate ${p.name}: ${wordText(conceptAt.get(p.name) && [...conceptAt.get(p.name)])}`);
-  for (const s of vocab.sorts) if (s.ordered) L(`  lt_${s.name} : ${fieldSortT(s.name)} → ${fieldSortT(s.name)} → Prop`, `the order of ${s.name}`);
-  if (finite) {
-    for (const p of vocab.predicates) if (field(p)) {
-      const vs = (p.args || []).map((_, i) => `x${i}`);
-      L(`  dec_${ident(p.name)} : ${vs.length ? `∀ ${vs.map((v, i) => `(${v} : ${fieldSortT(p.args[i])})`).join(' ')}, ` : ''}Decidable (${ident(p.name)}${vs.length ? ' ' + vs.join(' ') : ''})`, 'needed to count');
-    }
-    for (const s of vocab.sorts) if (s.ordered) L(`  dec_lt_${s.name} : ∀ (a b : ${fieldSortT(s.name)}), Decidable (lt_${s.name} a b)`, 'needed to count');
-  }
+  // A predicate's table in a world: a Prop, or in finite mode a Bool (so `decide` never needs an instance search).
+  const predBody = (keys, vs) => {
+    const rows = keys.map((kk) => { const t = kk === '' ? [] : kk.split(',').map(Number); return t; });
+    if (!finite) { const d = rows.map((t) => t.length ? '(' + t.map((e, i) => `${vs[i]}.val = ${e}`).join(' ∧ ') + ')' : 'True'); return d.length ? d.join(' ∨ ') : 'False'; }
+    const d = rows.map((t) => t.length ? '(' + t.map((e, i) => `${vs[i]}.val == ${e}`).join(' && ') + ')' : 'true');
+    return d.length ? d.join(' || ') : 'false';
+  };
+  for (const p of vocab.predicates) if (field(p)) L(`  ${ident(p.name)} : ${[...(p.args || []).map(fieldSortT), finite ? 'Bool' : 'Prop'].join(' → ')}`, `predicate ${p.name}: ${wordText(conceptAt.get(p.name) && [...conceptAt.get(p.name)])}`);
+  for (const s of vocab.sorts) if (s.ordered) L(`  lt_${s.name} : ${fieldSortT(s.name)} → ${fieldSortT(s.name)} → ${finite ? 'Bool' : 'Prop'}`, `the order of ${s.name}`);
   L('');
-  if (finite) {
-    for (const p of vocab.predicates) if (field(p)) L(`attribute [instance] Sig.dec_${ident(p.name)}`);
-    for (const s of vocab.sorts) if (s.ordered) L(`attribute [instance] Sig.dec_lt_${s.name}`);
-    L('');
-  }
-
   const term = (t) => {
     if (t.t === 'var') return ident(t.name);
     if (t.t === 'const' || t.t === 'name') return `M.${ident(t.name)}`;
@@ -118,11 +112,12 @@ export function exportLean(claim, report, compiled) {
       case 'atom': {
         if (hidden.has(f.p)) return `(Nat.testBit h_${ident(f.p)} ${bitIndex(f.p, f.args.map(term))} = true)`;
         const head = defs.has(f.p) ? `${ident(f.p)} M` : `M.${ident(f.p)}`;
-        return f.args.length ? `(${head} ${f.args.map(term).join(' ')})` : (defs.has(f.p) ? `(${head})` : head);
+        const tv = finite && !defs.has(f.p) ? ' = true' : '';
+        return f.args.length ? `(${head} ${f.args.map(term).join(' ')}${tv})` : (defs.has(f.p) ? `(${head})` : (tv ? `(${head}${tv})` : head));
       }
       case 'eq': return `(${term(f.a)} = ${term(f.b)})`;
-      case 'lt': return `(M.lt_${sortOfTerm(f.a)} ${term(f.a)} ${term(f.b)})`;
-      case 'le': return `(${term(f.a)} = ${term(f.b)} ∨ M.lt_${sortOfTerm(f.a)} ${term(f.a)} ${term(f.b)})`;
+      case 'lt': return `(M.lt_${sortOfTerm(f.a)} ${term(f.a)} ${term(f.b)}${finite ? ' = true' : ''})`;
+      case 'le': return `(${term(f.a)} = ${term(f.b)} ∨ M.lt_${sortOfTerm(f.a)} ${term(f.a)} ${term(f.b)}${finite ? ' = true' : ''})`;
       case 'not': return `(¬ ${F(f.a)})`;
       case 'and': return `(${F(f.a)} ∧ ${F(f.b)})`;
       case 'or': return `(${F(f.a)} ∨ ${F(f.b)})`;
@@ -246,18 +241,10 @@ export function exportLean(claim, report, compiled) {
     for (const p of vocab.predicates) if (field(p)) {
       const vs = (p.args || []).map((_, i) => `x${i}`);
       const set = new Set(w.world.preds[p.name] || []);
-      const disj = [...set].sort().map((kk) => { const t = kk === '' ? [] : kk.split(',').map(Number); return t.length ? '(' + t.map((e, i) => `${vs[i]}.val = ${e}`).join(' ∧ ') + ')' : 'True'; });
-      const body = disj.length ? disj.join(' ∨ ') : 'False';
+      const body = predBody([...set].sort(), vs);
       L(vs.length ? `  ${ident(p.name)} := fun ${vs.map((v, i) => `(${v} : ${fin(p.args[i])})`).join(' ')} => ${body}` : `  ${ident(p.name)} := ${body}`);
     }
-    for (const s of vocab.sorts) if (s.ordered) L(`  lt_${s.name} := fun a b => a.val < b.val`);
-    if (finite) {
-      for (const p of vocab.predicates) if (field(p)) {
-        const vs = (p.args || []).map((_, i) => `_x${i}`);
-        L(`  dec_${ident(p.name)} := ${vs.length ? `fun ${vs.join(' ')} => ` : ''}inferInstance`);
-      }
-      for (const s of vocab.sorts) if (s.ordered) L(`  dec_lt_${s.name} := fun _ _ => inferInstance`);
-    }
+    for (const s of vocab.sorts) if (s.ordered) L(`  lt_${s.name} := fun a b => ${finite ? 'decide (a.val < b.val)' : 'a.val < b.val'}`);
     L('');
     L(`theorem ${name}_context : context ${name} := by decide`);
     for (const [rid, ans] of Object.entries(w.answers)) {
@@ -292,20 +279,16 @@ export function exportLean(claim, report, compiled) {
         const binder = vs.map((v, i) => `(${v} : Fin ${sizes[p.args[i]] ?? 0})`).join(' ');
         let body;
         if (fixed.has(p.name)) {
-          const set = [...(facts[p.name] || [])].sort();
-          const disj = set.map((kk) => { const t = kk === '' ? [] : String(kk).split(',').map(Number); return t.length ? '(' + t.map((e, i) => `${vs[i]}.val = ${e}`).join(' ∧ ') + ')' : 'True'; });
-          body = disj.length ? disj.join(' ∨ ') : 'False';
-        } else body = `Nat.testBit a_${ident(p.name)} ${lit(p, vs)} = true`;
+          body = predBody([...(facts[p.name] || [])].map(String).sort(), vs);
+        } else body = `Nat.testBit a_${ident(p.name)} ${lit(p, vs)}`;
         L(vs.length ? `  ${ident(p.name)} := fun ${binder} => ${body}` : `  ${ident(p.name)} := ${body}`);
       }
-      for (const s2 of vocab.sorts) if (s2.ordered) L(`  lt_${s2.name} := fun a b => a.val < b.val`);
-      for (const p of vocab.predicates) if (field(p)) { const vs = (p.args || []).map((_, i) => `_x${i}`); L(`  dec_${ident(p.name)} := ${vs.length ? `fun ${vs.join(' ')} => ` : ''}inferInstance`); }
-      for (const s2 of vocab.sorts) if (s2.ordered) L(`  dec_lt_${s2.name} := fun _ _ => inferInstance`);
+      for (const s2 of vocab.sorts) if (s2.ordered) L(`  lt_${s2.name} := fun a b => decide (a.val < b.val)`);
       L('');
       const cp = vocab.predicates.find((p) => p.name === sc.conclusion.pred);
       const aArgs = varying.map((p) => `a_${ident(p.name)}.val`).join(' ');
       const aBind = varying.map((p) => `∀ a_${ident(p.name)} : Fin ${2 ** bitsOf(p)},`).join(' ');
-      const conc = (M) => `${sc.conclusion.value === false ? '¬ ' : ''}(${M}).${ident(cp.name)} ${sc.conclusion.args.map((e, i) => `(⟨${e}, by decide⟩ : Fin ${sizes[cp.args[i]]})`).join(' ')}`;
+      const conc = (M) => `${sc.conclusion.value === false ? '¬ ' : ''}((${M}).${ident(cp.name)} ${sc.conclusion.args.map((e, i) => `(⟨${e}, by decide⟩ : Fin ${sizes[cp.args[i]]})`).join(' ')} = true)`;
       for (const r of compiled.readings) {
         if (!r.ast || !(r.id in (sc.answers || {}))) continue;
         const ans = sc.answers[r.id];
