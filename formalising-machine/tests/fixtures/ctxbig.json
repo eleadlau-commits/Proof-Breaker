@@ -1,0 +1,5 @@
+{"format":"ufm/1","id":"ctxbig","text":"Every dog barks.","words":["Every","dog","barks"],"vocabulary":{"sorts":[{"name":"D","size":[1,2]}],"constants":[],"functions":[],"predicates":[{"name":"barks","args":["D"]}]},
+"context":[{"id":"c1","slot":"domain","text":"there are at least three dogs","formula":"atleast 3 x:D. x = x","status":"assumed","why":"w"},{"id":"c2","slot":"domain","text":"every dog barks","formula":"forall x:D. barks(x)","status":"assumed","why":"w"}],
+"choices":[{"id":"c","title":"t","star":"a","options":[{"id":"a","label":"a"},{"id":"b","label":"b"}]}],
+"readings":[{"id":"A","choices":{"c":"a"},"route":"classical","gloss":"every dog barks","formula":"forall@0 x:D@1. barks@2(x)"},{"id":"B","choices":{"c":"b"},"route":"classical","gloss":"some dog barks","formula":"exists@0 x:D@1. barks@2(x)"}],"verdicts":[],
+"proofs":[{"reading":"A","title":"t","steps":[],"lean":"theorem A_holds : goal_A := fun M h => h.2"}]}

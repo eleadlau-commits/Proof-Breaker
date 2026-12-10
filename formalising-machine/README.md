@@ -17,7 +17,7 @@ for the rest is `docs/5-redo-plan.md`.
 Everything is plain ES modules with no dependencies and no build step. Node 22 or later.
 
 ```
-npm test                                   # the test suite (about a minute and a half; 116 tests)
+npm test                                   # the test suite (about a minute and a half; 119 tests)
 node cli.js check examples/every-student.json
 node cli.js run   examples/every-student.json          # the room as text
 node cli.js run   examples/every-student.json --json   # the room as JSON
@@ -141,7 +141,7 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
   textual screen is a first layer, not the guarantee: it scans the file once, recursively (strings,
   interpolations, nested comments, character literals), and refuses `sorry`, `axiom`, `#eval`, `IO`,
   `elab`, macros, `debug` options, «quoted» names, `_root_`, the `Lean` and `System` namespaces, and
-  every attribute but `simp` and `reducible`, `#guard` and `unsafe…IO`. CI also runs the checker on known attacks (a constant
+  every attribute but `simp` and `reducible`; it also refuses `#guard` and `unsafe…IO`. CI also runs the checker on known attacks (a constant
   added under `skipKernelTC`, an initializer, `sorry`, a theorem of the wrong type, a `goal_A` declared outside the export) and fails if any
   gets through.
 - **Trusted, and cross-checked in the tests against a naive evaluator:** grounding, the Tseitin step,
@@ -164,7 +164,10 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
   size setting, not by its meaning. Likewise a reading never false at the claim's sizes is searched
   below them before it is called "a theorem". Bounds under a size floor are worded as the range
   searched ("with 2 to 3 Thing"), and a sort whose size the claim fixes is said to be not re-checked
-  above the bound. Otherwise
+  above the bound; a reading never false is not called a theorem when the claim fixes a size it uses
+  (larger sizes are not re-checked). A context with no world up to the bound is searched below the floor
+  and re-checked above the bound before it is called impossible. Exception predicates may appear only in
+  readings, not in the context (the claim is refused with that reason). Otherwise
   it is flagged "either inconsistent, or it needs more things than were searched, perhaps infinitely
   many"; a finite search cannot tell which, and the room says so, naming both, and
   points to a proof if the claim carries one. Searches that run out of budget are "not settled".

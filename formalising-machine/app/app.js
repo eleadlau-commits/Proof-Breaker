@@ -7,7 +7,7 @@ const sceneId = (sc) => JSON.stringify([sc?.world || null, sc?.facts || null, sc
 import { proposeClaim, proposerAvailable } from './propose.js';
 import { leanNote } from '../core/leanstatus.js';
 import { leanLookups, proofChip, proofChipShort } from '../core/proofchip.js';
-import { compileClaim } from '../core/claim.js';
+import { compileClaim, contextImpossible } from '../core/claim.js';
 import { claimCoverage } from '../core/claim.js';
 import { boundText, floorsOf } from '../core/worlds.js';
 
@@ -598,7 +598,7 @@ async function checkLeanStatus() {
   renderSummary(); if (['Checks', 'Lean'].includes(S.tab)) renderPanel();
 }
 // What the proof chip and the Lean tab say about a proof: core/proofchip.js, from CI's record.
-const chipArgs = (proof) => ({ proof, proofsHit: S.proofsHit, compiled: S.compiled || compileClaim(S.claim), contextImpossible: (S.report?.trail || []).some((t) => t.kind === 'context' && /has no world/.test(t.title)) });
+const chipArgs = (proof) => ({ proof, proofsHit: S.proofsHit, compiled: S.compiled || compileClaim(S.claim), contextImpossible: contextImpossible(S.report) });
 const leanSays = (what) => (S.leanHit === undefined ? `comparing ${what} with what CI has checked…` : leanNote(S.leanHit, what));
 
 async function loadLean() {

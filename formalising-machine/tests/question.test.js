@@ -453,7 +453,7 @@ test('round 8 property: under raised floors or fixed sizes, no step claims sizes
     const texts = textsOf(r);
     const bad = texts.filter((t) => /up to \d+ [A-Z]|every size up to (?!that)|from size 1 upward|up to the bound|searched in full\)/.test(t));
     assert.deepEqual(bad, [], `${variant} ${f}`);
-    if (variant === 'fixed') assert.deepEqual(texts.filter((t) => /more things than were searched/.test(t)), [], `${f}: no larger sizes to need`);
+    if (variant === 'fixed') assert.deepEqual(texts.filter((t) => /more things than were searched|is a theorem/.test(t)), [], `${f}: no larger sizes to need, and nothing re-checked above to make a theorem`);
     for (const x of r.readings) if ((x.flags || []).some((fl) => fl.kind === 'always' && fl.below)) {
       assert.ok(!texts.some((t) => t.startsWith(`Reading ${x.id} is a theorem`)), `${variant} ${f}: reading ${x.id} is false below the floor`);
     }
@@ -478,4 +478,21 @@ test('round 8: fixed sizes leave no "larger sizes" to need, and idle pieces name
   assert.ok(!texts.some((t) => /every size up to the bound|more things than were searched/.test(t)));
   const idle = texts.find((t) => /^Idle/.test(t || ''));
   if (idle) assert.match(idle, /with exactly 4 Even, exactly 4 Prime, searched in full at every size in that range/);
+});
+
+test('round 9: under a size cap a reading never false is not called a theorem', () => {
+  const r = runClaim(fixture('ceiling'));
+  const A = r.readings.find((x) => x.id === 'A');
+  const always = A.flags.find((f) => f.kind === 'always');
+  assert.ok(always.atClaimSizes);
+  assert.match(always.text, /the claim fixes the size of Thing, and larger sizes were not re-checked, so it is not shown to be a theorem/);
+  const titles = r.trail.map((t) => t.title);
+  assert.ok(!titles.some((t) => /is a theorem/.test(t)), titles.join(' | '));
+  assert.ok(titles.some((t) => /^Reading A holds at every size the claim allows \(not shown to be a theorem\)/.test(t)));
+  assert.ok(r.pieces.A.every((p) => p.atClaimSizes));
+});
+
+test('round 9: an exception predicate in the context is refused with a reason', () => {
+  const errs = compileClaim(fixture('hidctx')).errors;
+  assert.ok(errs.some((e) => /context item .*uses the exception predicate ab; exceptions may appear only in readings/.test(`${e.where} ${e.text}`)), JSON.stringify(errs));
 });

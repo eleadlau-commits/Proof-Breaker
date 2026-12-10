@@ -23,7 +23,7 @@ export function proofChip({ proof, proofsHit, compiled, contextImpossible = fals
       : base;
   }
   const note = proofNote(proofsHit, ident(proof.reading));
-  if (contextImpossible && /has type goal_/.test(note)) return `${note.replace(/, so reading .*$/, '')}; but the context has no world, so this holds for nothing and says nothing about reading ${proof.reading}`;
+  if (contextImpossible && /has type goal_/.test(note)) return `${note.replace(/, so reading .*$/, '')}; but no world meets the context at any size the room searched, so as far as was searched this holds for nothing and says nothing about reading ${proof.reading}`;
   return note;
 }
 

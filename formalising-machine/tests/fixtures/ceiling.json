@@ -1,0 +1,6 @@
+{"format":"ufm/1","id":"ceiling","text":"Of any three red things two are the same.","words":["Of","any","three","red","things","two","are","the","same"],
+"vocabulary":{"sorts":[{"name":"Thing","size":[2,2]}],"constants":[],"functions":[],"predicates":[{"name":"red","args":["Thing"]}]},
+"context":[],"choices":[{"id":"c","title":"t","star":"a","options":[{"id":"a","label":"a"},{"id":"b","label":"b"}]}],
+"readings":[{"id":"A","choices":{"c":"a"},"route":"classical","gloss":"g","formula":"forall@1 x:Thing@4. forall@1 y:Thing@4. forall@1 z:Thing@4. red@3(x) & red@3(y) & red@3(z) -> (x = y | y = z | x = z)"},
+{"id":"B","choices":{"c":"b"},"route":"classical","gloss":"g","formula":"exists@1 x:Thing@4. red@3(x)"}],"verdicts":[],
+"proofs":[{"reading":"A","title":"t","steps":[],"lean":"theorem A_holds : goal_A := by sorry"}]}
