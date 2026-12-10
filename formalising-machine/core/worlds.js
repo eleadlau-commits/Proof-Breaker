@@ -95,10 +95,15 @@ export function describeBound(vectors) {
   return max;
 }
 
-export function boundText(bound) {
-  const parts = Object.entries(bound).map(([s, n]) => `${n} ${s}`);
-  return parts.length ? `up to ${parts.join(', ')}` : 'at every size tried';
+// The sizes searched, in words. `floors` (a sort's smallest size, from floorsOf) turns "up to 3 Thing" into
+// "with 2 to 3 Thing" when sizes below 2 were not searched, so a bound never claims more than was searched.
+export function boundText(bound, floors = {}) {
+  const entries = Object.entries(bound || {});
+  if (!entries.length) return 'at every size tried';
+  if (!entries.some(([s]) => (floors[s] ?? 1) > 1)) return `up to ${entries.map(([s, n]) => `${n} ${s}`).join(', ')}`;
+  return `with ${entries.map(([s, n]) => { const f = floors[s] ?? 1; return f >= n ? `exactly ${n} ${s}` : `${f} to ${n} ${s}`; }).join(', ')}`;
 }
+export const floorsOf = (vocab) => Object.fromEntries((vocab?.sorts || []).map((s) => [s.name, s.size ? s.size[0] : 1]));
 
 // The cut-off artefact check. A "none up to the bound" may be an artefact of the bound ("at most 3
 // things" never fails up to 3). Exactly what is re-searched:
@@ -131,10 +136,12 @@ export function artefactCheck(vocab, formulas, { bound = DEFAULT_BOUND, budget =
   }
   if (growable.length) out.covers.push(`each of ${growable.map((s) => s.name).join(', ')} one above its bound, with the others ${full ? 'at every size up to theirs' : 'at their smallest and largest sizes only (too many combinations to try them all)'}`);
   // 2. all together, doubled
-  for (const k of ARTEFACT_FACTORS) {
+  if (growable.length) for (const k of ARTEFACT_FACTORS) {
     const sizes = Object.fromEntries(vocab.sorts.map((s) => { const r = range(s); return [s.name, r[0] === r[1] ? r[0] : k * r[1]]; }));
     plan.push({ label: k === 2 ? 'double' : `${k} times`, sizes, doubling: true });
   }
+  const fixed = vocab.sorts.filter((s) => !growable.includes(s));
+  if (fixed.length) out.covers.push(`${fixed.map((s) => s.name).join(', ')}: fixed size, not re-checked above`);
   if (growable.length) out.covers.push(`all of them at ${ARTEFACT_FACTORS.map((k) => (k === 2 ? 'double' : `${k} times`)).join(' and ')} the bound`);
   let doublingStopped = false;
   for (const step of plan) {

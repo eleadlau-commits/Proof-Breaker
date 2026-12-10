@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { runClaim, claimCoverage } from '../core/claim.js';
+import { boundText } from '../core/worlds.js';
 
 const load = (f) => JSON.parse(fs.readFileSync(new URL(`../examples/${f}.json`, import.meta.url), 'utf8'));
 
@@ -374,4 +375,65 @@ test('round 6: a reading id that is not a plain name is refused, so it cannot ca
   const cc = compileClaim(c);
   assert.ok(cc.errors.some((e) => /is not a usable name/.test(e.text)));
   assert.equal(cc.readings[0].ast, null);
+});
+
+const fixture = (f) => JSON.parse(fs.readFileSync(new URL(`./fixtures/${f}.json`, import.meta.url), 'utf8'));
+
+test('round 7: the below-floor search also runs in the known-facts view (a claim with a default reading)', () => {
+  const claim = fixture('onething-default');
+  const r = runClaim(claim, { pieces: false });
+  assert.equal(r.semantics, 'facts');
+  const A = r.readings.find((x) => x.id === 'A');
+  assert.ok(A.holds.none);
+  assert.deepEqual(A.inconsistency.below, { Thing: 1 });
+  assert.match(A.flags.find((f) => f.kind === 'noFiniteWorld').text, /but one with 1 Thing, below the smallest size the claim allows/);
+  claim.verdicts = [{ id: 'v0', scene: r.readings.find((x) => x.id === 'B').holds, answer: 'not' }];
+  const r2 = runClaim(claim, { pieces: false });
+  assert.equal(r2.residual.missing, false);
+  assert.equal(r2.question.kind, 'beyond');
+  assert.match(r2.question.why, /holds with 1 Thing, below the smallest size the claim allows/);
+  assert.doesNotMatch(r2.question.why, /more things than were searched/);
+});
+
+test('round 7: under a size floor, bounds are ranges, and "always true" is searched below the floor first', () => {
+  const r = runClaim(fixture('twothings'), { pieces: false });
+  const A = r.readings.find((x) => x.id === 'A');
+  const always = A.flags.find((f) => f.kind === 'always');
+  assert.match(always.text, /true in every world with 2 to 3 Thing, the sizes the claim allows; but false with 1 Thing, below them: true because of the size setting, not a theorem/);
+  assert.doesNotMatch(always.text, /a theorem if/);
+  const run = r.trail.find((t) => t.kind === 'run' && t.refs?.readings?.includes('A'));
+  assert.match(run.why, /from each kind's smallest size the claim allows \(2 Thing\) upward/);
+  assert.match(run.title, /never false with 2 to 3 Thing/);
+  assert.equal(boundText({ Thing: 3 }, { Thing: 2 }), 'with 2 to 3 Thing');
+  assert.equal(boundText({ D: 3 }, { D: 1 }), 'up to 3 D');
+  assert.equal(boundText({ Even: 4, Prime: 4 }, { Even: 4, Prime: 4 }), 'with exactly 4 Even, exactly 4 Prime');
+});
+
+test('round 7: sorts the claim fixes in size are said to be not re-checked above, not "doubled"', () => {
+  const claim = JSON.parse(fs.readFileSync(new URL('../eval/claims/s06.json', import.meta.url), 'utf8'));
+  const r = runClaim(claim, { pieces: false });
+  const art = r.trail.filter((t) => t.kind === 'artefact');
+  assert.ok(art.length);
+  for (const t of art) {
+    assert.match(t.title, /not re-checked above the bound: the claim fixes every kind's size/);
+    assert.match(t.why, /fixed size, not re-checked above/);
+    assert.doesNotMatch(t.why, /double/);
+  }
+});
+
+test('round 7: an impossible context is explained consistently, and the room says why it asks nothing', () => {
+  const r = runClaim(fixture('badctx'), { pieces: false });
+  const ctxStep = r.trail.find((t) => t.kind === 'context');
+  assert.match(ctxStep.why, /each reading below shows "never true" and "never false"/);
+  assert.doesNotMatch(ctxStep.why, /holds vacuously/);
+  assert.equal(r.question.kind, 'context');
+  assert.match(r.question.why, /Fix the context first/);
+});
+
+test('round 7: duplicate reading ids, and ids that become the same Lean name, are refused', () => {
+  const base = JSON.parse(fs.readFileSync(new URL('../examples/every-student.json', import.meta.url), 'utf8'));
+  const a = structuredClone(base); a.readings[1].id = a.readings[0].id;
+  assert.ok(compileClaim(a).errors.some((e) => /two readings share the id/.test(e.text)));
+  const b = structuredClone(base); b.readings[0].id = "A'"; b.readings[1].id = 'A_';
+  assert.ok(compileClaim(b).errors.some((e) => /become the same Lean name \(readingA_\)/.test(e.text)));
 });

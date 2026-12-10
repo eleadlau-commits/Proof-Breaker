@@ -8,7 +8,7 @@ import { proposeClaim, proposerAvailable } from './propose.js';
 import { sha256, lookup, leanNote, proofNote, proofsLookup } from '../core/leanstatus.js';
 import { exportProofs, ident } from '../core/lean.js';
 import { claimCoverage } from '../core/claim.js';
-import { boundText } from '../core/worlds.js';
+import { boundText, floorsOf } from '../core/worlds.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -175,12 +175,12 @@ function renderSummary() {
     r.residual && r.residual.judged ? el('span', { class: 'chip', title: `Soft weights from your ${r.residual.judged} verdict(s), allowing a slip rate of ${Math.round(r.residual.epsilon * 100)}% per verdict` },
       r.residual.missing ? 'a reading may be missing' : `leading ${r.residual.leading} ${Math.round(r.residual.surviving[0].weight * 100)}%`) : null,
     el('span', { class: 'chip', title: 'How strong the evidence for the starred reading is' }, evidence),
-    ...(st?.flags || []).filter((f) => f.kind !== 'always').map((f) => el('span', { class: 'chip', style: 'color:var(--bad)', title: f.text }, f.kind === 'trivial' ? 'only one-element worlds' : f.kind === 'noFiniteWorld' ? `no world ${boundText(st.holds.bound)}` : f.kind === 'inconsistent' ? 'inconsistent (proved)' : 'vacuous')),
-    st?.conflict ? el('span', { class: 'chip', style: 'color:var(--bad)', title: `The rules of the starred reading cannot all hold in any world ${boundText(st.conflict.bound)}; larger worlds were not searched. The collision scenes show where` }, `rules conflict ${boundText(st.conflict.bound)}${st.conflict.certified ? ' (certified)' : ''}`) : null,
+    ...(st?.flags || []).filter((f) => f.kind !== 'always').map((f) => el('span', { class: 'chip', style: 'color:var(--bad)', title: f.text }, f.kind === 'trivial' ? 'only one-element worlds' : f.kind === 'noFiniteWorld' ? (st.inconsistency?.below ? 'no world at the claim\'s sizes; one below them' : `no world ${boundStr(st.holds.bound)}`) : f.kind === 'inconsistent' ? 'inconsistent (proved)' : 'vacuous')),
+    st?.conflict ? el('span', { class: 'chip', style: 'color:var(--bad)', title: `The rules of the starred reading cannot all hold in any world ${boundStr(st.conflict.bound)}; larger worlds were not searched. The collision scenes show where` }, `rules conflict ${boundStr(st.conflict.bound)}${st.conflict.certified ? ' (certified)' : ''}`) : null,
     idle ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${idle} idle piece${idle === 1 ? '' : 's'}`) : null,
     r.errors.length ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${r.errors.length} compile problem${r.errors.length === 1 ? '' : 's'}`) : null].filter(Boolean));
 }
-const boundStr = (b) => (b ? 'up to ' + Object.entries(b).map(([k, v]) => `${v} ${k}`).join(', ') : '');
+const boundStr = (b) => (b ? boundText(b, floorsOf(S.report?.vocab)) : '');
 
 function readingStatus(id) {
   const v = S.report.verdictStatus[id];
@@ -382,8 +382,8 @@ function renderQuestion() {
       el('div', { class: 'answers' }, el('button', { class: 'primary', onclick: () => { S.tab = 'Properties'; renderTabs(); renderPanel(); } }, 'Why not mine? Add the reading you mean'))));
     return;
   }
-  if (q.kind === 'beyond' || q.kind === 'open') {
-    box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, q.kind === 'beyond' ? `Reading ${q.reading}: no scene left to ask` : 'No question can be asked yet'), el('div', { class: 'why' }, q.why)));
+  if (q.kind === 'beyond' || q.kind === 'open' || q.kind === 'context') {
+    box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, q.kind === 'beyond' ? `Reading ${q.reading}: no scene left to ask` : q.kind === 'context' ? 'The context is impossible: no scene can be shown' : 'No question can be asked yet'), el('div', { class: 'why' }, q.why)));
     return;
   }
   // The question is about the reading it names, not the one selected in the panel.

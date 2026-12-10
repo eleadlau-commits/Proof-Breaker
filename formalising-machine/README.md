@@ -17,7 +17,7 @@ for the rest is `docs/5-redo-plan.md`.
 Everything is plain ES modules with no dependencies and no build step. Node 22 or later.
 
 ```
-npm test                                   # the test suite (about a minute; 92 tests)
+npm test                                   # the test suite (about a minute and a half; 107 tests)
 node cli.js check examples/every-student.json
 node cli.js run   examples/every-student.json          # the room as text
 node cli.js run   examples/every-student.json --json   # the room as JSON
@@ -114,21 +114,29 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
 - **Checked:** every world found (direct evaluation); a reading never true or never false, two options
   the same up to the bound, a hypothesis not needed (independent DRUP checker); a reading proved
   inconsistent (the small-model argument below, with a certified search of every size from 1 up to
-  its computed size); every Lean file (Lean, in CI, matched by hash). A Lean file counts as checked
-  only if Lean's own `#print axioms` shows that every theorem and named definition in it depends on
-  nothing beyond `propext`, `Quot.sound` and `Classical.choice` (so `sorry`, a new `axiom` or
-  `native_decide` is refused), and CI fails when a file is refused. The list of constants comes
-  from Lean's environment, not from a parser of the text, so a theorem cannot be left out or
-  misnamed (a text parser's list can only add a refusal, when a theorem it finds is not among Lean's
-  constants). The report must be complete: it is read between a start and an end marker with the
-  nonce, and the end marker's count must match. The export runs only while it is compiled, as a
-  sandbox user with no write access to the checkout or the toolchain, and only after a textual screen
-  has passed it: the screen refuses `sorry`, `sorryAx`, `axiom`, `native_decide`, `+native`, `#eval`,
-  `IO`, `run_cmd`, `run_meta`, `elab`, macros, `debug` options and the like, scanning the file once,
-  recursively, so strings (also inside interpolations), nested comments, character literals and
-  «quoted» names cannot hide one another. The screen is over text, not a Lean parser; the axiom
-  report does not depend on it. "Proof checked by Lean" means the proof's own statement was checked,
-  which need not be the reading.
+  its computed size); every Lean file (Lean, in CI, matched by hash). Proofs written by a proposer
+  are not in the machine's export: they go in a second file, `<Name>Proofs.lean`, which imports the
+  export, and the export states what a proof of each reading R must prove, `goal_R`: R holds in every
+  `Sig` that meets the context. Each file is compiled by Lean as a sandbox user with no write access to
+  the checkout or the toolchain, after a textual screen has passed it; only the compiled `.olean` is
+  copied out, to a directory the sandbox cannot write. Then `tools/leancheck/Check.lean` loads that
+  `.olean` without running any of its code (no initializers), has Lean's kernel re-check every constant
+  the module declares (replay, as lean4checker does), and lists for each the axioms it depends on, with
+  Lean's own library first on the path so no compiled file can stand in for part of Lean. A file counts
+  as checked only if the kernel accepts every constant and none depends on anything beyond `propext`,
+  `Quot.sound` and `Classical.choice` (so `sorry`, a new `axiom`, `native_decide`, or a constant added
+  at compile time without the kernel is refused), and CI fails when a file is refused. The list comes
+  from the compiled module, not from a parser of the text (a text parser's list can only add a
+  refusal); it is read between a start and an end marker carrying a fresh nonce, and the end marker's
+  count must match. A proofs file counts only on top of the counted export it imports, and only for
+  that export's exact text. "Proves reading R" is shown only when the checker finds a theorem whose
+  type is exactly `goal_R`; any other proof is shown as checked "only for its own statement". The
+  textual screen is a first layer, not the guarantee: it scans the file once, recursively (strings,
+  interpolations, nested comments, character literals), and refuses `sorry`, `axiom`, `#eval`, `IO`,
+  `elab`, macros, `debug` options, «quoted» names, `_root_`, the `Lean` and `System` namespaces, and
+  every attribute but `simp` and `reducible`. CI also runs the checker on known attacks (a constant
+  added under `skipKernelTC`, an initializer, `sorry`, a theorem of the wrong type) and fails if any
+  gets through.
 - **Trusted, and cross-checked in the tests against a naive evaluator:** grounding, the Tseitin step,
   the counting encoding.
 - **Not certified:** idle pieces, the cut-off re-check, context and conflict searches, every search in
@@ -144,8 +152,12 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
   any model has one no larger than a bound computed from the formula, and the certified search
   covered every size from 1 up to that bound, including sizes below a sort's smallest size as the
   claim sets it (`core/smallmodel.js`, `belowFloor` in `core/claim.js`). Every reading with no world,
-  in that shape or not, is also searched below the claim's smallest sizes; one that holds only there
-  is reported as ruled out by the size setting, not by its meaning. Otherwise
+  in that shape or not and in either view (in the known-facts view, by that view's enumeration), is also
+  searched below the claim's smallest sizes; one that holds only there is reported as ruled out by the
+  size setting, not by its meaning. Likewise a reading never false at the claim's sizes is searched
+  below them before it is called "a theorem". Bounds under a size floor are worded as the range
+  searched ("with 2 to 3 Thing"), and a sort whose size the claim fixes is said to be not re-checked
+  above the bound. Otherwise
   it is flagged "either inconsistent, or it needs more things than were searched, perhaps infinitely
   many"; a finite search cannot tell which, and the room says so, naming both, and
   points to a proof if the claim carries one. Searches that run out of budget are "not settled".

@@ -4,7 +4,13 @@
 
 import { parse, print, anchorsOf, walk } from './syntax.js';
 import { normaliseVocab, checkVocab, checkFormula, usedNames } from './vocab.js';
-import { findWorld, not, boundText, DEFAULT_BOUND, artefactCheck, sizeVectors, either } from './worlds.js';
+import { findWorld, not, boundText as boundTextOf, floorsOf, DEFAULT_BOUND, artefactCheck, sizeVectors, either } from './worlds.js';
+
+// Bounds are worded with each sort's smallest size ("with 2 to 3 Thing"), so they never claim sizes that
+// were not searched. Every exported function that words a bound sets the floors of its vocabulary first.
+let FLOORS = {};
+const useFloors = (vocab) => { FLOORS = floorsOf(vocab); };
+const boundText = (b) => boundTextOf(b, FLOORS);
 import { worldToJSON, worldFromJSON, evaluate } from './world.js';
 import { describe, checkTemplate } from './describe.js';
 import { reasons, pieceName, hypotheses } from './pieces.js';
@@ -13,6 +19,7 @@ import { proposeSlots } from './context.js';
 import { semanticsFor } from './semantics.js';
 import { noneProvesInconsistent } from './smallmodel.js';
 import { describeFacts } from './facts.js';
+import { ident } from './lean.js';
 
 export const FORMAT = 'ufm/1';
 // Pieces are searched over the reading's whole bound, with a fixed SAT budget per search (deterministic,
@@ -53,6 +60,14 @@ export function compileClaim(claim, { routes = ROUTES } = {}) {
     if (!idOk) errors.push({ where: 'readings', text: `reading id "${String(r.id).slice(0, 40)}" is not a usable name (letters, digits, _ and ', not starting with a digit)` });
     return { ...r, formula, parts, ast: idOk ? one(`reading ${r.id}`, formula) : null, view: r.view || route?.view || 'situation', minimise: r.minimise || [] };
   });
+  // Two readings may not share an id, nor ids that become the same Lean name (A' and A_ are both readingA_).
+  const leanIds = new Map();
+  for (const r of readings) {
+    if (typeof r.id !== 'string') continue;
+    const k = ident(r.id);
+    if (leanIds.has(k)) errors.push({ where: 'readings', text: leanIds.get(k) === r.id ? `two readings share the id "${r.id}"` : `reading ids "${leanIds.get(k)}" and "${r.id}" become the same Lean name (reading${k})` });
+    else leanIds.set(k, r.id);
+  }
   // minimise and fixed name predicates (the exceptions kept few; what a known-facts question takes as known).
   const predNames = new Set(vocab.predicates.filter((p) => !p.def).map((p) => p.name));
   for (const r of readings) for (const key of ['minimise', 'fixed']) for (const n of r[key] || []) {
@@ -126,6 +141,7 @@ export function sceneKey(scene) {
 // Verdicts are constraints on whole readings: a reading is contradicted when it answers a judged scene
 // differently. "Can't tell" constrains nothing for readings that always decide a scene, and is logged.
 export function applyVerdicts(compiled, verdicts, sem, ctx = []) {
+  useFloors(compiled.vocab);
   const status = {};
   for (const r of compiled.readings) status[r.id] = { contradicted: [], agrees: [] };
   for (const v of verdicts || []) {
@@ -148,6 +164,7 @@ export function runClaim(claim, opts = {}) {
   const t0 = Date.now();
   const compiled = compileClaim(claim, { routes: opts.routes || ROUTES });
   const { vocab } = compiled;
+  useFloors(vocab);
   const ctx = activeContext(compiled);
   const readings = compiled.readings.filter((r) => r.ast);
   const sem = cachedSemantics(semanticsFor(readings));
@@ -174,19 +191,20 @@ export function runClaim(claim, opts = {}) {
   // Readings: a scene where each holds and one where it fails.
   const readingOut = [];
   const ctxOk = findWorld(vocab, ctx, qopts);
-  if (!ctxOk.found) step({ kind: 'context', title: `The context has no world ${boundText(ctxOk.bound)}`, why: 'With an impossible context every reading holds vacuously; the finding is the inconsistency.', data: { certified: ctxOk.certified } });
+  if (!ctxOk.found) step({ kind: 'context', title: `The context has no world ${boundText(ctxOk.bound)}`, why: 'Every search adds the context, so with no world for the context no reading can be true or false in any world searched: each reading below shows "never true" and "never false". That says nothing about the readings; the finding is that the context is inconsistent (or needs more things than were searched). No question can be asked until the context is fixed.', data: { certified: ctxOk.certified } });
   for (const r of readings) {
     const holds = sem.find([T(r, true)], ctx, vocab, qopts);
     const fails = sem.find([T(r, false)], ctx, vocab, qopts);
     const cov = coverage(claim, r.ast);
     step({ kind: 'run', title: `Reading ${r.id}: ${holds.found ? 'can be true' : cutShort(holds) ? 'not settled whether it can be true' : 'never true ' + boundText(holds.bound)}, ${fails.found ? 'can be false' : cutShort(fails) ? 'not settled whether it can be false' : 'never false ' + boundText(fails.bound)}`,
-      why: `${cutShort(holds) || cutShort(fails) ? `Not settled: ${OPEN_WHY}. ` : ''}Searched worlds from size 1 upward${holds.found ? `; first world where it holds has ${sizesText(holds.scene.sizes)}` : ''}${fails.found ? `; first where it fails has ${sizesText(fails.scene.sizes)}` : ''}.${(!holds.found || !fails.found) ? ((holds.certified ?? fails.certified) ? ' The "none" is certified by the independent proof checker.' : '') : ''}`,
+      why: `${cutShort(holds) || cutShort(fails) ? `Not settled: ${OPEN_WHY}. ` : ''}Searched worlds ${Object.values(FLOORS).some((f) => f > 1) ? `from each kind's smallest size the claim allows (${Object.entries(FLOORS).map(([k, f]) => `${f} ${k}`).join(', ')}) upward` : 'from size 1 upward'}${holds.found ? `; first world where it holds has ${sizesText(holds.scene.sizes)}` : ''}${fails.found ? `; first where it fails has ${sizesText(fails.scene.sizes)}` : ''}.${(!holds.found || !fails.found) ? ((holds.certified ?? fails.certified) ? ' The "none" is certified by the independent proof checker.' : '') : ''}`,
       refs: { readings: [r.id] } });
     // A "never" up to the bound is re-checked above the bound (one more, then double).
     const artefact = (res, want) => {
       if (res.found || sem.id !== 'situation') return undefined;
       const a = artefactCheck(vocab, [...ctx, want ? r.ast : not(r.ast)], { bound });
       const nNone = a.tried.filter((t) => t.result === 'none').length, nBig = a.tried.filter((t) => t.result === 'budget').length;
+      if (!a.tried.length) { step({ kind: 'artefact', title: `Reading ${r.id}: "never ${want ? 'true' : 'false'}" not re-checked above the bound: the claim fixes every kind's size`, why: `Re-checked: nothing. ${a.covers.join('; ')}.`, refs: { readings: [r.id] } }); return { artefact: false, unsettled: false, tried: [], scene: null }; }
       step({ kind: 'artefact', title: `Reading ${r.id}: "never ${want ? 'true' : 'false'}" ${a.artefact ? `is an artefact of the cut-off: it is ${want ? 'true' : 'false'} with ${sizesText(a.artefact.sizes)}` : `still holds at the ${nNone} larger size${nNone === 1 ? '' : 's'} re-checked${nBig ? ` (${nBig} too large to search)` : ''}`}`,
         why: `Re-checked: ${a.covers.join('; ')}. ` + a.tried.map((t) => `${sizesText(t.sizes)} (${t.label}): ${t.result === 'found' ? `a world where it is ${want ? 'true' : 'false'}` : t.result === 'budget' ? 'too large to search' : 'none'}`).join('; ') + '.', refs: { readings: [r.id] } });
       return { artefact: !!a.artefact, unsettled: a.unsettled, tried: a.tried, scene: a.artefact ? sceneOut({ kind: 'world', world: a.artefact.world, sizes: a.artefact.sizes }, vocab, readings, sem, ctx) : null };
@@ -204,12 +222,15 @@ export function runClaim(claim, opts = {}) {
 
   // Vacuity: a reading true only in one-element worlds (the "G = {0}" failure), or an "if" whose
   // condition can never hold (true for nothing, like a theorem about an impossible object).
-  if (sem.id === 'situation') for (const ro of readingOut) {
+  for (const ro of readingOut) {
     const r = readings.find((x) => x.id === ro.id);
     ro.flags = [];
     // No world at all, with the context: bounded search cannot tell an inconsistent reading from one that
-    // needs an infinite domain (density, "every number has a successor"), so it says exactly that.
-    if (ro.holds.none) ro.inconsistency = belowFloor(noneProvesInconsistent([...ctx, r.ast], vocab, ro.holds.bound), [...ctx, r.ast], vocab, bound);
+    // needs an infinite domain (density, "every number has a successor"), so it says exactly that. In the
+    // known-facts view the search below the floor is that view's own enumeration (never certified), and
+    // the cut-down argument is not used.
+    const finder = sem.id === 'situation' ? null : (v) => sem.find([T(r, true)], ctx, atSizes(vocab, v), { bound, kinds: ['world'] });
+    if (ro.holds.none) ro.inconsistency = belowFloor(sem.id === 'situation' ? noneProvesInconsistent([...ctx, r.ast], vocab, ro.holds.bound) : { proved: false, why: 'in the known-facts view no cut-down argument is made' }, [...ctx, r.ast], vocab, bound, finder);
     if (ro.holds.none && ro.inconsistency.proved && ro.holds.certified) {
       ro.flags.push({ kind: 'inconsistent', text: `inconsistent with the context: no world at all. Proved, not just searched: in this sentence's shape any world could be cut down to ${sizesText(ro.inconsistency.need)}, and every size up to that was searched, with each "none" certified`, certified: true });
       step({ kind: 'vacuity', title: `Reading ${r.id} is inconsistent with the context (proved)`, why: `No "some" sits inside an "every" and there are no functions, so a world, if there were one, could be cut down to its named things and outer witnesses (a "some" inside an outer "at least n" counts n times): ${sizesText(ro.inconsistency.need)}. Every size from 1 up to that was searched, including any below the smallest size the claim sets, and each "none" certified.`, refs: { readings: [r.id] } });
@@ -220,6 +241,7 @@ export function runClaim(claim, opts = {}) {
       ro.flags.push({ kind: 'noFiniteWorld', text: `no world ${boundText(ro.holds.bound)} where it holds with the context: either it is inconsistent, or it needs more things than were searched, perhaps infinitely many (bounded search cannot tell which)`, certified: ro.holds.certified });
       step({ kind: 'vacuity', title: `Reading ${r.id}: no world ${boundText(ro.holds.bound)}`, why: `With the context, no world up to the bound makes it true${ro.holds.certified ? ' (certified)' : ''}. This is what an inconsistent reading looks like, and also what a reading that needs more things than were searched (perhaps infinitely many) looks like; a finite search cannot tell the two apart. Not proved inconsistent: ${ro.inconsistency.why}.`, refs: { readings: [r.id] } });
     }
+    if (sem.id !== 'situation') continue;
     if (!ro.holds.none) {
       const big = someSortHasTwo(vocab);
       if (big) {
@@ -233,7 +255,14 @@ export function runClaim(claim, opts = {}) {
         }
       }
     }
-    if (ro.fails.none && !ro.holds.none) ro.flags.push({ kind: 'always', text: `true in every world ${boundText(ro.fails.bound)}: a theorem if that is what is meant, otherwise a reading that says nothing`, certified: ro.fails.certified });
+    if (ro.fails.none && !ro.holds.none) {
+      // Below the claim's smallest sizes first: a reading false there is not "a theorem".
+      const low = belowFloor({ proved: false }, [...ctx, not(r.ast)], vocab, bound);
+      if (low.below) {
+        ro.flags.push({ kind: 'always', text: `true in every world ${boundText(ro.fails.bound)}, the sizes the claim allows; but false with ${sizesText(low.below)}, below them: true because of the size setting, not a theorem`, certified: ro.fails.certified, below: low.below });
+        step({ kind: 'vacuity', title: `Reading ${r.id}: never false with the claim's sizes, but false below them`, why: `No world ${boundText(ro.fails.bound)} makes it false, but a world with ${sizesText(low.below)} does. The claim's smallest sizes leave that world out, so the reading holds because of them.`, refs: { readings: [r.id] } });
+      } else ro.flags.push({ kind: 'always', text: `true in every world ${boundText(ro.fails.bound)}${low.floorChecked ? (low.floorCut ? ' (the search below the claim\'s smallest sizes was cut short)' : ', and in every smaller one') : ''}: a theorem if that is what is meant, otherwise a reading that says nothing`, certified: ro.fails.certified });
+    }
     let f = r.ast; const vars = [];
     while (f.t === 'q' && f.q === 'forall' && !f.restrict) { vars.push(f); f = f.body; }
     if (f.t === 'imp') {
@@ -377,7 +406,8 @@ export function runClaim(claim, opts = {}) {
   if (residual.missing) step({ kind: 'missing', title: 'No proposed reading fits every verdict', why: `After your ${residual.judged} answers, ${residual.missingWhy}. Either an answer was a slip, or the reading you mean was never proposed: use "Why not mine?" to add it.` });
 
   // Next question.
-  let question = residual.missing ? { kind: 'missing', why: `No proposed reading fits: ${residual.missingWhy}.`, scene: null }
+  let question = !ctxOk.found ? { kind: 'context', scene: null, why: `The context has no world ${boundText(ctxOk.bound)}, so no scene can be shown: every scene would break the context. Fix the context first: the Context panel lists its items.` }
+    : residual.missing ? { kind: 'missing', why: `No proposed reading fits: ${residual.missingWhy}.`, scene: null }
     : nextQuestion(choiceOut, readingOut, pieceOut, claim.verdicts || [], claim, compiled, residual);
   // When every planned question has an answer, the room does not stop while scenes remain: it asks a
   // further scene for the leading reading, different from every scene already judged, on the side
@@ -454,6 +484,7 @@ function yes(scene, r, vocab, sem, ctx) { const a = sem.answer(r.ast, scene, voc
 
 // Of all target splits of the live options (each subset true, the rest false), the most even that exists.
 export function bestSplit(rs, ctx, vocab, sem, opts) {
+  useFloors(vocab);
   const k = rs.length;
   if (k > 8) return null;
   const subsets = [];
@@ -489,6 +520,7 @@ function someSortHasTwo(vocab) {
 
 // A context item is load-bearing when dropping it changes one of the room's conclusions.
 export function loadBearing(compiled, id, readings, vocab, sem, opts) {
+  useFloors(vocab);
   const withC = activeContext(compiled);
   const without = activeContext(compiled, { without: id });
   const changes = [];
@@ -539,18 +571,21 @@ export function loadBearing(compiled, id, readings, vocab, sem, opts) {
 // too: up to the computed size when the cut-down argument proved it (each "none" certified, or the
 // proof does not stand), and up to each sort's largest size otherwise. A world found there means the
 // size setting, not the reading, rules the reading out.
-function belowFloor(inc, formulas, vocab, bound) {
+const atSizes = (vocab, v) => ({ ...vocab, sorts: vocab.sorts.map((s) => ({ ...s, size: [v[s.name], v[s.name]] })) });
+function belowFloor(inc, formulas, vocab, bound, finder = null) {
   const floor = (s) => (s.size ? s.size[0] : 1);
   if (!vocab.sorts.some((s) => floor(s) > 1)) return inc;
   const top = (s) => (inc.proved ? Math.max(1, inc.need[s.name]) : (s.size ? s.size[1] : bound));
   const ranges = Object.fromEntries(vocab.sorts.map((s) => [s.name, [1, top(s)]]));
   const small = sizeVectors(vocab, 1, ranges).filter((v) => vocab.sorts.some((s) => v[s.name] < floor(s)));
+  let cut = false;
   for (const v of small) {
-    const w = findWorld(vocab, formulas, { sizes: v, certify: true, budget: LIMITS.pieceGround, maxConflicts: LIMITS.pieceConflicts });
+    const w = finder ? finder(v) : findWorld(vocab, formulas, { sizes: v, certify: true, budget: LIMITS.pieceGround, maxConflicts: LIMITS.pieceConflicts });
     if (w.found) return { proved: false, below: v, why: `there is a world with ${sizesText(v)}, below the size the claim sets as its smallest; the claim's sizes leave it out` };
     if (inc.proved && !w.certified) return { proved: false, why: `the search below the claim's smallest sizes (${sizesText(v)}) was cut short or not certified` };
+    if (w.budget || cutShort(w)) cut = true;
   }
-  return inc.proved ? { ...inc, floorChecked: small.length } : inc;
+  return inc.proved ? { ...inc, floorChecked: small.length } : { ...inc, floorChecked: small.length, ...(cut ? { floorCut: true } : {}) };
 }
 
 function checkClaim(cl, compiled, readings, vocab, ctx, sem0, opts, contextOut) {
@@ -622,6 +657,7 @@ function certificateOf(res) {
 }
 
 export function nextQuestion(choices, readingsOut, pieces, verdicts, claim, compiled, residual) {
+  useFloors(compiled.vocab);
   const judged = new Set((verdicts || []).map((v) => sceneKey(v.scene.world ? { ...v.scene, world: worldFromJSON(v.scene.world) } : v.scene)));
   const fresh = (scene) => scene && !judged.has(sceneKey(scene.world ? { ...scene, world: worldFromJSON(scene.world) } : scene));
   for (const c of choices) if (!c.settled && c.best && fresh(c.best.scene)) return { kind: 'choice', choice: c.id, title: c.title, scene: c.best.scene, why: `Splits the options ${c.best.split.join(' / ')}.` };
@@ -649,6 +685,7 @@ export function nextQuestion(choices, readingsOut, pieces, verdicts, claim, comp
 // Soft elimination: a verdict can be a slip (rate epsilon), so a reading's weight falls by the odds
 // ratio r = epsilon / (1 - epsilon) for each verdict it contradicts, from a uniform prior.
 export function makeResidual(claim, compiled, verdictStatus, choiceOut, statedOut, bound, readingOut = []) {
+  useFloors(compiled.vocab);
   const eps = claim.epsilon ?? 0.05;
   const r = eps / (1 - eps);
   const rs = compiled.readings.filter((x) => x.ast);
