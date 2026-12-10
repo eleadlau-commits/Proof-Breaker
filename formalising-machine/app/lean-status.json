@@ -1,7 +1,7 @@
 {
   "toolchain": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
-  "commit": "d1647eddcf21f68cb3a8adbffed2585ad128ff02",
-  "run": "48618873242",
+  "commit": "9c13be78b61b209936f144ee5f29e453779f862e",
+  "run": "48629962014",
   "files": {
     "AnaKnows": {
       "source": "examples/ana-knows.json",
@@ -93,7 +93,7 @@
     },
     "BirdsFly": {
       "source": "examples/birds-fly.json",
-      "sha256": "499b4fc296c7f20f24398bd3f12a7398cfd8693f584080deedc9f46c0056676f",
+      "sha256": "1d000f1bf44e197b1273dafa03a9de4b09857463d74ae965bccda31e1a4fe2ca",
       "theorems": [
         "UFM.countFin",
         "Claim_BirdsFly.context",
@@ -103,7 +103,6 @@
         "Claim_BirdsFly.readingNormally",
         "Claim_BirdsFly.goal_All",
         "Claim_BirdsFly.goal_Most",
-        "Claim_BirdsFly.goal_Normally",
         "Claim_BirdsFly.w1",
         "Claim_BirdsFly.w1_context",
         "Claim_BirdsFly.w1_All",
@@ -2293,7 +2292,7 @@
     },
     "EvalS08": {
       "source": "eval/claims/s08.json",
-      "sha256": "b20f4d257c1fb0afb4cbbe8df24e704ceefd39e980e951c5c40bd9f0a8f70a99",
+      "sha256": "3f27caf60a6de76775b7545199b8960d223527f192482e7d9ad393e7c9c5261f",
       "theorems": [
         "UFM.countFin",
         "Claim_S08.context",
@@ -2305,8 +2304,6 @@
         "Claim_S08.readingD",
         "Claim_S08.readingE",
         "Claim_S08.readingF",
-        "Claim_S08.goal_A",
-        "Claim_S08.goal_B",
         "Claim_S08.goal_C",
         "Claim_S08.goal_D",
         "Claim_S08.goal_E",
@@ -2546,7 +2543,7 @@
     },
     "EvalS12": {
       "source": "eval/claims/s12.json",
-      "sha256": "bda35bda1179bf3f31f95acad7e6069a25d1690f4aa49fdce7e63d1f05b3c88a",
+      "sha256": "32f210bb1c8b8d3a02f731851e267fe1b04363330dc984c3caea53374146ccef",
       "theorems": [
         "UFM.countFin",
         "Claim_S12.context",
@@ -2557,7 +2554,6 @@
         "Claim_S12.readingD",
         "Claim_S12.goal_A",
         "Claim_S12.goal_B",
-        "Claim_S12.goal_C",
         "Claim_S12.goal_D",
         "Claim_S12.w1",
         "Claim_S12.w1_context",
