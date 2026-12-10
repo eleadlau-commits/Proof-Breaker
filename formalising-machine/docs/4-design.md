@@ -407,7 +407,7 @@ what exists. Each line names the test that holds it. Referee reports: `docs/refe
 | Lean 4 export; worlds and known-facts questions as `decide` theorems; in finite mode, the one CI checks, Bool-valued vocabulary; known exceptions fix the hidden mask | `core/lean.js` | CI, Lean v4.36.0, every example and eval claim |
 | `lean-status.json` from CI, matched by hash. A file counts only if Lean's `#print axioms` shows every theorem depends on nothing beyond `propext`, `Quot.sound`, `Classical.choice`; otherwise, or with no axiom report, it is recorded as not counted, the app says why, and CI fails. A textual screen (after stripping comments, strings and character literals) is a first filter only. No Lean result stated in the app or in any claim file without the status file | `core/leanstatus.js`, `cli.js`, the workflow, `tools/pull-lean-status.sh` | `tests/leanstatus.test.js` (a seeded `sorry`; `sorryAx` and a new axiom in the report; a missing report; a character-literal bypass of the screen); `tests/cli.test.js` |
 | Every CLI command | `cli.js` | `tests/cli.test.js` |
-| Home coverage computed from the claim each time, never stored | `claimCoverage` in `core/claim.js` | `tests/question.test.js` (every example but group-own-inverse, whose full run takes about 50 s) |
+| Home coverage computed from the claim each time, never stored | `claimCoverage` in `core/claim.js` | `tests/question.test.js` (every example; group-own-inverse inside the group test, which already pays for its full run) |
 
 **Cut, with the reason**
 

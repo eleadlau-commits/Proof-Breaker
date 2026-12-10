@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { runClaim } from '../core/claim.js';
+import { runClaim, claimCoverage } from '../core/claim.js';
 
 const load = (f) => JSON.parse(fs.readFileSync(new URL(`../examples/${f}.json`, import.meta.url), 'utf8'));
 
@@ -41,6 +41,10 @@ test('group: the abelian misreading is split off by a 6-element group, and that 
   assert.ok(sq.some((p) => p.needed) && sq.some((p) => !p.needed));
   // An idle piece is backed by searches that all ran to the end; any cut-short size makes it "not settled".
   for (const ps of Object.values(r.pieces)) for (const p of ps) if (p.idle) assert.ok(p.searched.length && p.searched.every((x) => x === 'none'), `${p.name}: ${p.searched}`);
+  // Home coverage for group, checked here because this test already pays for the full run.
+  const c = load('group-own-inverse');
+  const star = r.readings.find((x) => (c.choices || []).every((ch) => !(ch.id in x.choices) || x.choices[ch.id] === ch.star)) || r.readings[0];
+  assert.equal(claimCoverage(c), star.coverage.value);
 });
 
 test('cut-off artefact check: "at most 3 things" fails one size above the bound, and the whole room uses that', () => {
@@ -100,10 +104,9 @@ test('every certified "none" lists what stands behind it: sizes searched, refuta
   assert.ok(c.searched > 0 && c.checked === c.searched && c.clauses > 0 && c.largest.vars > 0);
 });
 
-import { claimCoverage } from '../core/claim.js';
 test('Home coverage is computed from the claim, and equals the room\'s starred coverage, for every example', () => {
   const idx = JSON.parse(fs.readFileSync(new URL('../examples/index.json', import.meta.url), 'utf8'));
-  for (const f of idx.files.filter((f) => f !== 'group-own-inverse.json')) {
+  for (const f of idx.files.filter((f) => f !== 'group-own-inverse.json')) { // group: in the group test
     const c = JSON.parse(fs.readFileSync(new URL(`../examples/${f}`, import.meta.url), 'utf8'));
     const r = runClaim(c);
     const st = r.readings.find((x) => x.id === (r.readings.find((y) => Object.entries(Object.fromEntries((c.choices || []).map((ch) => [ch.id, ch.star]))).every(([k, v]) => !(k in y.choices) || y.choices[k] === v)) || r.readings[0]).id);
