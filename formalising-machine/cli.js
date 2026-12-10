@@ -4,21 +4,20 @@
 //   node cli.js check  <claim.json>          compile only: names, sorts, templates
 //   node cli.js run    <claim.json> [--json] run everything and print the room as text (or JSON)
 //   node cli.js lean   <claim.json> [out]    write the Lean 4 export
-//   node cli.js lean-all <dir>               export every example and eval claim into <dir>, with manifest.json
-//   node cli.js lean-status <dir> <results>  combine manifest.json with CI results (lines "Name ok|fail") and each
-//                                            <Name>.axioms.txt into lean-status.json; exit 2 if any file is not counted
+//   node cli.js lean-all <dir>               export every example and eval claim into <dir> (<Name>.lean, and
+//                                            <Name>Proofs.lean when the claim has proofs), with manifest.json
+//   node cli.js lean-status <dir> <results>  combine manifest.json with CI results (lines "Name ok|fail|screened")
+//                                            and the kernel checker's output for each file (<Name>.check.txt, with
+//                                            the nonce CI gave it in <Name>.nonce) into lean-status.json; exit 2 if
+//                                            any file is not counted
 //   node cli.js lean-screen <file.lean>      exit 3 if the textual screen refuses the file (CI runs it before Lean)
-//   node cli.js lean-axioms <file.lean> [out] a report file: "import <Name>", a marker with a random nonce,
-//                                            and "#print axioms" for each declaration (CI: <Name>.axioms.lean,
-//                                            run after <Name>.lean is compiled to <Name>.olean)
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileClaim, runClaim } from './core/claim.js';
-import { exportLean } from './core/lean.js';
-import { sha256, escapeHatches, axiomReport, withAxiomReport, nonceOf, qualifiedTheorems } from './core/leanstatus.js';
-import crypto from 'node:crypto';
+import { exportLean, exportProofs } from './core/lean.js';
+import { sha256, escapeHatches, checkReport, qualifiedTheorems } from './core/leanstatus.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [cmd, file, extra] = process.argv.slice(2);
@@ -74,10 +73,19 @@ if (cmd === 'check') {
     const claim = load(f);
     const r = runClaim(claim);
     const name = leanName(f);
+    // A module named like Lean's own (or ending in Proofs, the proofs files' suffix) could shadow one.
+    if (/^(Lean|Init|Std|Lake)([A-Z.]|$)/.test(name) || name.endsWith('Proofs')) throw new Error(`refused module name ${name} (from ${f})`);
     const text = exportLean(claim, r, compileClaim(claim));
     fs.writeFileSync(path.join(file, `${name}.lean`), text);
-    manifest[name] = { source: path.relative(here, f), sha256: await sha256(text), theorems: qualifiedTheorems(text) };
+    const sha = await sha256(text);
+    manifest[name] = { source: path.relative(here, f), sha256: sha, theorems: qualifiedTheorems(text) };
     console.log(`wrote ${name}.lean`);
+    const proofs = exportProofs(claim, name);
+    if (proofs) {
+      fs.writeFileSync(path.join(file, `${name}Proofs.lean`), proofs);
+      manifest[`${name}Proofs`] = { source: path.relative(here, f), sha256: await sha256(proofs), theorems: qualifiedTheorems(proofs), proofsFor: name, exportSha: sha };
+      console.log(`wrote ${name}Proofs.lean`);
+    }
   }
   fs.writeFileSync(path.join(file, 'manifest.json'), JSON.stringify(manifest, null, 2));
 } else if (cmd === 'lean-status') {
@@ -85,19 +93,31 @@ if (cmd === 'check') {
   const results = Object.fromEntries(fs.readFileSync(extra, 'utf8').trim().split('\n').map((l) => l.trim().split(/\s+/)));
   const files = {};
   let rejectedAny = false;
-  for (const [name, m] of Object.entries(manifest)) {
+  // Exports first, so a proofs file can require that the export it imports was counted.
+  const names = Object.keys(manifest).sort((a, b) => !!manifest[a].proofsFor - !!manifest[b].proofsFor);
+  for (const name of names) {
+    const m = manifest[name];
     // Lean accepts a file with "sorry" (a warning) or a new axiom, so "lean exits 0" is not "proved".
-    // A file that contains any escape hatch is recorded as not checked, with the reason.
-    const text = fs.existsSync(path.join(file, `${name}.lean`)) ? fs.readFileSync(path.join(file, `${name}.lean`), 'utf8') : '';
+    const read = (ext) => (fs.existsSync(path.join(file, `${name}${ext}`)) ? fs.readFileSync(path.join(file, `${name}${ext}`), 'utf8') : null);
+    const text = read('.lean') || '';
     const hatch = escapeHatches(text);
-    // The decisive check: Lean's own "#print axioms" for every theorem (CI writes <name>.axioms.txt).
-    // Lean's output for <name>.axioms.lean (the file plus the marked report lines) is <name>.axioms.txt.
-    const axFile = path.join(file, `${name}.axioms.txt`); const varFile = path.join(file, `${name}.axioms.lean`);
-    const ax = fs.existsSync(axFile) && fs.existsSync(varFile) ? axiomReport(text, fs.readFileSync(axFile, 'utf8'), nonceOf(fs.readFileSync(varFile, 'utf8'))) : null;
     // A file the screen refused before Lean ran it: never compiled, recorded with the reason.
     if (results[name] === 'screened') { files[name] = { ...m, ok: false, axioms: 'not run', rejected: `it contains ${hatch.join(', ') || 'a refused construct'}, so Lean was not run on it` }; rejectedAny = true; continue; }
-    const why = results[name] !== 'ok' ? '' : [hatch.length ? `it contains ${hatch.join(', ')}` : '', ax && ax.bad.length ? `a theorem depends on more than the standard axioms (${ax.bad.join('; ')})` : '', !ax ? 'Lean gave no axiom report for it' : '', ax && ax.missing.length ? `Lean gave no axiom report for ${ax.missing.length} theorem(s)` : ''].filter(Boolean).join('; ');
-    files[name] = { ...m, ok: results[name] === 'ok' && !why, axioms: ax ? (ax.ok ? 'standard only' : 'rejected') : 'not reported', ...(why ? { rejected: why } : {}) };
+    // The decisive check: tools/leancheck/Check.lean, which re-checks every constant of the compiled module
+    // in Lean's kernel without running the module's code, and lists the axioms each depends on.
+    const out = read('.check.txt'); const nonce = (read('.nonce') || '').trim();
+    const ck = out !== null && nonce ? checkReport(text, out, nonce) : null;
+    const dep = m.proofsFor ? files[m.proofsFor] : null;
+    const why = results[name] !== 'ok' ? '' : [
+      hatch.length ? `it contains ${hatch.join(', ')}` : '',
+      ck && ck.refused ? `Lean's kernel refused it when the checker replayed it (${ck.refused})` : '',
+      ck && ck.bad.length ? `a declaration depends on more than the standard axioms (${ck.bad.join('; ')})` : '',
+      !ck ? 'the kernel checker gave no report for it' : '',
+      ck && ck.missing.length ? `the checker's report is incomplete (${ck.missing.join('; ')})` : '',
+      m.proofsFor && !(dep && dep.ok) ? `the export it imports (${m.proofsFor}) is not counted as checked` : '',
+    ].filter(Boolean).join('; ');
+    const ok = results[name] === 'ok' && !why;
+    files[name] = { ...m, ok, axioms: ck && !ck.refused ? (ck.ok ? 'standard only' : 'rejected') : 'not reported', ...(m.proofsFor ? { proves: ok ? ck.proves : [] } : {}), ...(why ? { rejected: why } : {}) };
     if (why) rejectedAny = true;
   }
   const status = { toolchain: process.env.LEAN_TOOLCHAIN || 'unknown', commit: process.env.GITHUB_SHA || 'local', run: process.env.GITHUB_RUN_ID || 'local', files };
@@ -107,10 +127,7 @@ if (cmd === 'check') {
   // Run before Lean compiles a file: exit 3 (and name what was found) if the textual screen refuses it.
   const hit = escapeHatches(fs.readFileSync(file, 'utf8'));
   if (hit.length) { console.log(`refused: ${hit.join(', ')}`); process.exitCode = 3; }
-} else if (cmd === 'lean-axioms') {
-  const variant = withAxiomReport(fs.readFileSync(file, 'utf8'), crypto.randomBytes(16).toString('hex'), path.basename(file, '.lean'));
-  if (extra) fs.writeFileSync(extra, variant); else process.stdout.write(variant);
 } else {
-  console.log('usage: node cli.js check|run|lean|lean-all|lean-status|lean-screen|lean-axioms ...');
+  console.log('usage: node cli.js check|run|lean|lean-all|lean-status|lean-screen ...');
   process.exit(cmd ? 1 : 0);
 }

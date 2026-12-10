@@ -223,6 +223,15 @@ export function exportLean(claim, report, compiled) {
     L('');
   }
 
+  // What a proof of a reading must prove. A proof lives in its own file (exportProofs), which imports
+  // this one; the checker counts a theorem as a proof of reading R only if its type is exactly goal_R.
+  for (const r of compiled.readings) {
+    if (!r.ast) continue;
+    L(`/-- What a proof of reading ${doc(r.id)} must prove: it holds in every Sig that meets the context. -/`);
+    L(`abbrev ${goalName(r.id)} : Prop := ∀ M : Sig, context M → reading${ident(r.id)} M`);
+  }
+  if (compiled.readings.some((r) => r.ast)) L('');
+
   // Worlds: every distinct scene the room shows.
   const worlds = collectWorlds(report);
   let k = 0;
@@ -348,12 +357,35 @@ export function exportLean(claim, report, compiled) {
     }
   }
 
-  for (const pr of claim.proofs || []) {
-    if (pr.lean) { L(`/-- Proof: ${doc(pr.title || '')} (proof steps: ${doc((pr.steps || []).map((s) => s.id).join(', ') || 'none')}). -/`); L(pr.lean.trim()); L(''); }
-  }
+  // Proofs written by a proposer are not part of this file: see exportProofs.
+  const nProofs = (claim.proofs || []).filter((p) => p.lean).length;
+  if (nProofs) L(`-- ${nProofs} proof(s) for this claim are in a separate file that imports this one (its name ends in Proofs).`);
 
   L(`end ${ns}`);
   return lines.join('\n') + '\n';
+}
+
+export const goalName = (rid) => `goal_${ident(rid)}`;
+
+// The proofs file: the proof texts a proposer wrote, kept out of the machine's export so that nothing in
+// them is compiled with it. It imports the export (module \`module\`) and reopens its namespace; a proof of
+// reading R is a theorem whose type is exactly goal_R. Plain comments, not doc comments, so a proof that
+// starts with a command a doc comment cannot precede (open, set_option) still compiles.
+export function exportProofs(claim, module) {
+  const ps = (claim.proofs || []).filter((p) => p.lean);
+  if (!ps.length) return null;
+  const ns = `Claim_${camel(claim.id)}`;
+  const out = [`import ${module}`, '', '/-',
+    `  Proofs written for claim "${doc(claim.id)}", kept apart from the machine's export ${module}, which this file imports.`,
+    `  A proof of reading R is a theorem whose type is exactly goal_R, defined in ${module} as "R holds in`,
+    '  every Sig that meets the context". Any other theorem here proves only its own statement.',
+    '-/', '', `namespace ${ns}`, ''];
+  for (const pr of ps) {
+    out.push(`/- Proof: ${doc(pr.title || '')} (${pr.reading ? `meant for reading ${doc(pr.reading)}, so it should state ${goalName(pr.reading)}` : 'not meant for a reading'}; proof steps: ${doc((pr.steps || []).map((s) => s.id).join(', ') || 'none')}). -/`);
+    out.push(pr.lean.trim(), '');
+  }
+  out.push(`end ${ns}`);
+  return out.join('\n') + '\n';
 }
 
 function fraction(q) {

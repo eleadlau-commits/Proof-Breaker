@@ -26,14 +26,24 @@ export function leanNote(hit, what = 'this export') {
   return `${what} was checked by Lean's kernel (${hit.toolchain}) in CI run ${hit.run}, commit ${String(hit.commit).slice(0, 7)}`;
 }
 
-export function proofNote(hit, name) {
+// A proof's note. `hit` is the proofs file's entry (from proofsLookup, so it was checked against this very
+// export); `reading` is the reading's Lean name. A proof counts for the reading only when the checker
+// found a theorem whose type is exactly goal_<reading>, the reading's own statement.
+export function proofNote(hit, reading) {
   if (!hit) return 'proof written, not yet checked by Lean';
   if (!hit.ok && hit.rejected) return `proof written, not counted as checked (${hit.rejected})`;
   if (!hit.ok) return 'proof written, rejected by Lean';
-  // Every theorem the proof text declares must be among the file's checked declarations.
-  const names = [].concat(name || []);
-  const has = (t) => (hit.theorems || []).some((x) => x === t || x.endsWith(`.${t}`) || t.endsWith(`.${x}`));
-  return names.length && names.every(has) ? 'proof checked by Lean' : 'proof written, not yet checked by Lean';
+  if (!reading) return 'proof checked by Lean, for its own statement (it is not meant for a reading)';
+  const p = (hit.proves || []).find((x) => x.reading === reading);
+  if (p) return `proof checked by Lean's kernel: ${p.theorem} has type goal_${reading}, so reading ${reading} holds in every world that meets the context`;
+  return `proof checked by Lean, but only for its own statement: no theorem in it has type goal_${reading}, so it says nothing about reading ${reading}`;
+}
+
+// The proofs file's entry, only if CI checked that exact text against this exact export.
+export async function proofsLookup(status, exportHit, text) {
+  if (!exportHit || !text) return null;
+  const h = lookup(status, await sha256(text));
+  return h && h.proofsFor === exportHit.name && h.exportSha === exportHit.sha256 ? h : null;
 }
 
 export function theoremsIn(text) {
@@ -60,7 +70,7 @@ export function leanCode(text) {
       if (c === '-' && d === '-') { const j = text.indexOf('\n', i); const e = j < 0 ? n : j; out += blank(text.slice(i, e)); i = e; continue; }
       if (c === '/' && d === '-') { let dd = 1; let j = i + 2; while (j < n && dd) { if (text[j] === '/' && text[j + 1] === '-') { dd++; j += 2; } else if (text[j] === '-' && text[j + 1] === '/') { dd--; j += 2; } else j++; } out += blank(text.slice(i, j)); i = j; continue; }
       if (c === 'r' && !idChar(text[i - 1]) && /^r#*"/.test(text.slice(i, i + 40))) { const hashes = /^r(#*)"/.exec(text.slice(i))[1]; const close = `"${hashes}`; const j = text.indexOf(close, i + 2 + hashes.length); const e = j < 0 ? n : j + close.length; out += blank(text.slice(i, e)); i = e; continue; }
-      if (c === '\u00AB') { const j = text.indexOf('\u00BB', i + 1); const e = j < 0 ? n : j + 1; out += text.slice(i, e).replace(/[^\n]/g, '_'); i = e; continue; } // «quoted identifier»
+      if (c === '\u00AB') { const j = text.indexOf('\u00BB', i + 1); const e = j < 0 ? n : j + 1; out += '\u00AB' + text.slice(i + 1, e).replace(/[^\n]/g, '_'); i = e; continue; } // «quoted identifier»: kept as «___, which the screen refuses
       if (c === '"') { const [o, e] = str(i, /[smf]!$/.test(text.slice(Math.max(0, i - 2), i))); out += o; i = e; continue; }
       if (c === "'" && !idChar(text[i - 1])) { const m = /^'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'/.exec(text.slice(i, i + 12)); if (m) { out += blank(m[0]); i += m[0].length; continue; } }
       out += c; i++;
@@ -81,15 +91,20 @@ export function leanCode(text) {
 }
 
 // Ways a Lean file can pass without proving what it states, or can act while Lean runs it: a first,
-// textual screen over leanCode(text). The decisive check is the axiom report (axiomReport), which runs
-// in a separate file that imports the compiled export.
-export const HATCHES = ['sorry', 'admit', 'axiom', 'axiomDecl', 'addDecl', 'run_cmd', 'run_tac', 'run_elab', 'run_meta', 'native_decide', '+native', 'implemented_by', 'extern', 'unsafe', 'opaque', 'elab', 'elab_rules', 'macro', 'macro_rules', 'syntax', 'initialize', 'builtin_initialize', '#eval', '#eval!', '#print', '#exit', 'IO', 'Process', 'sorryAx', 'skipKernelTC', 'debug'];
+// textual screen over leanCode(text). The decisive check is the kernel replay checker
+// (tools/leancheck/Check.lean, read by checkReport), which loads the compiled file without running it.
+// Beyond the words: «quoted» names, _root_, the Lean and System namespaces (Lean.addDecl, Lean.Name.mkStr2
+// "debug" …), code-registering attributes, and any attribute but simp and reducible.
+export const HATCHES = ['«', '_root_', 'Lean', 'System', 'attribute', 'init', 'builtin_init', 'command_elab', 'term_elab', 'tactic', 'simproc', 'dsimproc', 'by_elab', 'sorry', 'admit', 'axiom', 'axiomDecl', 'addDecl', 'run_cmd', 'run_tac', 'run_elab', 'run_meta', 'native_decide', '+native', 'implemented_by', 'extern', 'unsafe', 'opaque', 'elab', 'elab_rules', 'macro', 'macro_rules', 'syntax', 'initialize', 'builtin_initialize', '#eval', '#eval!', '#print', '#exit', 'IO', 'Process', 'sorryAx', 'skipKernelTC', 'debug'];
 export function escapeHatches(text) {
   const code = leanCode(text);
-  return HATCHES.filter((w) => new RegExp(`(^|[^A-Za-z0-9_.])${w.replace(/[[@#+!]/g, '\\$&')}($|[^A-Za-z0-9_!])`, 'm').test(code));
+  const hits = HATCHES.filter((w) => (w === '«' ? code.includes('«') : new RegExp(`(^|[^A-Za-z0-9_.])${w.replace(/[[@#+!]/g, '\\$&')}($|[^A-Za-z0-9_!])`, 'm').test(code)));
+  const ALLOWED_ATTRS = new Set(['simp', 'reducible']);
+  if ([...code.matchAll(/@\[([^\]]*)\]/g)].some((m) => m[1].split(',').some((a) => !ALLOWED_ATTRS.has(a.trim())))) hits.push('@[…] (an attribute other than simp or reducible)');
+  return hits;
 }
 
-// Every theorem and named definition in a file, with its namespace, so "#print axioms" can name it:
+// Every theorem and named definition in a file, with its namespace, to cross-check the checker's list:
 // found per command, not per line, so attributes, modifiers, indentation and several declarations on
 // one line do not hide one.
 export function qualifiedTheorems(text) {
@@ -104,42 +119,18 @@ export function qualifiedTheorems(text) {
   return out;
 }
 
-// The report file CI runs after compiling the export to an .olean. It imports Lean and the export, and
-// asks Lean's own environment for every constant the export's module declares (theorems, definitions,
-// instances, structures, auxiliary constants: nothing is named by a text parser), and for each prints
-// how many axioms beyond propext, Quot.sound and Classical.choice it depends on, which ones, and its
-// name. A start marker and an end marker with the count carry a fresh random nonce. Nothing in the
-// export runs while this file runs.
-export function withAxiomReport(text, nonce, module) {
-  return `import Lean
-import ${module}
-open Lean Elab Command
-
-#eval show CommandElabM Unit from do
-  let env ← getEnv
-  let some idx := env.getModuleIdx? \`${module} | throwError "UFM: module ${module} not found"
-  let std : List Name := [\`\`propext, \`\`Quot.sound, \`\`Classical.choice]
-  IO.println "UFM-AXIOM-REPORT ${nonce}"
-  let mut count := 0
-  for (n, _) in env.constants.map₁.toList do
-    if env.getModuleIdxFor? n == some idx then
-      let axs ← Lean.collectAxioms n
-      let bad := axs.toList.filter (fun a => !std.contains a)
-      IO.println s!"UFM-AX {bad.length} {bad} {n}"
-      count := count + 1
-  IO.println s!"UFM-AXIOM-END ${nonce} {count}"
-`;
-}
-export function nonceOf(variant) {
-  const m = /IO\.println "UFM-AXIOM-REPORT ([0-9a-f]{32})"/.exec(variant);
-  return m ? m[1] : null;
-}
-
 export const STANDARD_AXIOMS = ['propext', 'Quot.sound', 'Classical.choice'];
-export function axiomReport(text, output, nonce) {
+// The output of tools/leancheck/Check.lean for one module. The checker loads the compiled module without
+// running any of its code, has Lean's kernel re-check every constant the module declares (replay), and
+// prints, between two markers carrying a fresh nonce, each constant with the axioms it depends on beyond
+// the standard three, then "UFM-PROVES R name" for each theorem whose type is exactly goal_R of the goal
+// module, then the count. "UFM-ERROR …" means the kernel refused the module (or it was not found).
+export function checkReport(text, output, nonce) {
+  const err = /^UFM-ERROR ([^\n]*)/m.exec(output);
+  if (err) return { ok: false, bad: [], missing: [], refused: err[1].trim().slice(0, 300), declarations: 0, proves: [] };
   const at = nonce ? output.indexOf(`UFM-AXIOM-REPORT ${nonce}`) : -1;
   const endM = nonce ? new RegExp(`UFM-AXIOM-END ${nonce} (\\d+)`).exec(output) : null;
-  if (at < 0 || !endM || endM.index < at) return { ok: false, bad: [], missing: ['no complete report (marker missing)'], declarations: 0 };
+  if (at < 0 || !endM || endM.index < at) return { ok: false, bad: [], missing: ['no complete report (marker missing)'], declarations: 0, proves: [] };
   const body = output.slice(at, endM.index);
   const answers = [...body.matchAll(/UFM-AX (\d+) \[([^\n]*)\] ([^\n]+)/g)].map((m) => ({ nBad: +m[1], bad: m[2], name: m[3].trim() }));
   const bad = answers.filter((a) => a.nBad !== 0).map((a) => `${a.name} uses ${a.bad}`);
@@ -149,5 +140,8 @@ export function axiomReport(text, output, nonce) {
   // The text parser can only add refusals: every theorem it finds must be among Lean's constants.
   const lean = new Set(answers.map((a) => a.name));
   for (const t of qualifiedTheorems(text)) if (!lean.has(t)) missing.push(`${t} (named in the file, not among Lean's constants)`);
-  return { ok: !bad.length && !missing.length, bad, missing, declarations: answers.length };
+  // A proof counts only if its theorem is clean.
+  const clean = new Set(answers.filter((a) => a.nBad === 0).map((a) => a.name));
+  const proves = [...body.matchAll(/UFM-PROVES (\S+) (\S+)/g)].map((m) => ({ reading: m[1], theorem: m[2] })).filter((p) => clean.has(p.theorem));
+  return { ok: !bad.length && !missing.length, bad, missing, declarations: answers.length, proves };
 }

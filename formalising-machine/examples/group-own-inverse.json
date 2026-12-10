@@ -150,7 +150,7 @@
           "text": "x·y = (x·y)·e = (x·y)·((y·x)·(y·x)) = ((x·y)·(y·x))·(y·x) = e·(y·x) = y·x"
         }
       ],
-      "lean": "theorem Sq_holds (M : Sig) : readingSq M := by\n  intro ⟨assoc, idl, idr, sq⟩ x y\n  have h1 : M.op (M.op x y) (M.op y x) = M.e := by\n    rw [assoc, ← assoc y y x, sq, idl, sq]\n  calc M.op x y = M.op (M.op x y) M.e := (idr _).symm\n    _ = M.op (M.op x y) (M.op (M.op y x) (M.op y x)) := by rw [sq]\n    _ = M.op (M.op (M.op x y) (M.op y x)) (M.op y x) := (assoc _ _ _).symm\n    _ = M.op M.e (M.op y x) := by rw [h1]\n    _ = M.op y x := idl _"
+      "lean": "theorem Sq_holds : goal_Sq := by\n  intro M _ ⟨assoc, idl, idr, sq⟩ x y\n  have h1 : M.op (M.op x y) (M.op y x) = M.e := by\n    rw [assoc, ← assoc y y x, sq, idl, sq]\n  calc M.op x y = M.op (M.op x y) M.e := (idr _).symm\n    _ = M.op (M.op x y) (M.op (M.op y x) (M.op y x)) := by rw [sq]\n    _ = M.op (M.op (M.op x y) (M.op y x)) (M.op y x) := (assoc _ _ _).symm\n    _ = M.op M.e (M.op y x) := by rw [h1]\n    _ = M.op y x := idl _"
     }
   ],
   "trail": [

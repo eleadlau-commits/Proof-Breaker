@@ -45,13 +45,12 @@ test('lean-all and lean-status: files, manifest with hashes, and the combined st
   assert.deepEqual(Object.keys(m).sort(), ['EvalS01', 'EveryStudent']);
   assert.match(m.EveryStudent.sha256, /^[0-9a-f]{64}$/);
   fs.writeFileSync(path.join(dir, 'results.txt'), 'EveryStudent ok\nEvalS01 fail\n');
-  cli(['lean-axioms', path.join(dir, 'EveryStudent.lean'), path.join(dir, 'EveryStudent.axioms.lean')]);
-  const variant = fs.readFileSync(path.join(dir, 'EveryStudent.axioms.lean'), 'utf8');
-  const nonce = /UFM-AXIOM-REPORT ([0-9a-f]{32})/.exec(variant)[1];
+  const nonce = 'a1'.repeat(16);
   const { qualifiedTheorems } = await import('../core/leanstatus.js');
   const ax = qualifiedTheorems(fs.readFileSync(path.join(dir, 'EveryStudent.lean'), 'utf8')).map((n) => `UFM-AX 0 [] ${n}`);
   assert.ok(ax.length > 3);
-  fs.writeFileSync(path.join(dir, 'EveryStudent.axioms.txt'), [`UFM-AXIOM-REPORT ${nonce}`, ...ax, `UFM-AXIOM-END ${nonce} ${ax.length}`].join('\n'));
+  fs.writeFileSync(path.join(dir, 'EveryStudent.nonce'), nonce);
+  fs.writeFileSync(path.join(dir, 'EveryStudent.check.txt'), [`UFM-AXIOM-REPORT ${nonce}`, ...ax, `UFM-AXIOM-END ${nonce} ${ax.length}`].join('\n'));
   const s = JSON.parse(cli(['lean-status', dir, path.join(dir, 'results.txt')], { LEAN_TOOLCHAIN: 'test', GITHUB_SHA: 'abc', GITHUB_RUN_ID: '1' }));
   assert.equal(s.files.EveryStudent.ok, true);
   assert.equal(s.files.EvalS01.ok, false);
@@ -62,4 +61,14 @@ test('lean-all and lean-status: files, manifest with hashes, and the combined st
 test('usage: no command prints the usage and exits 0; an unknown command exits 1', () => {
   assert.match(cli([]), /usage/);
   assert.equal(spawnSync('node', ['cli.js', 'bench'], { cwd: root }).status, 1);
+});
+
+test('lean-all: a claim with proofs gets <Name>Proofs.lean, tied in the manifest to its export\'s hash', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ufm-leanp-'));
+  cli(['lean-all', dir], { UFM_ONLY: 'group-own-inverse' });
+  const m = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+  assert.deepEqual(Object.keys(m).sort(), ['GroupOwnInverse', 'GroupOwnInverseProofs']);
+  assert.equal(m.GroupOwnInverseProofs.proofsFor, 'GroupOwnInverse');
+  assert.equal(m.GroupOwnInverseProofs.exportSha, m.GroupOwnInverse.sha256);
+  assert.match(fs.readFileSync(path.join(dir, 'GroupOwnInverseProofs.lean'), 'utf8'), /^import GroupOwnInverse\n/);
 });

@@ -5,7 +5,8 @@
 import { drawWorld, drawScene, sortColours } from './draw.js';
 const sceneId = (sc) => JSON.stringify([sc?.world || null, sc?.facts || null, sc?.conclusion || null]);
 import { proposeClaim, proposerAvailable } from './propose.js';
-import { sha256, lookup, leanNote, proofNote, qualifiedTheorems } from '../core/leanstatus.js';
+import { sha256, lookup, leanNote, proofNote, proofsLookup } from '../core/leanstatus.js';
+import { exportProofs, ident } from '../core/lean.js';
 import { claimCoverage } from '../core/claim.js';
 import { boundText } from '../core/worlds.js';
 
@@ -134,7 +135,7 @@ async function rerun() {
     const report = res.report; S.report = report;
     const starred = starred_();
     if (!S.reading || !report.readings.some((r) => r.id === S.reading)) S.reading = starred?.id;
-    S.leanHit = undefined; S.lean = res.lean || null;
+    S.leanHit = undefined; S.proofsHit = undefined; S.proofsText = null; S.lean = res.lean || null;
     render();
     checkLeanStatus();
   } catch (err) {
@@ -167,7 +168,7 @@ function renderSummary() {
   const agree = st ? r.verdictStatus[st.id]?.agrees.length || 0 : 0;
   const idle = st ? (r.pieces[st.id] || []).filter((p) => p.idle).length : 0;
   const proof = (S.claim.proofs || []).find((p) => p.reading === st?.id && p.lean);
-  const evidence = proof ? (S.leanHit === undefined ? 'proof written; checking its Lean status…' : ((n) => (n === 'proof checked by Lean' ? `${n}, for the statement the proof itself makes ("${proof.title || 'untitled'}"), which need not be the reading` : n))(proofNote(S.leanHit, qualifiedTheorems(proof.lean)))) : st && st.fails.none ? `no counter-world ${boundStr(st.fails.bound)}` : `${agree} verdict${agree === 1 ? '' : 's'} agree`;
+  const evidence = proof ? (S.leanHit === undefined ? 'proof written; checking its Lean status…' : proofNote(S.proofsHit, ident(st.id))) : st && st.fails.none ? `no counter-world ${boundStr(st.fails.bound)}` : `${agree} verdict${agree === 1 ? '' : 's'} agree`;
   $('#summary').replaceChildren(...[
     el('span', { class: 'chip', title: 'Words of the sentence with a thread, in the starred reading' }, `Coverage ${Math.round((st?.coverage.value ?? 0) * 100)}%`, el('span', { class: 'bar' }, el('i', { style: `width:${Math.round((st?.coverage.value ?? 0) * 100)}%` }))),
     el('span', { class: 'chip' }, `${live} of ${r.readings.length} readings live`),
@@ -560,6 +561,8 @@ function renderPanel() {
     if (!S.lean) { p.append(el('button', { class: 'primary', onclick: loadLean }, 'Export to Lean 4')); return; }
     p.append(el('div', { class: 'alt' }, `${leanSays('This export')}. Click a line to light its words.`), leanPre(S.lean),
       el('button', { onclick: () => download(`${S.claim.id}.lean`, S.lean) }, 'Download .lean'));
+    if (S.proofsText) p.append(H('Proofs (a separate file that imports this export)'), el('div', { class: 'alt' }, (S.claim.proofs || []).filter((x) => x.lean).map((x) => `${x.title || 'untitled'}: ${proofNote(S.proofsHit, x.reading ? ident(x.reading) : null)}`).join(' · ')), leanPre(S.proofsText),
+      el('button', { onclick: () => download(`${S.claim.id}-proofs.lean`, S.proofsText) }, 'Download proofs .lean'));
   }
 }
 
@@ -586,8 +589,12 @@ async function checkLeanStatus() {
     const text = S.lean || (await ask({ cmd: 'lean', claim })).text;
     if (S.claim !== claim) return;
     S.lean = text;
-    S.leanHit = lookup(leanStatusFile, await sha256(text));
-  } catch { S.leanHit = null; }
+    const hit = lookup(leanStatusFile, await sha256(text));
+    // The proofs file imports the export by its CI module name, so it can only be matched once the export is.
+    S.proofsText = exportProofs(claim, hit ? hit.name : 'Export'); // 'Export': the name to save the export under
+    S.proofsHit = await proofsLookup(leanStatusFile, hit, S.proofsText);
+    S.leanHit = hit;
+  } catch { S.leanHit = null; S.proofsHit = null; }
   renderSummary(); if (['Checks', 'Lean'].includes(S.tab)) renderPanel();
 }
 const leanSays = (what) => (S.leanHit === undefined ? `comparing ${what} with what CI has checked…` : leanNote(S.leanHit, what));

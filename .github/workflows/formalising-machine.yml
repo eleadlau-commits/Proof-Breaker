@@ -25,18 +25,26 @@ jobs:
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Smoke-test the kernel replay checker
+      - name: Regression-test the kernel replay checker on known attacks
         working-directory: formalising-machine/tools/leancheck/smoke
         run: |
-          set +e
-          LIB="$(lean --print-libdir)"
-          lean -o SmokeGoal.olean SmokeGoal.lean; echo "goal compile $?"
-          LEAN_PATH="$LIB:$PWD" lean -o SmokeProofs.olean SmokeProofs.lean; echo "proofs compile $?"
-          LEAN_PATH="$LIB:$PWD" lean -o SmokeElab.olean SmokeElab.lean; echo "elab compile $?"
-          echo "--- check goal"; LEAN_PATH="$LIB:$PWD" lean --run ../Check.lean SmokeGoal n1; echo "exit $?"
-          echo "--- check proofs"; LEAN_PATH="$LIB:$PWD" lean --run ../Check.lean SmokeProofs n2 SmokeGoal; echo "exit $?"
-          echo "--- check elab"; LEAN_PATH="$LIB:$PWD" lean --run ../Check.lean SmokeElab n3 SmokeGoal; echo "exit $?"
-          true
+          LIB="$(lean --print-libdir)"; export LEAN_PATH="$LIB:$PWD"
+          lean -o SmokeGoal.olean SmokeGoal.lean
+          for m in SmokeProofs SmokeElab SmokeInit; do lean -o $m.olean $m.lean; done   # each compiles
+          fail=0
+          lean --run ../Check.lean SmokeGoal n1 > goal.txt; cat goal.txt
+          grep -q "UFM-AXIOM-END n1" goal.txt || { echo "FAIL: no report for the goal module"; fail=1; }
+          lean --run ../Check.lean SmokeProofs n2 SmokeGoal > proofs.txt; cat proofs.txt
+          grep -qx "UFM-PROVES A Claim_Smoke.A_holds" proofs.txt || { echo "FAIL: the proof of goal_A is not bound to reading A"; fail=1; }
+          grep -q "UFM-PROVES .* Claim_Smoke.other" proofs.txt && { echo "FAIL: a theorem of another type was bound to a reading"; fail=1; }
+          grep -qx "UFM-AX 1 \[sorryAx\] Claim_Smoke.cheat" proofs.txt || { echo "FAIL: sorry not caught"; fail=1; }
+          # Attack A (round 7): a constant added without the kernel at compile time. Replay must refuse it.
+          if lean --run ../Check.lean SmokeElab n3 SmokeGoal > elab.txt; then echo "FAIL: replay accepted the unchecked constant"; fail=1; fi
+          cat elab.txt; grep -q "UFM-ERROR" elab.txt || fail=1
+          # Attack B (round 7): code at import time. The checker must not run initializers.
+          lean --run ../Check.lean SmokeInit n4 SmokeGoal > init.txt 2>&1; cat init.txt
+          grep -q "UFM-INIT-RAN" init.txt && { echo "FAIL: the checker ran the module's initializer"; fail=1; }
+          exit $fail
       - name: Export every example and eval claim to Lean
         run: node cli.js lean-all lean-out
       - name: Check every export with the Lean kernel
@@ -44,33 +52,47 @@ jobs:
           lean --version
           status=0
           : > lean-out/results.txt
-          # Exports carry proofs written by outside proposers, so Lean compiles them as "leanbox", a user
-          # that cannot write this checkout or the toolchain, one fresh directory per file; leftover
-          # leanbox processes are killed after each file, and the directory is handed to root before the
-          # report reads it. The report (and lean-status) run as the normal user, from this checkout.
+          # Files may carry proofs written by outside proposers, so Lean compiles each one as "leanbox", a
+          # user that cannot write this checkout or the toolchain, in a fresh directory; leftover leanbox
+          # processes are killed afterwards. Only the compiled .olean is copied out, into "clean", a
+          # directory leanbox cannot write. The checker (tools/leancheck/Check.lean) then loads that .olean
+          # without running any of its code (no initializers), has Lean's kernel re-check every constant of
+          # the module (replay), and lists each constant's axioms. Lean's own library comes first on
+          # LEAN_PATH, so no compiled file can stand in for part of Lean.
           sudo useradd -M -s /usr/sbin/nologin leanbox
           chmod a+x "$HOME"; chmod -R a+rX "$HOME/.elan"
           LEANBIN="$(elan which lean)"   # the toolchain binary itself, not the elan proxy
-          for f in lean-out/*.lean; do
-            n=$(basename "$f" .lean)
+          LIB="$(lean --print-libdir)"
+          clean=$(mktemp -d)
+          check() {   # check <module> [<module it imports, whose goal_R a proof may state>]
+            n=$1; dep=$2; f="lean-out/$n.lean"
             echo "== $f"
             # 0. The textual screen runs before Lean: a refused file is never compiled.
-            if ! node cli.js lean-screen "$f"; then echo "$n screened" >> lean-out/results.txt; status=1; continue; fi
-            box=$(mktemp -d); cp "$f" "$box/$n.lean"; chmod 755 "$box"; sudo chown -R leanbox "$box"
-            # 1. Lean checks the export and compiles it to <n>.olean, in the sandbox.
-            if (cd "$box" && sudo -u leanbox env HOME=/tmp "$LEANBIN" -o "$n.olean" "$n.lean"); then built=1; else built=0; fi
+            if ! node cli.js lean-screen "$f"; then echo "$n screened" >> lean-out/results.txt; status=1; return; fi
+            box=$(mktemp -d); cp "$f" "$box/$n.lean"
+            if [ -n "$dep" ]; then cp "$clean/$dep.olean" "$box/"; fi
+            chmod 755 "$box"; sudo chown -R leanbox "$box"
+            # 1. Lean elaborates the file and compiles it to <n>.olean, in the sandbox.
+            if (cd "$box" && sudo -u leanbox env HOME=/tmp LEAN_PATH="$LIB:$box" "$LEANBIN" -o "$n.olean" "$n.lean"); then built=1; else built=0; fi
             sudo pkill -9 -u leanbox || true
-            sudo chown -R root:root "$box"; sudo chmod -R a+rX,go-w "$box"
-            # 2. The report file imports Lean and the export and lists, from Lean's own environment, every
-            #    constant of module <n> with the axioms it depends on beyond the standard three.
-            if [ "$built" = 1 ] \
-               && node cli.js lean-axioms "$f" "lean-out/$n.axioms.lean" \
-               && LEAN_PATH="$box:$(lean --print-libdir)" lean "lean-out/$n.axioms.lean" > "lean-out/$n.axioms.txt" 2>&1; then
+            if [ "$built" = 1 ]; then sudo cat "$box/$n.olean" > "$clean/$n.olean"; fi
+            sudo rm -rf "$box"
+            # 2. The kernel checker, as the normal user, on the copied .olean only.
+            nonce=$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n'); echo "$nonce" > "lean-out/$n.nonce"
+            if [ "$built" = 1 ] && LEAN_PATH="$LIB:$clean" lean --run tools/leancheck/Check.lean "$n" "$nonce" $dep > "lean-out/$n.check.txt" 2>&1; then
               echo "$n ok" >> lean-out/results.txt
             else
               echo "$n fail" >> lean-out/results.txt; status=1
             fi
-            tail -3 "lean-out/$n.axioms.txt" 2>/dev/null || true
+            grep -E "UFM-(ERROR|PROVES|AXIOM-END)" "lean-out/$n.check.txt" 2>/dev/null || tail -3 "lean-out/$n.check.txt" 2>/dev/null || true
+          }
+          for f in lean-out/*.lean; do
+            n=$(basename "$f" .lean)
+            case "$n" in *Proofs) continue ;; esac
+            check "$n"
+            if [ -f "lean-out/${n}Proofs.lean" ]; then
+              if [ -f "$clean/$n.olean" ]; then check "${n}Proofs" "$n"; else echo "${n}Proofs fail" >> lean-out/results.txt; status=1; fi
+            fi
           done
           LEAN_TOOLCHAIN="$(lean --version | head -1)" node cli.js lean-status lean-out lean-out/results.txt > lean-out/lean-status.json || status=1
           # Also into the log, base64 on one line: tools/pull-lean-status.sh reads it from there when
