@@ -1,0 +1,72 @@
+// Default readings: the minimisation loop against brute force, and the "Birds fly" loop.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { compileClaim, runClaim } from '../core/claim.js';
+import { follows, factsSemantics } from '../core/facts.js';
+import { allWorlds } from '../core/naive.js';
+import { evaluate } from '../core/world.js';
+import { tuples, key } from '../core/world.js';
+
+const claim = JSON.parse(fs.readFileSync(new URL('../examples/birds-fly.json', import.meta.url)));
+
+// Brute-force circumscription: every world (hidden predicates included) that satisfies the theory and
+// the known facts, keep those with a subset-minimal exception set, and check the conclusion in all.
+function bruteFollows(reading, ctx, vocab, sizes, fixed, facts, concl, minimise) {
+  const ws = [...allWorlds(vocab, sizes)].filter((w) =>
+    [...ctx, reading].every((f) => evaluate(f, w, vocab)) &&
+    [...fixed].every((p) => tuples(vocab.predicates.find((x) => x.name === p).args, sizes).every((t) => w.preds[p].has(key(t)) === facts[p].has(key(t)))));
+  const ab = (w) => new Set(minimise.flatMap((p) => [...w.preds[p]].map((k) => `${p}:${k}`)));
+  const sub = (a, b) => [...a].every((x) => b.has(x));
+  const minimal = ws.filter((w) => !ws.some((v) => { const A = ab(v), B = ab(w); return A.size < B.size && sub(A, B); }));
+  return minimal.every((w) => w.preds[concl.pred].has(key(concl.args)) === (concl.value !== false));
+}
+
+test('minimisation loop agrees with brute-force circumscription', () => {
+  const c = compileClaim(claim);
+  const ctx = c.context.map((x) => x.ast);
+  let n = 0;
+  for (const r of c.readings) for (const size of [1, 2, 3]) {
+    const sizes = { Bird: size };
+    for (let mask = 0; mask < 1 << size; mask++) {
+      const facts = { penguin: new Set([...Array(size).keys()].filter((i) => mask & (1 << i)).map(String)) };
+      for (let b = 0; b < size; b++) {
+        const concl = { pred: 'flies', args: [b], value: true };
+        const scene = { kind: 'facts', sizes, facts, fixed: ['penguin'], conclusion: concl };
+        const got = follows(r.ast, { minimise: r.minimise, fixed: ['penguin'] }, ctx, c.vocab, scene);
+        const want = bruteFollows(r.ast, ctx, c.vocab, sizes, new Set(['penguin']), facts, concl, r.minimise);
+        assert.equal(got, want, `${r.id} size ${size} penguins ${mask} bird ${b}`);
+        n++;
+      }
+    }
+  }
+  assert.ok(n > 40);
+});
+
+test('"Birds fly": each intended reading is reached in at most two questions', () => {
+  for (const intended of ['All', 'Most', 'Normally']) {
+    const c = structuredClone(claim); c.verdicts = [];
+    let asked = 0;
+    for (;;) {
+      const r = runClaim(c);
+      const live = r.readings.filter((x) => !r.verdictStatus[x.id].contradicted.length).map((x) => x.id);
+      if (live.length === 1) { assert.deepEqual(live, [intended]); break; }
+      const q = r.question;
+      assert.equal(q.kind, 'choice');
+      c.verdicts.push({ id: `v${asked}`, scene: q.scene, answer: q.scene.answers[intended] ? 'counts' : 'not' });
+      asked++;
+      assert.ok(asked <= 2, `${intended} needed more than two questions`);
+    }
+  }
+});
+
+test('known facts: knowing nothing against Tweety, only the default reading concludes Tweety flies', () => {
+  const c = compileClaim(claim);
+  const ctx = c.context.map((x) => x.ast);
+  const R = (id) => c.readings.find((r) => r.id === id);
+  const T = (r, want) => ({ reading: r.ast, want, minimise: r.minimise, fixed: ['penguin'] });
+  const s = factsSemantics.find([T(R('Most'), false), T(R('Normally'), true)], ctx, c.vocab, { kinds: ['facts'] });
+  assert.ok(s.found);
+  assert.equal(s.scene.kind, 'facts');
+  assert.ok(!s.scene.facts.penguin.has(String(s.scene.conclusion.args[0])), 'the conclusion is about a bird not known to be a penguin');
+});

@@ -43,9 +43,20 @@ export function checkTemplate(pred, words, threadedWords) {
   const lower = pred.say.toLowerCase();
   for (const w of threadedWords || []) {
     const word = (words[w] || '').toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
-    if (word && !lower.includes(word)) errors.push(`the template for ${pred.name} ("${pred.say}") does not use the sentence's word "${words[w]}"`);
+    if (word && !lower.includes(word) && !lower.split(/[^\p{L}\p{N}']+/u).some((t) => stem(t) === stem(word))) errors.push(`the template for ${pred.name} ("${pred.say}") does not use the sentence's word "${words[w]}"`);
   }
   return errors;
+}
+
+// A rough English stem, so "flies" uses the word "fly" and "rents" uses "rent".
+export function stem(w) {
+  w = w.toLowerCase();
+  if (w.length > 4 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
+  if (w.length > 4 && /(ches|shes|sses|xes|zes)$/.test(w)) return w.slice(0, -2);
+  if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1);
+  if (w.length > 5 && w.endsWith('ing')) return w.slice(0, -3);
+  if (w.length > 4 && w.endsWith('ed')) return w.slice(0, -2);
+  return w;
 }
 
 export function describe(world, vocab, { only = null } = {}) {
@@ -69,13 +80,23 @@ export function describe(world, vocab, { only = null } = {}) {
     }
   }
   for (const p of vocab.predicates) {
-    if (p.def || (only && !only.has(p.name))) continue;
+    if (p.def || p.hidden || (only && !only.has(p.name))) continue;
     const set = world.preds[p.name] || new Set();
     const shown = [];
     for (const t of tuples(p.args || [], world.sizes)) {
       if (!set.has(key(t))) continue;
       const args = t.map((e, i) => names[p.args[i]][e]);
       shown.push(p.say ? fill(p.say, args) : `${p.name}(${args.join(', ')})`);
+    }
+    // A one-place predicate with a "sayNot" template spells out who lacks it (closed world made explicit).
+    const all = tuples(p.args || [], world.sizes);
+    if (p.sayNot && (p.args || []).length === 1 && all.length <= 6) {
+      for (const t of all) {
+        const args = t.map((e, i) => names[p.args[i]][e]);
+        const on = set.has(key(t));
+        lines.push({ kind: on ? 'pred' : 'not', name: p.name, text: cap(fill(on ? p.say : p.sayNot, args)) + '.', added: !!p.added });
+      }
+      continue;
     }
     if (shown.length) for (const text of shown) lines.push({ kind: 'pred', name: p.name, text: cap(text) + '.', added: !!p.added });
     else lines.push({ kind: 'none', name: p.name, text: `Nothing of the form "${p.say ? fill(p.say, (p.args || []).map((_, i) => '…')) : p.name}".`, added: !!p.added });

@@ -11,6 +11,7 @@ import { reasons, pieceName } from './pieces.js';
 import { ROUTES, rankRoutes, routeById, VIEWS } from './routes.js';
 import { proposeSlots } from './context.js';
 import { semanticsFor } from './semantics.js';
+import './facts.js';
 
 export const FORMAT = 'ufm/1';
 export const STOP_WORDS = new Set(['the', 'a', 'an', ',', '.', ';', ':', '!', '?']);
@@ -73,15 +74,19 @@ export function coverage(claim, ast) {
   return { threaded, gaps, added, value: counted.length ? (counted.length - gaps.length) / counted.length : 1 };
 }
 
-function sceneOut(scene, vocab, readings, sem) {
+const T = (r, want) => ({ reading: r.ast, want, minimise: r.minimise, fixed: r.fixed });
+
+function sceneOut(scene, vocab, readings, sem, ctx = []) {
   if (!scene) return null;
   const answers = {};
-  for (const r of readings) if (r.ast) answers[r.id] = sem.answer(r.ast, scene, vocab);
+  for (const r of readings) if (r.ast) answers[r.id] = sem.answer(r.ast, scene, vocab, r, ctx);
   const out = { kind: scene.kind, sizes: scene.sizes, answers };
   if (scene.world) { out.world = worldToJSON(scene.world); out.description = describe(scene.world, vocab); }
-  if (scene.facts) { out.facts = scene.facts; out.conclusion = scene.conclusion; out.description = scene.description; }
+  if (scene.kind === 'facts') { out.facts = serialisePreds(scene.facts); out.fixed = scene.fixed; out.conclusion = scene.conclusion; out.description = scene.description; }
   return out;
 }
+
+function serialisePreds(preds) { const o = {}; for (const [k, v] of Object.entries(preds || {})) o[k] = [...v].sort(); return o; }
 
 // Scenes are compared by content, so verdicts can be matched to scenes.
 export function sceneKey(scene) {
@@ -98,7 +103,7 @@ export function sceneKey(scene) {
 
 // Verdicts are constraints on whole readings: a reading is contradicted when it answers a judged scene
 // differently. "Can't tell" constrains nothing for readings that always decide a scene, and is logged.
-export function applyVerdicts(compiled, verdicts, sem) {
+export function applyVerdicts(compiled, verdicts, sem, ctx = []) {
   const status = {};
   for (const r of compiled.readings) status[r.id] = { contradicted: [], agrees: [] };
   for (const v of verdicts || []) {
@@ -106,7 +111,7 @@ export function applyVerdicts(compiled, verdicts, sem) {
     const scene = v.scene.world ? { ...v.scene, world: worldFromJSON(v.scene.world) } : v.scene;
     for (const r of compiled.readings) {
       if (!r.ast) continue;
-      const a = sem.answer(r.ast, scene, compiled.vocab);
+      const a = sem.answer(r.ast, scene, compiled.vocab, r, ctx);
       if (a === null || a === undefined) continue;
       const want = v.answer === 'counts';
       (a === want ? status[r.id].agrees : status[r.id].contradicted).push(v.id);
@@ -148,12 +153,12 @@ export function runClaim(claim, opts = {}) {
   const ctxOk = findWorld(vocab, ctx, qopts);
   if (!ctxOk.found) step({ kind: 'context', title: `The context has no world ${boundText(ctxOk.bound)}`, why: 'With an impossible context every reading holds vacuously; the finding is the inconsistency.', data: { certified: ctxOk.certified } });
   for (const r of readings) {
-    const holds = sem.find([{ reading: r.ast, want: true }], ctx, vocab, qopts);
-    const fails = sem.find([{ reading: r.ast, want: false }], ctx, vocab, qopts);
+    const holds = sem.find([T(r, true)], ctx, vocab, qopts);
+    const fails = sem.find([T(r, false)], ctx, vocab, qopts);
     const cov = coverage(claim, r.ast);
     readingOut.push({ id: r.id, route: r.route || 'classical', view: r.view, formula: print(r.ast), anchored: print(r.ast, { anchors: true }), gloss: r.gloss, label: r.label, choices: r.choices || {},
-      holds: holds.found ? sceneOut(holds.scene, vocab, readings, sem) : { none: true, bound: holds.bound, certified: holds.certified },
-      fails: fails.found ? sceneOut(fails.scene, vocab, readings, sem) : { none: true, bound: fails.bound, certified: fails.certified },
+      holds: holds.found ? sceneOut(holds.scene, vocab, readings, sem, ctx) : { none: true, bound: holds.bound, certified: holds.certified },
+      fails: fails.found ? sceneOut(fails.scene, vocab, readings, sem, ctx) : { none: true, bound: fails.bound, certified: fails.certified },
       coverage: cov, used: [...usedNames(r.ast, vocab)] });
     step({ kind: 'run', title: `Reading ${r.id}: ${holds.found ? 'can be true' : 'never true ' + boundText(holds.bound)}, ${fails.found ? 'can be false' : 'never false ' + boundText(fails.bound)}`,
       why: `Searched worlds from size 1 upward${holds.found ? `; first world where it holds has ${sizesText(holds.scene.sizes)}` : ''}${fails.found ? `; first where it fails has ${sizesText(fails.scene.sizes)}` : ''}.${(!holds.found || !fails.found) ? ((holds.certified ?? fails.certified) ? ' The "none" is certified by the independent proof checker.' : '') : ''}`,
@@ -163,11 +168,11 @@ export function runClaim(claim, opts = {}) {
   // Pieces: reasons and minimal pairs.
   const pieceOut = {};
   if (opts.pieces !== false) for (const r of readings) {
-    const rs = reasons(r.ast, ctx, vocab, { bound });
+    const rs = reasons(r.ast, ctx, vocab, { bound }, sem, r);
     const nodes = new Map(); walk(r.ast, (n) => nodes.set(n.id, n));
     pieceOut[r.id] = rs.map((x) => ({ piece: x.piece, name: pieceName(nodes.get(x.piece)), at: nodes.get(x.piece)?.at || [], label: x.label, idle: x.idle, mutant: x.mutant, readingSays: x.readingSays,
-      scene: x.world ? sceneOut({ kind: 'world', world: x.world, sizes: x.world.sizes }, vocab, readings, sem) : null,
-      pair: x.pair ? { scene: sceneOut({ kind: 'world', world: x.pair.world, sizes: x.pair.world.sizes }, vocab, readings, sem), changes: x.pair.changes } : null,
+      scene: x.scene ? sceneOut(x.scene, vocab, readings, sem, ctx) : null,
+      pair: x.pair ? { scene: sceneOut({ kind: 'world', world: x.pair.world, sizes: x.pair.world.sizes }, vocab, readings, sem, ctx), changes: x.pair.changes } : null,
       bound: x.bound }));
     const idle = rs.filter((x) => x.idle);
     step({ kind: 'pieces', title: `Reading ${r.id}: ${rs.length - idle.length} of ${rs.length} pieces have a reason${idle.length ? `; ${idle.length} idle` : ''}`,
@@ -176,7 +181,7 @@ export function runClaim(claim, opts = {}) {
 
   // Choice points: split the options.
   const choiceOut = [];
-  const verdictStatus = applyVerdicts(compiled, claim.verdicts, sem);
+  const verdictStatus = applyVerdicts(compiled, claim.verdicts, sem, ctx);
   const live = (r) => verdictStatus[r.id].contradicted.length === 0;
   for (const c of claim.choices || []) {
     const opts2 = c.options.map((o) => ({ ...o, readings: readings.filter((r) => (r.choices || {})[c.id] === o.id).map((r) => r.id) }));
@@ -185,18 +190,18 @@ export function runClaim(claim, opts = {}) {
     const splits = [];
     for (let i = 0; i < reps.length; i++) for (let j = i + 1; j < reps.length; j++) {
       const A = reps[i].r, B = reps[j].r;
-      let s = sem.find([{ reading: A.ast, want: true }, { reading: B.ast, want: false }], ctx, vocab, qopts);
-      if (!s.found) s = sem.find([{ reading: A.ast, want: false }, { reading: B.ast, want: true }], ctx, vocab, qopts);
-      splits.push({ a: reps[i].o.id, b: reps[j].o.id, ra: A.id, rb: B.id, scene: s.found ? sceneOut(s.scene, vocab, readings, sem) : null, same: !s.found, bound: s.bound, certified: s.certified });
+      let s = sem.find([T(A, true), T(B, false)], ctx, vocab, qopts);
+      if (!s.found) s = sem.find([T(A, false), T(B, true)], ctx, vocab, qopts);
+      splits.push({ a: reps[i].o.id, b: reps[j].o.id, ra: A.id, rb: B.id, scene: s.found ? sceneOut(s.scene, vocab, readings, sem, ctx) : null, same: !s.found, bound: s.bound, certified: s.certified });
       step({ kind: 'split', title: s.found ? `"${label(reps[i].o)}" and "${label(reps[j].o)}" are told apart by a scene` : `"${label(reps[i].o)}" and "${label(reps[j].o)}" are the same ${boundText(s.bound)}`,
-        why: s.found ? `In the scene, reading ${A.id} says ${yes(s.scene, A, vocab, sem)} and reading ${B.id} says ${yes(s.scene, B, vocab, sem)}.` : 'No scene within the bound gives them different answers; they are marked the same within the bound, not merged.',
+        why: s.found ? `In the scene, reading ${A.id} says ${yes(s.scene, A, vocab, sem, ctx)} and reading ${B.id} says ${yes(s.scene, B, vocab, sem, ctx)}.` : 'No scene within the bound gives them different answers; they are marked the same within the bound, not merged.',
         refs: { readings: [A.id, B.id], words: c.at || [] } });
     }
     const liveOpts = reps.filter((x) => live(x.r));
     const best = liveOpts.length >= 2 ? bestSplit(liveOpts.map((x) => x.r), ctx, vocab, sem, qopts) : null;
     if (best) step({ kind: 'best-split', title: `Best question for "${c.title || c.id}"`, why: `Of the target splits tried, the most even one that exists splits the ${liveOpts.length} live options ${best.split.join(' / ')}.`, refs: { words: c.at || [] } });
     choiceOut.push({ id: c.id, title: c.title, at: c.at || [], star: c.star, why: c.why, options: opts2.map((o) => ({ id: o.id, label: o.label, readings: o.readings, live: o.readings.some((id) => live(readings.find((r) => r.id === id) || { id })) })), splits,
-      best: best ? { scene: sceneOut(best.scene, vocab, readings, sem), split: best.split } : null, settled: liveOpts.length < 2 });
+      best: best ? { scene: sceneOut(best.scene, vocab, readings, sem, ctx), split: best.split } : null, settled: liveOpts.length < 2 });
   }
 
   // Context: is each item load-bearing?
@@ -204,7 +209,7 @@ export function runClaim(claim, opts = {}) {
   if (opts.context !== false) for (const c of compiled.context) {
     if (!c.ast) { contextOut.push({ id: c.id, text: c.text, status: c.status, slot: c.slot, why: c.why, formula: c.formula }); continue; }
     const lb = loadBearing(compiled, c.id, readings, vocab, sem, qopts);
-    contextOut.push({ id: c.id, text: c.text, status: c.status, slot: c.slot, why: c.why, formula: c.formula, loadBearing: lb.changes.length > 0, changes: lb.changes, scene: lb.scene ? sceneOut(lb.scene, vocab, readings, sem) : null });
+    contextOut.push({ id: c.id, text: c.text, status: c.status, slot: c.slot, why: c.why, formula: c.formula, loadBearing: lb.changes.length > 0, changes: lb.changes, scene: lb.scene ? sceneOut(lb.scene, vocab, readings, sem, ctx) : null });
     step({ kind: 'load-bearing', title: `Context ${c.id} is ${lb.changes.length ? 'load-bearing' : 'not load-bearing'}`, why: lb.changes.length ? lb.changes.join('; ') : `Dropping it changes no conclusion the room shows ${boundText(lb.bound || {})}.`, refs: { context: [c.id] } });
   }
 
@@ -231,7 +236,7 @@ export function runClaim(claim, opts = {}) {
 
 const label = (o) => o.label || o.id;
 const sizesText = (sz) => Object.entries(sz || {}).map(([k, v]) => `${v} ${k}`).join(', ');
-function yes(scene, r, vocab, sem) { const a = sem.answer(r.ast, scene, vocab); return a ? 'it can happen' : 'it cannot'; }
+function yes(scene, r, vocab, sem, ctx) { const a = sem.answer(r.ast, scene, vocab, r, ctx); return scene.kind === 'facts' ? (a ? 'it follows' : 'it does not follow') : (a ? 'it can happen' : 'it cannot'); }
 
 // Of all target splits of the live options (each subset true, the rest false), the most even that exists.
 export function bestSplit(rs, ctx, vocab, sem, opts) {
@@ -242,7 +247,7 @@ export function bestSplit(rs, ctx, vocab, sem, opts) {
   const pop = (m) => m.toString(2).split('').filter((x) => x === '1').length;
   subsets.sort((a, b) => Math.abs(k / 2 - pop(a)) - Math.abs(k / 2 - pop(b)));
   for (const mask of subsets) {
-    const targets = rs.map((r, i) => ({ reading: r.ast, want: !!(mask & (1 << i)) }));
+    const targets = rs.map((r, i) => T(r, !!(mask & (1 << i))));
     const s = sem.find(targets, ctx, vocab, opts);
     if (s.found) return { scene: s.scene, split: [rs.filter((_, i) => mask & (1 << i)).map((r) => r.id).join('+'), rs.filter((_, i) => !(mask & (1 << i))).map((r) => r.id).join('+')] };
   }
@@ -258,16 +263,16 @@ export function loadBearing(compiled, id, readings, vocab, sem, opts) {
   const conclusions = (ctx) => {
     const out = {};
     for (const r of readings) {
-      const h = sem.find([{ reading: r.ast, want: true }], ctx, vocab, { ...opts, certify: false });
-      const f = sem.find([{ reading: r.ast, want: false }], ctx, vocab, { ...opts, certify: false });
+      const h = sem.find([T(r, true)], ctx, vocab, { ...opts, certify: false });
+      const f = sem.find([T(r, false)], ctx, vocab, { ...opts, certify: false });
       out[`${r.id}:possible`] = h.found; out[`${r.id}:always`] = !f.found;
       if (!f.found) bound = f.bound;
       out[`${r.id}:failScene`] = f.found ? f.scene : null;
     }
     for (let i = 0; i < readings.length; i++) for (let j = i + 1; j < readings.length; j++) {
       const A = readings[i], B = readings[j];
-      const s = sem.find([{ reading: A.ast, want: true }, { reading: B.ast, want: false }], ctx, vocab, { ...opts, certify: false });
-      const t = s.found ? s : sem.find([{ reading: A.ast, want: false }, { reading: B.ast, want: true }], ctx, vocab, { ...opts, certify: false });
+      const s = sem.find([T(A, true), T(B, false)], ctx, vocab, { ...opts, certify: false });
+      const t = s.found ? s : sem.find([T(A, false), T(B, true)], ctx, vocab, { ...opts, certify: false });
       out[`${A.id}|${B.id}:split`] = t.found; out[`${A.id}|${B.id}:scene`] = t.found ? t.scene : null;
     }
     return out;
@@ -278,7 +283,7 @@ export function loadBearing(compiled, id, readings, vocab, sem, opts) {
     if (a[k] !== b[k]) {
       const [what, kind] = k.split(':');
       const text = kind === 'possible' ? `without it, reading ${what} ${b[k] ? 'becomes possible' : 'becomes impossible'}`
-        : kind === 'always' ? `without it, reading ${what} ${b[k] ? 'holds in every world' : 'can fail'}`
+        : kind === 'always' ? (sem.id === 'facts' ? `without it, reading ${what} ${b[k] ? 'says yes to every question' : 'can say no'}` : `without it, reading ${what} ${b[k] ? 'holds in every world' : 'can fail'}`)
         : `without it, readings ${what.replace('|', ' and ')} ${b[k] ? 'can be told apart' : 'can no longer be told apart'}`;
       changes.push(text);
       if (!scene) scene = kind === 'always' && !b[k] ? b[`${what}:failScene`] : kind === 'split' && b[k] ? b[`${what}:scene`] : null;
@@ -294,8 +299,8 @@ function checkClaim(cl, compiled, readings, vocab, ctx, sem, opts, contextOut) {
       case 'differs': case 'same': {
         const A = R(cl.a), B = R(cl.b);
         if (!A || !B) return { claim: cl, ok: false, why: 'unknown reading' };
-        let s = sem.find([{ reading: A.ast, want: true }, { reading: B.ast, want: false }], ctx, vocab, opts);
-        if (!s.found) s = sem.find([{ reading: A.ast, want: false }, { reading: B.ast, want: true }], ctx, vocab, opts);
+        let s = sem.find([T(A, true), T(B, false)], ctx, vocab, opts);
+        if (!s.found) s = sem.find([T(A, false), T(B, true)], ctx, vocab, opts);
         const ok = cl.type === 'differs' ? s.found : !s.found;
         return { claim: cl, ok, why: s.found ? 'a scene tells them apart' : `no scene tells them apart ${boundText(s.bound)}` };
       }
@@ -306,17 +311,20 @@ function checkClaim(cl, compiled, readings, vocab, ctx, sem, opts, contextOut) {
       }
       case 'possible': case 'impossible': {
         const A = R(cl.reading);
-        const s = sem.find([{ reading: A.ast, want: true }], ctx, vocab, opts);
+        const s = sem.find([T(A, true)], ctx, vocab, opts);
         return { claim: cl, ok: cl.type === 'possible' ? s.found : !s.found, why: s.found ? 'a world exists' : `no world ${boundText(s.bound)}` };
       }
       case 'implies': {
         const A = R(cl.a), B = R(cl.b);
-        const s = sem.find([{ reading: A.ast, want: true }, { reading: B.ast, want: false }], ctx, vocab, opts);
-        return { claim: cl, ok: !s.found, why: s.found ? `a scene where ${cl.a} holds and ${cl.b} fails` : `no scene where ${cl.a} holds and ${cl.b} fails ${boundText(s.bound)}` };
+        // Worlds: every situation A allows, B allows. Known facts (facts semantics): whatever follows
+        // from B follows from A, so the counter there is the other way round.
+        let s = sem.find([T(A, true), T(B, false)], ctx, vocab, { ...opts, kinds: ['world'] });
+        if (!s.found && sem.id === 'facts') s = sem.find([T(A, false), T(B, true)], ctx, vocab, { ...opts, kinds: ['facts'] });
+        return { claim: cl, ok: !s.found, why: s.found ? (s.scene.kind === 'facts' ? `a question whose answer follows from ${cl.b} but not from ${cl.a}` : `a situation ${cl.a} allows and ${cl.b} rules out`) : `no situation ${cl.a} allows and ${cl.b} rules out ${boundText(s.bound)}` };
       }
       case 'valid': {
         const A = R(cl.reading);
-        const s = sem.find([{ reading: A.ast, want: false }], ctx, vocab, opts);
+        const s = sem.find([T(A, false)], ctx, vocab, opts);
         return { claim: cl, ok: !s.found, why: s.found ? 'a counter-world exists' : `no counter-world ${boundText(s.bound)}` };
       }
     }

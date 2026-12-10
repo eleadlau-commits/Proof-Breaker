@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formalising machine</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <button id="home-btn" class="ghost" title="All claims">◂ Claims</button>
+  <div id="title"></div>
+  <div id="summary" aria-live="polite"></div>
+  <div class="spacer"></div>
+  <label class="judge">Judging as <input id="judge" value="You" size="8"></label>
+  <span id="version" title="What changed"></span>
+</header>
+<main id="home" hidden></main>
+<main id="room" hidden>
+  <section id="stage">
+    <div id="choices"></div>
+    <div id="spine-wrap"><svg id="spine" role="img" aria-label="The sentence with its formal pieces hung on its words"></svg></div>
+    <div id="question"></div>
+    <div id="scenes"></div>
+    <div id="trail-bar">
+      <label for="trail-slider">Trail</label>
+      <input id="trail-slider" type="range" min="0" value="0">
+      <div id="trail-step"></div>
+    </div>
+  </section>
+  <aside id="panels">
+    <nav id="tabs"></nav>
+    <div id="panel"></div>
+  </aside>
+</main>
+<div id="busy" hidden>Running worlds…</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

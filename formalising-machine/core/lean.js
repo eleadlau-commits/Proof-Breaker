@@ -12,6 +12,7 @@
 
 import { walk, print } from './syntax.js';
 import { tuples, key } from './world.js';
+import { factsPossible } from './facts.js';
 
 const LEAN_KEYWORDS = new Set(['fun', 'let', 'have', 'show', 'from', 'at', 'by', 'do', 'then', 'else', 'if', 'match', 'with', 'end', 'in', 'open', 'namespace', 'section', 'variable', 'theorem', 'def', 'abbrev', 'structure', 'class', 'instance', 'where', 'deriving', 'import', 'Type', 'Prop', 'Sort', 'forall', 'exists', 'true', 'false', 'True', 'False', 'mut', 'return', 'for', 'unless', 'calc', 'universe', 'example', 'axiom', 'private', 'protected', 'noncomputable', 'partial', 'macro', 'syntax', 'notation', 'infix', 'prefix', 'postfix', 'local', 'scoped', 'attribute', 'mutual', 'inductive', 'opaque', 'set_option', 'λ', 'Fin', 'Nat', 'M']);
 export const ident = (s) => (LEAN_KEYWORDS.has(s) ? `${s}_` : s.replace(/'/g, '_'));
@@ -44,7 +45,11 @@ export function usesCounting(asts) {
 export function exportLean(claim, report, compiled) {
   const vocab = compiled.vocab;
   const asts = [...compiled.readings.map((r) => r.ast), ...compiled.context.map((c) => c.ast), ...compiled.bridges.map((b) => b.ast)];
-  const finite = usesCounting(asts);
+  // Hidden predicates (exceptions minimised by default readings) are not fields of Sig: a reading that
+  // uses them takes one bit mask per hidden predicate, and "can this happen" asks for some mask.
+  const hidden = new Set(vocab.predicates.filter((p) => p.hidden).map((p) => p.name));
+  for (const r of compiled.readings) for (const p of r.minimise || []) hidden.add(p);
+  const finite = usesCounting(asts) || hidden.size > 0;
   const ns = `Claim_${camel(claim.id)}`;
   const words = claim.words || [];
   const wordText = (at) => (at && at.length ? `"${[...new Set(at)].sort((a, b) => a - b).map((w) => words[w]).join(' ')}"` : '(no words: added)');
@@ -65,7 +70,9 @@ export function exportLean(claim, report, compiled) {
   L(`    ${claim.text}`);
   L(`  Core Lean 4 only. Every reading is a Prop over a signature \`Sig\`; every world the machine found`);
   L(`  is a concrete \`Sig\` with theorems proved by \`decide\`, so Lean's kernel re-checks each one.`);
-  if (finite) L(`  The claim counts, so every sort is finite here (things are \`Fin n\`): trail step "finiteness".`);
+  if (finite) L(`  The claim ${hidden.size ? 'minimises exceptions' : 'counts'}, so every sort is finite here (things are \`Fin n\`): trail step "finiteness".`);
+  if (hidden.size) L(`  Exceptions (${[...hidden].join(', ')}) are bit masks, not fields: "can happen" means some mask works, and
+  "follows" quantifies over every completion of the known facts, keeping only the minimal ones.`);
   L(`-/`);
   L('');
   L(PRELUDE.trim());
@@ -78,10 +85,11 @@ export function exportLean(claim, report, compiled) {
   for (const s of vocab.sorts) L(finite ? `  n${s.name} : Nat` : `  ${s.name} : Type`, `sort ${s.name}: ${wordText(conceptAt.get(s.name) && [...conceptAt.get(s.name)])}`);
   for (const c of vocab.constants) L(`  ${ident(c.name)} : ${fieldSortT(c.sort)}`, `constant ${c.name}`);
   for (const f of vocab.functions) L(`  ${ident(f.name)} : ${[...f.args.map(fieldSortT), fieldSortT(f.result)].join(' → ')}`, `function ${f.name}`);
-  for (const p of vocab.predicates) if (!p.def) L(`  ${ident(p.name)} : ${[...(p.args || []).map(fieldSortT), 'Prop'].join(' → ')}`, `predicate ${p.name}: ${wordText(conceptAt.get(p.name) && [...conceptAt.get(p.name)])}`);
+  const field = (p) => !p.def && !hidden.has(p.name);
+  for (const p of vocab.predicates) if (field(p)) L(`  ${ident(p.name)} : ${[...(p.args || []).map(fieldSortT), 'Prop'].join(' → ')}`, `predicate ${p.name}: ${wordText(conceptAt.get(p.name) && [...conceptAt.get(p.name)])}`);
   for (const s of vocab.sorts) if (s.ordered) L(`  lt_${s.name} : ${fieldSortT(s.name)} → ${fieldSortT(s.name)} → Prop`, `the order of ${s.name}`);
   if (finite) {
-    for (const p of vocab.predicates) if (!p.def) {
+    for (const p of vocab.predicates) if (field(p)) {
       const vs = (p.args || []).map((_, i) => `x${i}`);
       L(`  dec_${ident(p.name)} : ${vs.length ? `∀ ${vs.map((v, i) => `(${v} : ${fieldSortT(p.args[i])})`).join(' ')}, ` : ''}Decidable (${ident(p.name)}${vs.length ? ' ' + vs.join(' ') : ''})`, 'needed to count');
     }
@@ -89,7 +97,7 @@ export function exportLean(claim, report, compiled) {
   }
   L('');
   if (finite) {
-    for (const p of vocab.predicates) if (!p.def) L(`attribute [instance] Sig.dec_${ident(p.name)}`);
+    for (const p of vocab.predicates) if (field(p)) L(`attribute [instance] Sig.dec_${ident(p.name)}`);
     for (const s of vocab.sorts) if (s.ordered) L(`attribute [instance] Sig.dec_lt_${s.name}`);
     L('');
   }
@@ -106,6 +114,7 @@ export function exportLean(claim, report, compiled) {
       case 'true': return 'True';
       case 'false': return 'False';
       case 'atom': {
+        if (hidden.has(f.p)) return `(Nat.testBit h_${ident(f.p)} ${bitIndex(f.p, f.args.map(term))} = true)`;
         const head = defs.has(f.p) ? `${ident(f.p)} M` : `M.${ident(f.p)}`;
         return f.args.length ? `(${head} ${f.args.map(term).join(' ')})` : (defs.has(f.p) ? `(${head})` : head);
       }
@@ -138,6 +147,16 @@ export function exportLean(claim, report, compiled) {
     }
     throw new Error(`cannot export ${f.t}`);
   };
+  // Bit position of a tuple in a mask: mixed radix over the argument sorts' sizes.
+  const bitIndex = (pn, argTerms) => {
+    const p = vocab.predicates.find((x) => x.name === pn);
+    if (!argTerms.length) return '0';
+    let out = `${argTerms[argTerms.length - 1]}.val`;
+    for (let i = argTerms.length - 2; i >= 0; i--) out = `(${argTerms[i]}.val + M.n${p.args[i]} * ${out})`;
+    return out;
+  };
+  const hiddenIn = (f) => { const out = new Set(); walk(f, (n) => { if (n.t === 'atom' && hidden.has(n.p)) out.add(n.p); }); return [...vocab.predicates.filter((p) => out.has(p.name)).map((p) => p.name)]; };
+  const maskBits = (pn, M = 'M') => { const p = vocab.predicates.find((x) => x.name === pn); return (p.args || []).map((a) => `${M}.n${a}`).join(' * ') || '1'; };
   // Sort of a term, for < on ordered sorts.
   const sortOfVar = new Map();
   for (const f of asts) if (f) walk(f, (n) => { if (n.t === 'q') sortOfVar.set(n.v, n.sort); });
@@ -166,13 +185,24 @@ export function exportLean(claim, report, compiled) {
   L(`  ${ctxParts.length ? ctxParts.join(' ∧\n  ') : 'True'}`);
   L('');
 
+  const readingHidden = new Map();
   for (const r of compiled.readings) {
     if (!r.ast) continue;
     L(`/-- Reading ${r.id}${r.label ? ` (${r.label})` : ''}: ${(r.gloss || '').replace(/-\//g, '- /')}`);
     L(`    Core language: ${print(r.ast, { anchors: true })}`);
     L(`    Route: ${r.route || 'classical'}. Steps: ${(claim.trail || []).filter((s) => (s.refs?.readings || []).includes(r.id)).map((s) => s.id).join(', ') || 'none'}. -/`);
-    L(`abbrev reading${ident(r.id)} (M : Sig) : Prop :=`);
-    L(`  ${F(r.ast)}`);
+    const hs = hiddenIn(r.ast);
+    if (!hs.length) {
+      L(`abbrev reading${ident(r.id)} (M : Sig) : Prop :=`);
+      L(`  ${F(r.ast)}`);
+    } else {
+      L(`abbrev reading${ident(r.id)}At (M : Sig) ${hs.map((h) => `(h_${ident(h)} : Nat)`).join(' ')} : Prop :=`);
+      L(`  ${F(r.ast)}`);
+      L(`/-- Reading ${r.id} can be true in M: some choice of exceptions makes it true. -/`);
+      L(`abbrev reading${ident(r.id)} (M : Sig) : Prop :=`);
+      L(`  ${hs.map((h) => `∃ m_${ident(h)} : Fin (2 ^ (${maskBits(h)})),`).join(' ')} reading${ident(r.id)}At M ${hs.map((h) => `m_${ident(h)}.val`).join(' ')}`);
+    }
+    readingHidden.set(r.id, hs);
     L('');
   }
 
@@ -199,7 +229,7 @@ export function exportLean(claim, report, compiled) {
       }
       L(`  ${ident(f.name)} := fun ${vs.map((v, i) => `(${v} : ${fin(f.args[i])})`).join(' ')} => ${body}`);
     }
-    for (const p of vocab.predicates) if (!p.def) {
+    for (const p of vocab.predicates) if (field(p)) {
       const vs = (p.args || []).map((_, i) => `x${i}`);
       const set = new Set(w.world.preds[p.name] || []);
       const disj = [...set].sort().map((kk) => { const t = kk === '' ? [] : kk.split(',').map(Number); return t.length ? '(' + t.map((e, i) => `${vs[i]}.val = ${e}`).join(' ∧ ') + ')' : 'True'; });
@@ -208,7 +238,7 @@ export function exportLean(claim, report, compiled) {
     }
     for (const s of vocab.sorts) if (s.ordered) L(`  lt_${s.name} := fun a b => a.val < b.val`);
     if (finite) {
-      for (const p of vocab.predicates) if (!p.def) {
+      for (const p of vocab.predicates) if (field(p)) {
         const vs = (p.args || []).map((_, i) => `_x${i}`);
         L(`  dec_${ident(p.name)} := ${vs.length ? `fun ${vs.join(' ')} => ` : ''}inferInstance`);
       }
@@ -223,6 +253,81 @@ export function exportLean(claim, report, compiled) {
     L('');
   }
 
+  // Known-facts questions: "does the conclusion follow?" over every completion of the known facts.
+  const questions = collectFacts(report);
+  if (questions.length && (vocab.constants.length || vocab.functions.length)) {
+    L(`-- ${questions.length} known-facts question(s) not exported: constants and functions are not yet completed by masks.`);
+  } else if (questions.length) {
+    const ctxAsts = [...ctxItems.map((c) => c.ast), ...compiled.bridges.filter((b) => b.ast).map((b) => b.ast)];
+    let q = 0;
+    for (const sc of questions) {
+      q++;
+      const name = `q${q}`;
+      const sizes = sc.sizes;
+      const fixed = new Set(sc.fixed || []);
+      const facts = sc.facts || {};
+      const varying = vocab.predicates.filter((p) => field(p) && !fixed.has(p.name));
+      const bitsOf = (p) => (p.args || []).reduce((a, s2) => a * (sizes[s2] ?? 0), 1);
+      const lit = (p, vs) => { if (!vs.length) return '0'; let out = `${vs[vs.length - 1]}.val`; for (let i = vs.length - 2; i >= 0; i--) out = `(${vs[i]}.val + ${sizes[p.args[i]]} * ${out})`; return out; };
+      L(`/-- Question ${q}: ${(sc.description?.text || '').replace(/-\//g, '- /')}`);
+      L(`    Known: the ${[...fixed].join(', ') || 'no'} facts. Free: ${varying.map((p) => p.name).join(', ') || 'nothing'}, one bit mask each. -/`);
+      L(`abbrev ${name} ${varying.map((p) => `(a_${ident(p.name)} : Nat)`).join(' ')} : Sig where`);
+      for (const s2 of vocab.sorts) L(`  n${s2.name} := ${sizes[s2.name] ?? 0}`);
+      for (const p of vocab.predicates) if (field(p)) {
+        const vs = (p.args || []).map((_, i) => `x${i}`);
+        const binder = vs.map((v, i) => `(${v} : Fin ${sizes[p.args[i]] ?? 0})`).join(' ');
+        let body;
+        if (fixed.has(p.name)) {
+          const set = [...(facts[p.name] || [])].sort();
+          const disj = set.map((kk) => { const t = kk === '' ? [] : String(kk).split(',').map(Number); return t.length ? '(' + t.map((e, i) => `${vs[i]}.val = ${e}`).join(' ∧ ') + ')' : 'True'; });
+          body = disj.length ? disj.join(' ∨ ') : 'False';
+        } else body = `Nat.testBit a_${ident(p.name)} ${lit(p, vs)} = true`;
+        L(vs.length ? `  ${ident(p.name)} := fun ${binder} => ${body}` : `  ${ident(p.name)} := ${body}`);
+      }
+      for (const s2 of vocab.sorts) if (s2.ordered) L(`  lt_${s2.name} := fun a b => a.val < b.val`);
+      for (const p of vocab.predicates) if (field(p)) { const vs = (p.args || []).map((_, i) => `_x${i}`); L(`  dec_${ident(p.name)} := ${vs.length ? `fun ${vs.join(' ')} => ` : ''}inferInstance`); }
+      for (const s2 of vocab.sorts) if (s2.ordered) L(`  dec_lt_${s2.name} := fun _ _ => inferInstance`);
+      L('');
+      const cp = vocab.predicates.find((p) => p.name === sc.conclusion.pred);
+      const aArgs = varying.map((p) => `a_${ident(p.name)}.val`).join(' ');
+      const aBind = varying.map((p) => `∀ a_${ident(p.name)} : Fin ${2 ** bitsOf(p)},`).join(' ');
+      const conc = (M) => `${sc.conclusion.value === false ? '¬ ' : ''}(${M}).${ident(cp.name)} ${sc.conclusion.args.map((e, i) => `⟨${e}, by decide⟩`).join(' ')}`;
+      for (const r of compiled.readings) {
+        if (!r.ast || !(r.id in (sc.answers || {}))) continue;
+        const ans = sc.answers[r.id];
+        const hs = readingHidden.get(r.id) || [];
+        const M = `${name} ${aArgs}`.trim();
+        const possible = factsPossible(r.ast, ctxAsts, vocab, sizes, fixed, facts);
+        if (!possible) {
+          const hb = hs.map((h) => `∃ m_${ident(h)} : Fin ${2 ** bitsOf(vocab.predicates.find((p) => p.name === h))},`).join(' ');
+          const eb = varying.map((p) => `∃ a_${ident(p.name)} : Fin ${2 ** bitsOf(p)},`).join(' ');
+          L(`theorem ${name}_${ident(r.id)}_impossible : ¬ (${eb} ${hb} context (${M}) ∧ reading${ident(r.id)}${hs.length ? 'At' : ''} (${M}) ${hs.map((h) => `m_${ident(h)}.val`).join(' ')}) := by decide`, `the known facts cannot happen on reading ${r.id}, so nothing follows`);
+          continue;
+        }
+        let stmt;
+        if (!hs.length || !(r.minimise || []).length) {
+          const rd = hs.length ? `reading${ident(r.id)} (${M})` : `reading${ident(r.id)} (${M})`;
+          stmt = `${aBind} (context (${M}) ∧ ${rd}) → ${conc(M)}`;
+        } else {
+          const H = hs.map((h) => [h, 2 ** bitsOf(vocab.predicates.find((p) => p.name === h))]);
+          const ok = `${name}_ok_${ident(r.id)}`;
+          L(`abbrev ${ok} ${varying.map((p) => `(a_${ident(p.name)} : Nat)`).join(' ')} ${hs.map((h) => `(h_${ident(h)} : Nat)`).join(' ')} : Prop :=`);
+          L(`  context (${name} ${varying.map((p) => `a_${ident(p.name)}`).join(' ')}) ∧ reading${ident(r.id)}At (${name} ${varying.map((p) => `a_${ident(p.name)}`).join(' ')}) ${hs.map((h) => `h_${ident(h)}`).join(' ')}`);
+          const hB = H.map(([h, n]) => `∀ h_${ident(h)} : Fin ${n},`).join(' ');
+          const aB2 = varying.map((p) => `∀ b_${ident(p.name)} : Fin ${2 ** bitsOf(p)},`).join(' ');
+          const hB2 = H.map(([h, n]) => `∀ g_${ident(h)} : Fin ${n},`).join(' ');
+          const okA = `${ok} ${varying.map((p) => `a_${ident(p.name)}.val`).join(' ')} ${hs.map((h) => `h_${ident(h)}.val`).join(' ')}`;
+          const okB = `${ok} ${varying.map((p) => `b_${ident(p.name)}.val`).join(' ')} ${hs.map((h) => `g_${ident(h)}.val`).join(' ')}`;
+          const sub = hs.map((h) => `g_${ident(h)}.val &&& h_${ident(h)}.val = g_${ident(h)}.val`).join(' ∧ ');
+          const eq = hs.map((h) => `g_${ident(h)}.val = h_${ident(h)}.val`).join(' ∧ ');
+          stmt = `${aBind} ${hB} (${okA} ∧ (${aB2} ${hB2} ${okB} → ${sub} → ${eq})) → ${conc(M)}`;
+        }
+        L(`theorem ${name}_${ident(r.id)} : ${ans ? '' : '¬ '}(${stmt}) := by decide`, `reading ${r.id}: ${ans ? 'it follows' : 'it does not follow'}${(r.minimise || []).length ? ' (minimal worlds only)' : ''}`);
+      }
+      L('');
+    }
+  }
+
   for (const pr of claim.proofs || []) {
     if (pr.lean) { L(`/-- Proof: ${pr.title || ''} (proof steps: ${(pr.steps || []).map((s) => s.id).join(', ') || 'none'}). -/`); L(pr.lean.trim()); L(''); }
   }
@@ -234,6 +339,16 @@ export function exportLean(claim, report, compiled) {
 function fraction(q) {
   for (let b = 1; b <= 1000; b++) { const a = Math.round(q * b); if (Math.abs(a / b - q) < 1e-9) return [a, b]; }
   return [Math.round(q * 1000), 1000];
+}
+
+// The distinct known-facts questions in a report.
+export function collectFacts(report) {
+  const seen = new Map();
+  const add = (scene) => { if (scene && scene.kind === 'facts' && scene.conclusion) { const k = JSON.stringify([scene.sizes, scene.facts, scene.conclusion]); if (!seen.has(k)) seen.set(k, scene); } };
+  for (const r of report.readings) { add(r.holds); add(r.fails); }
+  for (const c of report.choices) { for (const s of c.splits) add(s.scene); if (c.best) add(c.best.scene); }
+  for (const ps of Object.values(report.pieces || {})) for (const p of ps) add(p.scene);
+  return [...seen.values()];
 }
 
 // The distinct worlds in a report, with the answers each reading gives.

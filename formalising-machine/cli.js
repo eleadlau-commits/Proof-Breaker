@@ -19,7 +19,7 @@ const load = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 
 function examples() {
   const dir = path.join(here, 'examples');
-  return fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => path.join(dir, f));
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.json') && f !== 'index.json').sort().map((f) => path.join(dir, f));
 }
 
 function printRoom(claim, r) {

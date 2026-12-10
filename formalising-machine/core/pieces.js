@@ -51,15 +51,24 @@ export function pieceName(n) {
 }
 
 // Find each piece's reason scene, with a minimal pair where one exists.
-export function reasons(formula, context, vocab, opts = {}) {
+export function reasons(formula, context, vocab, opts = {}, sem = null, meta = {}) {
   const out = [];
+  const T = (f, want) => ({ reading: f, want, minimise: meta.minimise, fixed: meta.fixed });
   for (const m of mutants(formula)) {
+    if (sem && sem.id !== 'situation') {
+      let s = sem.find([T(formula, true), T(m.mutant, false)], context, vocab, opts);
+      let readingSays = true;
+      if (!s.found) { s = sem.find([T(formula, false), T(m.mutant, true)], context, vocab, opts); readingSays = false; }
+      if (!s.found) { out.push({ piece: m.piece, label: m.label, idle: true, bound: s.bound, mutant: print(m.mutant) }); continue; }
+      out.push({ piece: m.piece, label: m.label, idle: false, scene: s.scene, readingSays, mutant: print(m.mutant), pair: null });
+      continue;
+    }
     let w = findWorld(vocab, [...context, formula, not(m.mutant)], opts);
     let readingSays = true;
     if (!w.found) { w = findWorld(vocab, [...context, not(formula), m.mutant], opts); readingSays = false; }
     if (!w.found) { out.push({ piece: m.piece, label: m.label, idle: true, bound: w.bound, mutant: print(m.mutant) }); continue; }
     const pair = minimalPair(w.world, formula, context, vocab);
-    out.push({ piece: m.piece, label: m.label, idle: false, world: w.world, readingSays, mutant: print(m.mutant), pair });
+    out.push({ piece: m.piece, label: m.label, idle: false, world: w.world, scene: { kind: 'world', world: w.world, sizes: w.world.sizes }, readingSays, mutant: print(m.mutant), pair });
   }
   return out;
 }
