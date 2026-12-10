@@ -33,6 +33,8 @@ export function fill(template, args) {
 }
 
 // Check a role template: one slot per argument, and the threaded words of the sentence appear in it.
+const AUX = new Set(['is', 'are', 'was', 'were', 'be', 'been', 'am', 'do', 'does', 'did']);
+
 export function checkTemplate(pred, words, threadedWords) {
   const errors = [];
   if (!pred.say) return errors;
@@ -43,6 +45,7 @@ export function checkTemplate(pred, words, threadedWords) {
   const lower = pred.say.toLowerCase();
   for (const w of threadedWords || []) {
     const word = (words[w] || '').toLowerCase().replace(/[^\p{L}\p{N}']/gu, '');
+    if (AUX.has(word)) continue; // forms of "be" and "do" change with the template's grammar
     if (word && !lower.includes(word) && !lower.split(/[^\p{L}\p{N}']+/u).some((t) => stem(t) === stem(word))) errors.push(`the template for ${pred.name} ("${pred.say}") does not use the sentence's word "${words[w]}"`);
   }
   return errors;
