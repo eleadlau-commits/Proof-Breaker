@@ -63,7 +63,8 @@ if (cmd === 'check') {
 } else if (cmd === 'lean-all') {
   fs.mkdirSync(file, { recursive: true });
   const manifest = {};
-  for (const f of [...examples(), ...evalClaims()]) {
+  const only = process.env.UFM_ONLY; // a comma-separated list of file names, for the tests
+  for (const f of [...examples(), ...evalClaims()].filter((f) => !only || only.split(',').includes(path.basename(f, '.json')))) {
     const claim = load(f);
     const r = runClaim(claim);
     const name = leanName(f);

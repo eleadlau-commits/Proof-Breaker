@@ -175,7 +175,7 @@ export function runClaim(claim, opts = {}) {
     const artefact = (res, want) => {
       if (res.found || sem.id !== 'situation') return undefined;
       const a = artefactCheck(vocab, [...ctx, want ? r.ast : not(r.ast)], { bound });
-      step({ kind: 'artefact', title: `Reading ${r.id}: "never ${want ? 'true' : 'false'}" ${a.artefact ? 'is an artefact of the cut-off' : a.unsettled ? 'could not be re-checked above the bound' : 'also holds above the bound'}`,
+      step({ kind: 'artefact', title: `Reading ${r.id}: "never ${want ? 'true' : 'false'}" ${a.artefact ? 'is an artefact of the cut-off' : a.unsettled ? 'could not be re-checked above the bound' : `also holds at ${sizesText([...a.tried].reverse().find((t) => t.result === 'none').sizes)}, the largest size re-checked`}`,
         why: a.tried.map((t) => `${sizesText(t.sizes)} (${t.label}): ${t.result === 'found' ? `a world where it is ${want ? 'true' : 'false'}` : t.result === 'budget' ? 'too large to search' : 'none'}`).join('; ') + '.', refs: { readings: [r.id] } });
       return { artefact: !!a.artefact, unsettled: a.unsettled, tried: a.tried, scene: a.artefact ? sceneOut({ kind: 'world', world: a.artefact.world, sizes: a.artefact.sizes }, vocab, readings, sem, ctx) : null };
     };

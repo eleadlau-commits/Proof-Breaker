@@ -82,13 +82,16 @@ export function artefactCheck(vocab, formulas, { bound = DEFAULT_BOUND, budget =
     return [s.name, r[0] === r[1] ? r[0] : f(r[1])];
   }));
   const out = { tried: [], artefact: null, unsettled: false };
-  for (const [label, f] of [['one more', (h) => h + 1], ['double', (h) => 2 * h]]) {
+  // One more, then keep doubling until a world appears or the problem outgrows the budget.
+  const steps = [['one more', (h) => h + 1]];
+  for (let k = 2; k <= 64; k *= 2) steps.push([k === 2 ? 'double' : `${k} times`, (h) => k * h]);
+  for (const [label, f] of steps) {
     const sizes = grow(f);
     if (out.tried.some((t) => JSON.stringify(t.sizes) === JSON.stringify(sizes))) continue;
     const w = findWorld(vocab, formulas, { sizes, budget, maxConflicts });
     out.tried.push({ label, sizes, result: w.found ? 'found' : w.budget ? 'budget' : 'none' });
     if (w.found) { out.artefact = { sizes, world: w.world }; break; }
-    if (w.budget) out.unsettled = true;
+    if (w.budget) { out.unsettled = out.tried.length === 1 || out.tried.every((t) => t.result === 'budget'); break; }
   }
   return out;
 }
