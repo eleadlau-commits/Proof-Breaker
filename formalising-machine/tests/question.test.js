@@ -28,3 +28,16 @@ test('rationals: with "two different numbers", the strict reading has no finite 
   assert.ok(flag);
   assert.match(flag.text, /inconsistent, or it needs an infinite domain \(bounded search cannot tell which\)/);
 });
+
+test('group: the abelian misreading is split off by a 6-element group, and that is the first question', () => {
+  const r = runClaim(load('group-own-inverse'));
+  assert.equal(r.question.kind, 'choice');
+  assert.equal(r.question.scene.sizes.G, 6);
+  assert.equal(r.question.scene.answers.Ab, false);
+  assert.equal(r.question.scene.answers.Sq, true);
+  // Theorems get hypothesis necessity, not idle pieces.
+  const sq = r.pieces.Sq;
+  assert.ok(sq.every((p) => p.hypothesis));
+  assert.ok(sq.some((p) => p.needed) && sq.some((p) => !p.needed));
+  for (const ps of Object.values(r.pieces)) for (const p of ps) if (p.idle) assert.ok(!p.unsettled);
+});

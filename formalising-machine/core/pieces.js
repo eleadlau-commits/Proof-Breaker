@@ -59,14 +59,15 @@ export function reasons(formula, context, vocab, opts = {}, sem = null, meta = {
       let s = sem.find([T(formula, true), T(m.mutant, false)], context, vocab, opts);
       let readingSays = true;
       if (!s.found) { s = sem.find([T(formula, false), T(m.mutant, true)], context, vocab, opts); readingSays = false; }
-      if (!s.found) { out.push({ piece: m.piece, label: m.label, idle: true, bound: s.bound, mutant: print(m.mutant) }); continue; }
+      if (!s.found) { out.push({ piece: m.piece, label: m.label, idle: !s.budget, unsettled: !!s.budget, bound: s.bound, mutant: print(m.mutant) }); continue; }
       out.push({ piece: m.piece, label: m.label, idle: false, scene: s.scene, readingSays, mutant: print(m.mutant), pair: null });
       continue;
     }
     let w = findWorld(vocab, [...context, formula, not(m.mutant)], opts);
     let readingSays = true;
     if (!w.found) { w = findWorld(vocab, [...context, not(formula), m.mutant], opts); readingSays = false; }
-    if (!w.found) { out.push({ piece: m.piece, label: m.label, idle: true, bound: w.bound, mutant: print(m.mutant) }); continue; }
+    // Idle only when the whole bound was searched; a search that ran out of budget settles nothing.
+    if (!w.found) { out.push({ piece: m.piece, label: m.label, idle: !w.budget, unsettled: !!w.budget, bound: w.bound, mutant: print(m.mutant) }); continue; }
     const pair = minimalPair(w.world, formula, context, vocab);
     out.push({ piece: m.piece, label: m.label, idle: false, world: w.world, scene: { kind: 'world', world: w.world, sizes: w.world.sizes }, readingSays, mutant: print(m.mutant), pair });
   }
@@ -111,3 +112,24 @@ export function apply(world, changes) {
 }
 
 export { and };
+
+// For a reading that is a theorem (true in every world), mutating pieces mostly finds nothing: every
+// weakening of a theorem's hypotheses can stay a theorem. The informative question is which hypotheses
+// the theorem needs. Drop each conjunct of the "if" part and look for a counterexample.
+export function hypotheses(formula, context, vocab, opts = {}) {
+  let f = formula;
+  const vars = [];
+  while (f.t === 'q' && f.q === 'forall' && !f.restrict) { vars.push(f); f = f.body; }
+  if (f.t !== 'imp') return null;
+  const parts = [];
+  const flat = (x) => { if (x.t === 'and') { flat(x.a); flat(x.b); } else parts.push(x); };
+  flat(f.a);
+  if (parts.length < 2) return null;
+  const wrap = (body) => vars.reduceRight((acc, q) => ({ ...q, body: acc }), body);
+  return parts.map((h, i) => {
+    const rest = parts.filter((_, j) => j !== i).reduce((acc, x) => (acc ? and(acc, x) : x), null);
+    const weaker = wrap({ t: 'imp', a: rest, b: f.b });
+    const w = findWorld(vocab, [...context, not(weaker)], opts);
+    return { piece: h.id, text: print(h), needed: w.found, unsettled: !w.found && !!w.budget, world: w.found ? w.world : null, bound: w.bound, certified: w.certified };
+  });
+}

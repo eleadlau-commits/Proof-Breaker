@@ -424,15 +424,21 @@ function renderScenes() {
     if (!reading.fails.none) cards.push({ label: `Reading ${reading.id} fails`, scene: reading.fails });
     else cards.push({ label: `Reading ${reading.id} never fails ${boundStr(reading.fails.bound)}`, none: true, certified: reading.fails.certified });
     for (const p of r.pieces[reading.id] || []) {
-      if (p.idle) cards.push({ label: `"${p.name}" is idle: no scene needs it ${boundStr(p.bound)}`, none: true, idle: true });
-      else cards.push({ label: `Why "${p.name}" (${p.label})`, scene: p.scene, pair: p.pair });
+      const words = p.at?.length ? p.at.map((i) => r.words[i]).join(' ') : p.name;
+      if (p.hypothesis) {
+        if (p.needed) cards.push({ label: `The theorem needs "${words}": without it, this is a counterexample`, scene: p.scene });
+        else if (p.unsettled) cards.push({ label: `Without "${words}": not settled ${boundStr(p.bound)}`, none: true, neutral: true });
+        else cards.push({ label: `"${words}" is not needed ${boundStr(p.bound)}: the other conditions already give the conclusion`, none: true, certified: p.certified, neutral: true });
+      } else if (p.unsettled) cards.push({ label: `"${words}": not settled ${boundStr(p.bound)} (the search ran out of budget, so nothing is concluded)`, none: true, neutral: true });
+      else if (p.idle) cards.push({ label: `"${words}" is idle: no scene needs it ${boundStr(p.bound)}`, none: true, idle: true });
+      else cards.push({ label: `Without "${words}", the sentence would ${p.readingSays ? 'rule out' : 'allow'} this scene (it says ${p.readingSays ? 'yes' : 'no'} here)`, scene: p.scene, pair: p.pair });
     }
   }
   for (const c of cards) {
     const judged = c.scene && (S.claim.verdicts || []).filter((v) => sceneId(v.scene) === sceneId(c.scene));
     const card = el('div', { class: `scene-card glass ${S.scene === c ? 'sel' : ''} ${c.conflict ? 'conflict' : ''}`, onclick: () => { if (c.scene) { S.scene = c; S.tab = 'Scene'; renderTabs(); renderPanel(); } } },
       el('div', { class: 'lbl' }, c.label),
-      c.scene ? drawScene(c.scene, r.vocab, { small: true }) : el('div', { class: c.idle ? 'err' : 'ok', style: 'font-size:12px' }, c.none ? (c.certified ? 'Certified by the independent proof checker.' : 'Within the search bound.') : ''),
+      c.scene ? drawScene(c.scene, r.vocab, { small: true }) : el('div', { class: c.idle ? 'err' : c.neutral ? 'alt' : 'ok', style: 'font-size:12px' }, c.none ? (c.certified ? 'Certified by the independent proof checker.' : 'Within the search bound.') : ''),
       c.scene ? el('div', { class: 'ans' }, ...Object.entries(c.scene.answers || {}).map(([k, v]) => el('span', { class: v ? 'y' : 'n' }, `${k}:${v ? 'yes' : 'no'} `))) : null,
       judged && judged.length ? el('div', { class: 'judged' }, judged.map((v) => `${v.by}: ${v.answer}`).join(' · ')) : null);
     box.append(card);

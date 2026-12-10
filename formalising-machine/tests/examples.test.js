@@ -19,7 +19,9 @@ for (const f of index.files) {
     reports[claim.id] = r;
     assert.deepEqual(r.errors, [], 'compile errors');
     for (const s of r.trail) for (const c of s.checks || []) assert.equal(c.ok, true, `${s.id}: ${JSON.stringify(c.claim)} — ${c.why}`);
-    for (const ro of r.readings) assert.ok(ro.coverage.value >= 0.99, `${ro.id} leaves words without a thread: ${ro.coverage.gaps}`);
+    // A reading kept as a known misreading may lose words: its gaps show exactly what it drops.
+    const mis = new Set((claim.readings || []).filter((x) => x.misreading).map((x) => x.id));
+    for (const ro of r.readings) if (!mis.has(ro.id)) assert.ok(ro.coverage.value >= 0.99, `${ro.id} leaves words without a thread: ${ro.coverage.gaps}`);
     const lean = exportLean(claim, r, compileClaim(claim));
     assert.match(lean, /theorem/);
   });

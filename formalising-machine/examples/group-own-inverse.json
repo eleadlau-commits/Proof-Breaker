@@ -95,10 +95,14 @@
         {
           "id": "inv",
           "label": "an inverse function with inv(x) = x"
+        },
+        {
+          "id": "none",
+          "label": "nothing about its own inverse (a misreading: then every group would be abelian)"
         }
       ],
       "star": "square",
-      "why": "Both are standard. The first needs no inverse function; the second states the group's inverses explicitly. The machine checks they agree (both are theorems)."
+      "why": "Both are standard. The first needs no inverse function; the second states the group's inverses explicitly. The machine checks they agree (both are theorems). A third option drops \"its own inverse\" altogether; it is kept as a known misreading, because then the claim says every group is abelian, which is false: the smallest counterexample has 6 elements."
     }
   ],
   "readings": [
@@ -119,6 +123,16 @@
       "route": "maths",
       "formula": "((forall x:G. forall y:G. forall z:G. op(op(x, y), z) = op(x, op(y, z))) & ((forall x:G. op(e, x) = x) & ((forall x:G. op(x, e) = x) & ((forall x:G. op(x, inv(x)) = e & op(inv(x), x) = e) & (forall@4 x:G@5. inv@9(x) =@6+7+8 x))))) ->@1+2+3 forall x:G. forall y:G. op(x, y) =@10+11 op(y, x)",
       "gloss": "If op is a group operation with inverses and every element is its own inverse, op is commutative."
+    },
+    {
+      "id": "Ab",
+      "choices": {
+        "inverse": "none"
+      },
+      "route": "maths",
+      "formula": "((forall x:G. forall y:G. forall z:G. op(op(x, y), z) = op(x, op(y, z))) & ((forall x:G. op(e, x) = x) & ((forall x:G. op(x, e) = x) & (forall x:G. op(x, inv(x)) = e & op(inv(x), x) = e)))) ->@1+2+3 forall x:G. forall y:G. op(x, y) =@10+11 op(y, x)",
+      "gloss": "A misreading that loses \"its own inverse\": every group is commutative.",
+      "misreading": true
     }
   ],
   "bridges": [],

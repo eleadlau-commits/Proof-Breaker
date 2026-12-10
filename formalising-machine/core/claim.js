@@ -7,16 +7,17 @@ import { normaliseVocab, checkVocab, checkFormula, usedNames } from './vocab.js'
 import { findWorld, not, boundText, DEFAULT_BOUND } from './worlds.js';
 import { worldToJSON, worldFromJSON, evaluate } from './world.js';
 import { describe, checkTemplate } from './describe.js';
-import { reasons, pieceName } from './pieces.js';
+import { reasons, pieceName, hypotheses } from './pieces.js';
 import { ROUTES, rankRoutes, routeById, VIEWS } from './routes.js';
 import { proposeSlots } from './context.js';
 import { semanticsFor } from './semantics.js';
 import { describeFacts } from './facts.js';
 
 export const FORMAT = 'ufm/1';
-// Reasons for pieces are small scenes; their search stops at 4 of each kind even where a sort allows
-// more, so a large maths stand-in stays fast (the bound is reported with every idle piece).
-const PIECE_CAP = 4;
+// Pieces are searched over the reading's whole bound, with a fixed SAT budget per search (deterministic,
+// so CI and the browser get the same room); a search that hits the budget is "not settled", never "idle".
+const PIECE_CONFLICTS = 2_000;
+const PIECE_GROUND = 150_000;
 
 export const STOP_WORDS = new Set(['the', 'a', 'an', ',', '.', ';', ':', '!', '?']);
 
@@ -240,15 +241,33 @@ export function runClaim(claim, opts = {}) {
       step({ kind: 'pieces', title: `Reading ${r.id}: pieces not analysed`, why: 'The reading can never hold, so every change to a piece that keeps it impossible looks idle. The reason it fails is shown instead (the conflict, or the context).', refs: { readings: [r.id] } });
       continue;
     }
-    const rs = reasons(r.ast, ctx, vocab, { bound, cap: PIECE_CAP }, sem, r);
+    const ro = readingOut.find((x) => x.id === r.id);
+    // A theorem (true in every world): ask which hypotheses it needs instead of mutating pieces.
+    if (sem.id === 'situation' && ro?.fails.none) {
+      const hs = hypotheses(r.ast, ctx, vocab, { bound, maxConflicts: PIECE_CONFLICTS, budget: PIECE_GROUND, certify: true });
+      if (hs) {
+        const nodes = new Map(); walk(r.ast, (n) => nodes.set(n.id, n));
+        pieceOut[r.id] = hs.map((h) => ({ piece: h.piece, name: `hypothesis ${h.text}`, at: nodes.get(h.piece)?.at || [], label: `drop "${h.text}"`, hypothesis: true,
+          needed: h.needed, idle: false, unsettled: h.unsettled, bound: h.bound, certified: h.certified,
+          scene: h.world ? sceneOut({ kind: 'world', world: h.world, sizes: h.world.sizes }, vocab, readings, sem, ctx) : null, pair: null }));
+        const need = hs.filter((h) => h.needed).length;
+        step({ kind: 'pieces', title: `Reading ${r.id} is a theorem: ${need} of ${hs.length} hypotheses are needed`,
+          why: hs.map((h) => (h.needed ? `Without "${h.text}" there is a counterexample with ${sizesText(h.world.sizes)}.` : h.unsettled ? `Without "${h.text}": not settled ${boundText(h.bound)}.` : `"${h.text}" is not needed ${boundText(h.bound)}${h.certified ? ' (certified)' : ''}: the others already give the conclusion.`)).join(' '), refs: { readings: [r.id] } });
+        continue;
+      }
+    }
+    const rs = reasons(r.ast, ctx, vocab, { bound, maxConflicts: PIECE_CONFLICTS, budget: PIECE_GROUND }, sem, r);
     const nodes = new Map(); walk(r.ast, (n) => nodes.set(n.id, n));
-    pieceOut[r.id] = rs.map((x) => ({ piece: x.piece, name: pieceName(nodes.get(x.piece)), at: nodes.get(x.piece)?.at || [], label: x.label, idle: x.idle, mutant: x.mutant, readingSays: x.readingSays,
+    pieceOut[r.id] = rs.map((x) => ({ piece: x.piece, name: pieceName(nodes.get(x.piece)), at: nodes.get(x.piece)?.at || [], label: x.label, idle: x.idle, unsettled: !!x.unsettled, mutant: x.mutant, readingSays: x.readingSays,
       scene: x.scene ? sceneOut(x.scene, vocab, readings, sem, ctx) : null,
       pair: x.pair ? { scene: sceneOut({ kind: 'world', world: x.pair.world, sizes: x.pair.world.sizes }, vocab, readings, sem, ctx), changes: x.pair.changes } : null,
       bound: x.bound }));
     const idle = rs.filter((x) => x.idle);
-    step({ kind: 'pieces', title: `Reading ${r.id}: ${rs.length - idle.length} of ${rs.length} pieces have a reason${idle.length ? `; ${idle.length} idle` : ''}`,
-      why: idle.length ? `Idle (no scene tells the reading from "${idle.map((x) => x.label).join('", "')}" ${boundText(idle[0].bound)}): a sign the piece does nothing.` : 'Every piece changes what the reading says in some scene.', refs: { readings: [r.id] } });
+    const open = rs.filter((x) => x.unsettled);
+    step({ kind: 'pieces', title: `Reading ${r.id}: ${rs.length - idle.length - open.length} of ${rs.length} pieces have a reason${idle.length ? `; ${idle.length} idle` : ''}${open.length ? `; ${open.length} not settled` : ''}`,
+      why: [idle.length ? `Idle (no scene tells the reading from "${idle.map((x) => x.label).join('", "')}" ${boundText(idle[0].bound)}, the whole bound searched): a sign the piece does nothing.` : '',
+        open.length ? `Not settled ("${open.map((x) => x.label).join('", "')}"): the search ran out of budget before the bound, so nothing is concluded.` : '',
+        !idle.length && !open.length ? 'Every piece changes what the reading says in some scene.' : ''].filter(Boolean).join(' '), refs: { readings: [r.id] } });
   }
 
   // Choice points: split the options.

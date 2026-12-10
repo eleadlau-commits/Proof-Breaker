@@ -31,7 +31,7 @@ export function sizeVectors(vocab, bound = DEFAULT_BOUND, overrides = {}, cap = 
 // Find a world where every formula holds. Returns
 //   { found: true, world, sizes, tried }               or
 //   { found: false, bound, tried, certified, budget }  (certified: every size's "none" checked by DRUP)
-export function findWorld(vocab, formulas, { bound = DEFAULT_BOUND, sizes = null, certify = false, budget, cap = Infinity } = {}) {
+export function findWorld(vocab, formulas, { bound = DEFAULT_BOUND, sizes = null, certify = false, budget, cap = Infinity, maxConflicts } = {}) {
   const vectors = sizes ? [sizes] : sizeVectors(vocab, bound, {}, cap);
   const tried = [];
   let certified = true; let overBudget = false;
@@ -44,7 +44,7 @@ export function findWorld(vocab, formulas, { bound = DEFAULT_BOUND, sizes = null
       if (e instanceof BudgetError) { tried.push({ sizes: sz, result: 'budget' }); overBudget = true; certified = false; continue; }
       throw e;
     }
-    const r = solve(g.n, g.clauses, { log: certify });
+    const r = solve(g.n, g.clauses, maxConflicts ? { log: certify, maxConflicts } : { log: certify });
     if (r.sat === null) { tried.push({ sizes: sz, result: 'budget' }); overBudget = true; certified = false; continue; }
     if (r.sat) {
       const world = g.decode(r.model);
