@@ -1,0 +1,289 @@
+{
+  "format": "ufm/1",
+  "id": "see-you-tomorrow",
+  "text": "I will see you here tomorrow.",
+  "domain": "everyday, conversation",
+  "words": [
+    "I",
+    "will",
+    "see",
+    "you",
+    "here",
+    "tomorrow",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "indexical"
+    ],
+    "skipped": [
+      {
+        "route": "temporal",
+        "why": "Used inside the indexical readings, not as a reading of its own: \"tomorrow\" is the day after the day it is said, on an ordered sort of days."
+      },
+      {
+        "route": "classical",
+        "why": "Without the context of saying it, \"I\", \"you\", \"here\" and \"tomorrow\" pick out nothing; the indexical route supplies them as constants and is used instead."
+      },
+      {
+        "route": "performative",
+        "why": "Read as a statement about what will happen, not as a promise; \"I promise to see you\" would be the performative."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Person",
+        "gloss": "person",
+        "names": [
+          "Sam",
+          "Kim"
+        ],
+        "size": [
+          2,
+          2
+        ],
+        "plural": "people"
+      },
+      {
+        "name": "Place",
+        "gloss": "place",
+        "names": [
+          "the office",
+          "the café",
+          "the station"
+        ],
+        "size": [
+          1,
+          3
+        ]
+      },
+      {
+        "name": "Day",
+        "gloss": "day",
+        "ordered": true,
+        "unit": "day",
+        "size": [
+          2,
+          3
+        ]
+      }
+    ],
+    "constants": [
+      {
+        "name": "speaker",
+        "sort": "Person",
+        "say": "the speaker"
+      },
+      {
+        "name": "addressee",
+        "sort": "Person",
+        "say": "the listener"
+      },
+      {
+        "name": "now",
+        "sort": "Day",
+        "say": "the day it is said"
+      }
+    ],
+    "functions": [
+      {
+        "name": "loc",
+        "args": [
+          "Person"
+        ],
+        "result": "Place",
+        "say": "{0} is at {1} when the words are said",
+        "gloss": "where person p is at the moment of speaking"
+      }
+    ],
+    "predicates": [
+      {
+        "name": "meet",
+        "args": [
+          "Day",
+          "Place"
+        ],
+        "say": "I (the speaker) see you (the listener) at {1} on {0}",
+        "short": "see you at {1}",
+        "gloss": "on day d, the speaker sees the listener at place p"
+      },
+      {
+        "name": "nextDay",
+        "args": [
+          "Day",
+          "Day"
+        ],
+        "gloss": "e is the day after d",
+        "def": {
+          "params": [
+            "d",
+            "e"
+          ],
+          "body": "d < e & ~exists x:Day. d < x & x < e"
+        }
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "participants",
+      "text": "The speaker and the listener are two different people.",
+      "formula": "speaker != addressee",
+      "status": "assumed",
+      "why": "\"I\" and \"you\" in one sentence are two people. The machine finds it changes no conclusion; it is kept so every scene shows both of them."
+    },
+    {
+      "id": "c2",
+      "slot": "place",
+      "text": "The words may reach the listener somewhere other than where they are said (a phone call, a voice message).",
+      "status": "assumed",
+      "why": "Only then can the speaker's place and the listener's place differ; face to face the two readings coincide."
+    }
+  ],
+  "choices": [
+    {
+      "id": "here",
+      "at": [
+        4
+      ],
+      "title": "On a phone call between two places, which place is \"here\"?",
+      "options": [
+        {
+          "id": "speaker",
+          "label": "where the speaker is"
+        },
+        {
+          "id": "listener",
+          "label": "where the listener is"
+        }
+      ],
+      "star": "speaker",
+      "why": "\"Here\" is fixed by the speaker: on the phone, \"come here\" means come to me. The listener's place is kept because in messages written for a reader (\"I will see you here\" on a note left at a desk) \"here\" is where the words are received."
+    }
+  ],
+  "readings": [
+    {
+      "id": "SpeakerHere",
+      "choices": {
+        "here": "speaker"
+      },
+      "route": "indexical",
+      "formula": "exists@1 d:Day. nextDay@5(now, d) & meet@0+2+3(d, loc@4(speaker))",
+      "gloss": "On the day after the day it is said, the speaker sees the listener at the place where the speaker is when saying it."
+    },
+    {
+      "id": "ListenerHere",
+      "choices": {
+        "here": "listener"
+      },
+      "route": "indexical",
+      "formula": "exists@1 d:Day. nextDay@5(now, d) & meet@0+2+3(d, loc@4(addressee))",
+      "gloss": "On the day after the day it is said, the speaker sees the listener at the place where the listener is when hearing it."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "The whole sentence first stands as one statement S, true or false only once we know who says it, to whom, where and when.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "Context words become constants",
+      "why": "\"I\" is the speaker, \"you\" the listener (written into the template of meet), \"tomorrow\" is the day after the day it is said (the constant now), and \"here\" is the place of one of the two people at the moment of speaking (loc). Days are ordered so \"the day after\" can be defined.",
+      "alternatives": [
+        {
+          "option": "\"Tomorrow\" counted from when the message is heard, not said",
+          "whyNot": "Matters only for recorded messages heard on a later day; the choice kept here is about places, and the day is counted from saying it in both readings."
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "finiteness",
+      "title": "Two people, up to three places and three days",
+      "why": "Two places are enough to separate the speaker's from the listener's; three days let \"the day after\" differ from \"some later day\".",
+      "refs": {
+        "words": [
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Whose \"here\"",
+      "why": "When the two people are in different places, seeing the listener at one place and not the other splits the readings.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "SpeakerHere",
+          "b": "ListenerHere"
+        }
+      ],
+      "refs": {
+        "words": [
+          4
+        ],
+        "readings": [
+          "SpeakerHere",
+          "ListenerHere"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "context",
+      "title": "Two different people",
+      "why": "Kept for readable scenes; checked to carry no weight.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c1"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "star",
+      "title": "Star the speaker's \"here\"",
+      "why": "In spoken use \"here\" is anchored to the speaker's position.",
+      "refs": {
+        "readings": [
+          "SpeakerHere"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

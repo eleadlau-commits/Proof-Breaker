@@ -4,7 +4,7 @@
 
 import { parse, print, anchorsOf, walk } from './syntax.js';
 import { normaliseVocab, checkVocab, checkFormula, usedNames } from './vocab.js';
-import { findWorld, not, boundText, DEFAULT_BOUND } from './worlds.js';
+import { findWorld, not, boundText, DEFAULT_BOUND, artefactCheck } from './worlds.js';
 import { worldToJSON, worldFromJSON, evaluate } from './world.js';
 import { describe, checkTemplate } from './describe.js';
 import { reasons, pieceName, hypotheses } from './pieces.js';
@@ -171,9 +171,18 @@ export function runClaim(claim, opts = {}) {
     const holds = sem.find([T(r, true)], ctx, vocab, qopts);
     const fails = sem.find([T(r, false)], ctx, vocab, qopts);
     const cov = coverage(claim, r.ast);
+    // A "never" up to the bound is re-checked above the bound (one more, then double).
+    const artefact = (res, want) => {
+      if (res.found || sem.id !== 'situation') return undefined;
+      const a = artefactCheck(vocab, [...ctx, want ? r.ast : not(r.ast)], { bound });
+      step({ kind: 'artefact', title: `Reading ${r.id}: "never ${want ? 'true' : 'false'}" ${a.artefact ? 'is an artefact of the cut-off' : a.unsettled ? 'could not be re-checked above the bound' : 'also holds above the bound'}`,
+        why: a.tried.map((t) => `${sizesText(t.sizes)} (${t.label}): ${t.result === 'found' ? `a world where it is ${want ? 'true' : 'false'}` : t.result === 'budget' ? 'too large to search' : 'none'}`).join('; ') + '.', refs: { readings: [r.id] } });
+      return { artefact: !!a.artefact, unsettled: a.unsettled, tried: a.tried, scene: a.artefact ? sceneOut({ kind: 'world', world: a.artefact.world, sizes: a.artefact.sizes }, vocab, readings, sem, ctx) : null };
+    };
+    const hArt = artefact(holds, true), fArt = artefact(fails, false);
     readingOut.push({ id: r.id, route: r.route || 'classical', view: r.view, formula: print(r.ast), anchored: print(r.ast, { anchors: true }), gloss: r.gloss, label: r.label, choices: r.choices || {},
-      holds: holds.found ? sceneOut(holds.scene, vocab, readings, sem, ctx) : { none: true, bound: holds.bound, certified: holds.certified },
-      fails: fails.found ? sceneOut(fails.scene, vocab, readings, sem, ctx) : { none: true, bound: fails.bound, certified: fails.certified },
+      holds: holds.found ? sceneOut(holds.scene, vocab, readings, sem, ctx) : { none: true, bound: holds.bound, certified: holds.certified, cutoff: hArt },
+      fails: fails.found ? sceneOut(fails.scene, vocab, readings, sem, ctx) : { none: true, bound: fails.bound, certified: fails.certified, cutoff: fArt },
       coverage: cov, used: [...usedNames(r.ast, vocab)] });
     step({ kind: 'run', title: `Reading ${r.id}: ${holds.found ? 'can be true' : 'never true ' + boundText(holds.bound)}, ${fails.found ? 'can be false' : 'never false ' + boundText(fails.bound)}`,
       why: `Searched worlds from size 1 upward${holds.found ? `; first world where it holds has ${sizesText(holds.scene.sizes)}` : ''}${fails.found ? `; first where it fails has ${sizesText(fails.scene.sizes)}` : ''}.${(!holds.found || !fails.found) ? ((holds.certified ?? fails.certified) ? ' The "none" is certified by the independent proof checker.' : '') : ''}`,

@@ -72,3 +72,23 @@ export function boundText(bound) {
   const parts = Object.entries(bound).map(([s, n]) => `${n} ${s}`);
   return parts.length ? `up to ${parts.join(', ')}` : 'at every size tried';
 }
+
+// The cut-off artefact check. A "none up to the bound" may be an artefact of the bound ("at most 3
+// things" never fails up to 3). Re-search at one size above each sort's bound, and at double it; a world
+// found there means the "none" was an artefact. Sorts whose size the claim fixes exactly are kept.
+export function artefactCheck(vocab, formulas, { bound = DEFAULT_BOUND, budget = 150_000, maxConflicts = 20_000 } = {}) {
+  const grow = (f) => Object.fromEntries(vocab.sorts.map((s) => {
+    const r = s.size ?? [1, bound];
+    return [s.name, r[0] === r[1] ? r[0] : f(r[1])];
+  }));
+  const out = { tried: [], artefact: null, unsettled: false };
+  for (const [label, f] of [['one more', (h) => h + 1], ['double', (h) => 2 * h]]) {
+    const sizes = grow(f);
+    if (out.tried.some((t) => JSON.stringify(t.sizes) === JSON.stringify(sizes))) continue;
+    const w = findWorld(vocab, formulas, { sizes, budget, maxConflicts });
+    out.tried.push({ label, sizes, result: w.found ? 'found' : w.budget ? 'budget' : 'none' });
+    if (w.found) { out.artefact = { sizes, world: w.world }; break; }
+    if (w.budget) out.unsettled = true;
+  }
+  return out;
+}

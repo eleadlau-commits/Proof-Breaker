@@ -1,0 +1,309 @@
+{
+  "format": "ufm/1",
+  "id": "late-cancel-fee",
+  "text": "If you cancel late, you must pay a fee.",
+  "domain": "law, contract",
+  "words": [
+    "If",
+    "you",
+    "cancel",
+    "late",
+    ",",
+    "you",
+    "must",
+    "pay",
+    "a",
+    "fee",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "deontic-dyadic",
+      "deontic"
+    ],
+    "skipped": [
+      {
+        "route": "classical",
+        "why": "As a plain fact (\"everyone who cancels late pays\") one unpaid fee would make the rule false instead of broken; the outcome readings below keep it a rule."
+      },
+      {
+        "route": "indexical",
+        "why": "\"You\" is any customer the clause binds, not one addressee in a conversation; one customer per outcome is enough."
+      },
+      {
+        "route": "temporal",
+        "why": "\"Late\" is used only as a yes-or-no fact about the cancelling; no times are compared in the readings."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Outcome",
+        "gloss": "possible outcome",
+        "names": [
+          "A",
+          "B",
+          "C"
+        ],
+        "size": [
+          1,
+          3
+        ],
+        "role": "outcomes",
+        "rank": "better"
+      }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "late",
+        "args": [
+          "Outcome"
+        ],
+        "say": "in {0}, you cancel late",
+        "sayNot": "in {0}, you do not cancel late",
+        "short": "cancel late",
+        "shortNot": "no late cancelling",
+        "gloss": "in outcome o, you cancel late"
+      },
+      {
+        "name": "pays",
+        "args": [
+          "Outcome"
+        ],
+        "say": "in {0}, you pay a fee",
+        "sayNot": "in {0}, you pay no fee",
+        "short": "pay a fee",
+        "shortNot": "no fee",
+        "gloss": "in outcome o, you pay the fee"
+      },
+      {
+        "name": "better",
+        "args": [
+          "Outcome",
+          "Outcome"
+        ],
+        "say": "the rule prefers outcome {0} to outcome {1}",
+        "gloss": "the rule ranks u above v"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "ranking",
+      "text": "The rule's preference is a strict order: no outcome is preferred to itself, and preference chains.",
+      "formula": "(forall u:Outcome. ~better(u, u)) & (forall u:Outcome. forall v:Outcome. forall w:Outcome. better(u, v) & better(v, w) -> better(u, w))",
+      "status": "assumed",
+      "why": "\"Preferred\" should behave like a ranking. Kept although the machine finds it changes no conclusion here, so that scenes never show an outcome preferred to itself."
+    }
+  ],
+  "choices": [
+    {
+      "id": "scope",
+      "at": [
+        0,
+        6
+      ],
+      "title": "Does the rule only compare outcomes where you have already cancelled late?",
+      "options": [
+        {
+          "id": "given",
+          "label": "yes: once you have cancelled late, paying is better than not paying"
+        },
+        {
+          "id": "wide",
+          "label": "no: keeping \"late means a fee\" is better than breaking it, across all outcomes"
+        }
+      ],
+      "star": "given",
+      "why": "A fee clause says what is owed after the late cancelling has happened (the dyadic reading: \"must\" given \"if\"). The wide reading makes not cancelling late at all exactly as good as cancelling late and paying, and better than cancelling late without paying, which says something about outcomes the clause does not address."
+    },
+    {
+      "id": "breach",
+      "at": [
+        3,
+        9
+      ],
+      "title": "Is cancelling late itself against the rule, or only a thing that costs a fee?",
+      "options": [
+        {
+          "id": "price",
+          "label": "allowed, at the price of a fee"
+        },
+        {
+          "id": "penalty",
+          "label": "against the rule; the fee is the penalty"
+        }
+      ],
+      "star": "price",
+      "why": "Late-cancellation fees in bookings are usually a price for a permitted choice: the clause does not tell you not to cancel late. The penalty reading is kept because some clauses do use fees as sanctions for a breach."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Given",
+      "choices": {
+        "scope": "given",
+        "breach": "price"
+      },
+      "route": "deontic-dyadic",
+      "formula": "forall@6 u:Outcome. forall v:Outcome. late@1+2+3(u) & late(v) & pays@5+7+8+9(u) & ~pays(v) ->@0 better(u, v)",
+      "gloss": "Among the outcomes where you cancel late, every one where you pay a fee is preferred to every one where you do not. Nothing is said about outcomes without a late cancelling."
+    },
+    {
+      "id": "Wide",
+      "choices": {
+        "scope": "wide",
+        "breach": "price"
+      },
+      "route": "deontic",
+      "formula": "forall@6 u:Outcome. forall v:Outcome. (late@1+2+3(u) ->@0 pays@5+7+8+9(u)) & ~(late(v) -> pays(v)) -> better(u, v)",
+      "gloss": "Every outcome where it is not the case that you cancel late and pay nothing is preferred to every outcome where you cancel late and pay nothing."
+    },
+    {
+      "id": "Penalty",
+      "choices": {
+        "scope": "given",
+        "breach": "penalty"
+      },
+      "route": "deontic-dyadic",
+      "formula": "(forall u:Outcome. forall v:Outcome. ~late(u) & late@3(v) -> better(u, v)) & (forall@6 u:Outcome. forall v:Outcome. late@1+2+3(u) & late(v) & pays@5+7+8+9(u) & ~pays(v) ->@0 better(u, v))",
+      "gloss": "Not cancelling late is preferred to cancelling late; and once you have cancelled late, paying a fee is preferred to not paying."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "The whole clause first stands as one statement S.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          8,
+          9
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "\"Must ... if\" ranks outcomes, restricted to the \"if\"",
+      "why": "A clause about what is owed after something has happened is the dyadic route: among the outcomes where you cancelled late, the ones where you pay are preferred. Scenes show possible outcomes and the rule's preferences between them.",
+      "alternatives": [
+        {
+          "option": "A plain fact: whoever cancels late pays",
+          "whyNot": "Then an unpaid fee would make the clause false, not broken."
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          6
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "finiteness",
+      "title": "Up to three outcomes",
+      "why": "Each outcome is one of four kinds (late or not, fee or not); three outcomes are enough to compare a late-and-paid, a late-and-unpaid and a not-late outcome, which is what every split needs.",
+      "refs": {
+        "words": [
+          3,
+          9
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Dyadic or wide scope",
+      "why": "The wide reading also ranks outcomes without a late cancelling above the late-and-unpaid one, so a scene where the rule is silent between them splits the two.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Given",
+          "b": "Wide"
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          6
+        ],
+        "readings": [
+          "Given",
+          "Wide"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "ambiguity",
+      "title": "Price or penalty",
+      "why": "The penalty reading adds that cancelling late is itself worse, so it is stronger than the price reading. The machine finds one idle piece in the penalty reading: \"you cancel late\" in its second half adds nothing, because the first half already prefers every outcome without a late cancelling to every outcome with one.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Given",
+          "b": "Penalty"
+        },
+        {
+          "type": "implies",
+          "a": "Penalty",
+          "b": "Given"
+        }
+      ],
+      "refs": {
+        "words": [
+          3,
+          9
+        ],
+        "readings": [
+          "Given",
+          "Penalty"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "context",
+      "title": "Preference is a strict order",
+      "why": "Assumed so that \"preferred\" behaves like a ranking; checked to carry no weight here.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c1"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t7",
+      "kind": "star",
+      "title": "Star the dyadic reading, fee as a price",
+      "why": "The words \"if you cancel late\" set the condition under which the fee is owed; nothing in the sentence says not to cancel late.",
+      "refs": {
+        "readings": [
+          "Given"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

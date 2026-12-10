@@ -74,15 +74,15 @@ export const ROUTES = [
   R('performative', 'Performative', 'outcomes', [/\b(i (hereby|promise|declare|swear|bet|name|resign|apologise|apologize))\b/],
     'the commitment it creates, with its conditions as context',
     'Sentences that do something by being said: promises, declarations.'),
-  R('metaphor', 'Metaphor', 'situation', [/\bis an? \w+\b/],
+  R('metaphor', 'Metaphor', 'situation', [/\bis (an?|the) \w+\b/],
     'literal and mapped readings as options, the mapping made explicit',
     'Figurative language: the literal and the mapped meaning, side by side.'),
   R('self-reference', 'Self-reference', 'valuation', [/\bthis (sentence|statement|claim)\b/],
-    'a proposition tied to its content by context; classical and three-valued (true, false, neither) options',
-    'Sentences about themselves, such as the liar.', { engine: 'three values' }),
+    'a proposition tied to its content by context, in classical two-valued logic: a liar sentence then has no consistent valuation, and the room shows that (a three-valued option is not built)',
+    'Sentences about themselves, such as the liar.'),
   R('maths', 'Maths (finite stand-ins)', 'situation', [/\b(number|numbers|prime|even|odd|group|set|function|continuous|rational|integer|real|order|element|abelian|sum|product|divides)\b/],
-    'labelled finite stand-ins: numbers below N, finite orders, finite groups; artefacts of the cut-off marked',
-    'Mathematics, run on small finite cases and proved in Lean.'),
+    'labelled finite stand-ins: numbers below N, finite orders, finite groups; every "never up to the bound" is re-checked one size above and at double the bound, and marked an artefact if it changes',
+    'Mathematics, run on small finite cases; proofs written in Lean are checked in CI.'),
 ];
 
 export const routeById = (id, routes = ROUTES) => routes.find((r) => r.id === id);

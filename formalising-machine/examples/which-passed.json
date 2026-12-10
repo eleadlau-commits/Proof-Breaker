@@ -1,0 +1,231 @@
+{
+  "format": "ufm/1",
+  "id": "which-passed",
+  "text": "Which students passed?",
+  "domain": "language, question",
+  "words": [
+    "Which",
+    "students",
+    "passed",
+    "?"
+  ],
+  "routes": {
+    "filled": [
+      "question"
+    ],
+    "skipped": [
+      {
+        "route": "temporal",
+        "why": "\"Passed\" is past tense, but only one exam is meant; no times are compared."
+      },
+      {
+        "route": "classical",
+        "why": "A question is not true or false; it is formalised by what counts as an answer to it (question route), which uses only plain logic inside."
+      },
+      {
+        "route": "plural",
+        "why": "Each student passes on their own; nothing is done together."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Student",
+        "gloss": "student",
+        "names": [
+          "Ann",
+          "Ben",
+          "Cat"
+        ],
+        "size": [
+          1,
+          3
+        ]
+      }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "passed",
+        "args": [
+          "Student"
+        ],
+        "say": "{0} passed",
+        "sayNot": "{0} did not pass",
+        "short": "passed",
+        "gloss": "student s passed"
+      },
+      {
+        "name": "named",
+        "args": [
+          "Student"
+        ],
+        "say": "the answer says {0} passed",
+        "sayNot": "the answer does not mention {0}",
+        "short": "named",
+        "gloss": "the answer given names s as one who passed"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "answer",
+      "text": "An answer is a list of students it says passed; a student it does not mention is not claimed either way.",
+      "status": "assumed",
+      "why": "This is the shape of a short answer (\"Ann and Ben\"). Whether leaving someone out also says they failed is exactly the choice point."
+    },
+    {
+      "id": "c2",
+      "slot": "existential-import",
+      "text": "At least one student passed.",
+      "formula": "exists s:Student. passed(s)",
+      "status": "assumed",
+      "why": "\"Which students passed?\" presupposes that someone did; \"nobody\" rejects the question rather than answering it. Without this, the two readings would also be split by the empty answer when nobody passed, which is not the difference the choice point is about."
+    }
+  ],
+  "choices": [
+    {
+      "id": "answer",
+      "at": [
+        0
+      ],
+      "title": "If two students passed and the answer names only one of them, is the question answered?",
+      "options": [
+        {
+          "id": "all",
+          "label": "no: an answer has to name every student who passed, and only them"
+        },
+        {
+          "id": "some",
+          "label": "yes: naming some who passed, and nobody who did not, is enough"
+        }
+      ],
+      "star": "all",
+      "why": "\"Which students passed?\" about an exam asks for the full list: a teacher who names one of three passers has not answered. The mention-some reading is kept because \"which\" questions can ask for one example when any will do (\"Which shops sell stamps?\")."
+    }
+  ],
+  "readings": [
+    {
+      "id": "All",
+      "choices": {
+        "answer": "all"
+      },
+      "route": "question",
+      "formula": "forall@0 s:Student@1. named(s) <->@0 passed@2(s)",
+      "gloss": "The answer counts when it names exactly the students who passed: every one who passed, and nobody else."
+    },
+    {
+      "id": "Some",
+      "choices": {
+        "answer": "some"
+      },
+      "route": "question",
+      "formula": "(exists@0 s:Student@1. named(s)) & (forall s:Student. named(s) -> passed@2(s))",
+      "gloss": "The answer counts when it names at least one student who passed and nobody who did not pass."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The question as one unit",
+      "why": "The question first stands as one thing Q, asked about the students who sat the exam.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "A question is what counts as answering it",
+      "why": "The sentence ends with \"?\", so it is formalised by its answerhood condition: given who passed and what an answer says, does the answer answer it (question route). Scenes show who passed and one answer.",
+      "alternatives": [
+        {
+          "option": "List every possible answer (each set of students) as its own option",
+          "whyNot": "With three students that is eight options that differ only in the facts, not in meaning; the meaning lies in when an answer counts, which is what the two readings compare."
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          3
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "finiteness",
+      "title": "Up to three students",
+      "why": "Two who passed and an answer naming one of them is the smallest scene that splits the readings; a third student lets a scene also show one who failed.",
+      "refs": {
+        "words": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Mention-all or mention-some",
+      "why": "A complete, correct list counts on both readings; a partial list splits them. Every answer that counts on the mention-all reading counts on mention-some, given that someone passed.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "All",
+          "b": "Some"
+        },
+        {
+          "type": "implies",
+          "a": "All",
+          "b": "Some"
+        }
+      ],
+      "refs": {
+        "words": [
+          0
+        ],
+        "readings": [
+          "All",
+          "Some"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "context",
+      "title": "Someone passed",
+      "why": "The question presupposes it; the machine checks that it carries weight: without it the mention-all reading no longer implies mention-some.",
+      "claims": [
+        {
+          "type": "loadBearing",
+          "context": "c2"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c2"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "star",
+      "title": "Star mention-all",
+      "why": "About exam results the question asks for the whole list.",
+      "refs": {
+        "readings": [
+          "All"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

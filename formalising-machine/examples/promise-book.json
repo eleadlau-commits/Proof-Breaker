@@ -1,0 +1,317 @@
+{
+  "format": "ufm/1",
+  "id": "promise-book",
+  "text": "I promise to return the book by Friday.",
+  "domain": "everyday, commitment",
+  "words": [
+    "I",
+    "promise",
+    "to",
+    "return",
+    "the",
+    "book",
+    "by",
+    "Friday",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "performative",
+      "classical"
+    ],
+    "skipped": [
+      {
+        "route": "temporal",
+        "why": "Used inside the readings, not as a reading of its own: \"by Friday\" compares days on an ordered sort."
+      },
+      {
+        "route": "indexical",
+        "why": "\"I\" is the one who promises; there is one speaker, written into the template, and \"Friday\" is a fixed day (a constant)."
+      },
+      {
+        "route": "deontic",
+        "why": "The obligation is the one the promise creates, so it is shown under the performative route with the same outcomes view."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Outcome",
+        "gloss": "possible outcome",
+        "names": [
+          "A",
+          "B",
+          "C"
+        ],
+        "size": [
+          1,
+          2
+        ],
+        "role": "outcomes",
+        "rank": "better"
+      },
+      {
+        "name": "Day",
+        "gloss": "day",
+        "ordered": true,
+        "unit": "day",
+        "size": [
+          1,
+          3
+        ]
+      }
+    ],
+    "constants": [
+      {
+        "name": "friday",
+        "sort": "Day",
+        "say": "Friday"
+      },
+      {
+        "name": "actual",
+        "sort": "Outcome",
+        "say": "Actual"
+      }
+    ],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "returns",
+        "args": [
+          "Outcome",
+          "Day"
+        ],
+        "say": "in {0}, I return the book to its owner on {1}",
+        "sayIn": "I return the book on {1}",
+        "short": "return the book",
+        "gloss": "in outcome o, the speaker returns the book on day d"
+      },
+      {
+        "name": "better",
+        "args": [
+          "Outcome",
+          "Outcome"
+        ],
+        "say": "the promise ranks outcome {0} above outcome {1}",
+        "gloss": "by the commitment made, u is preferred to v"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "ranking",
+      "text": "The ranking a promise creates is a strict order: no outcome above itself, and ranking chains.",
+      "formula": "(forall u:Outcome. ~better(u, u)) & (forall u:Outcome. forall v:Outcome. forall w:Outcome. better(u, v) & better(v, w) -> better(u, w))",
+      "status": "assumed",
+      "why": "\"Ranks above\" should behave like a ranking. Kept although it changes no conclusion here, so that scenes never show an outcome above itself."
+    },
+    {
+      "id": "c2",
+      "slot": "felicity",
+      "text": "The promise is sincere, the speaker can return the book, and the listener wants it back.",
+      "status": "assumed",
+      "why": "These are the conditions under which saying \"I promise\" creates a commitment at all. They are not part of what is promised, so they carry no formula."
+    }
+  ],
+  "choices": [
+    {
+      "id": "force",
+      "at": [
+        1
+      ],
+      "title": "If the book is never returned, was a promise broken, or was the sentence simply false?",
+      "options": [
+        {
+          "id": "commit",
+          "label": "a promise broken: saying it bound the speaker, and the speaker failed"
+        },
+        {
+          "id": "predict",
+          "label": "the sentence was false: it only said what would happen"
+        }
+      ],
+      "star": "commit",
+      "why": "\"I promise\" in the first person, present tense, performs a promise: saying it creates the commitment (performative route). The report reading is kept because \"promise\" is also used to assure (\"I promise it will rain\")."
+    },
+    {
+      "id": "by",
+      "at": [
+        6
+      ],
+      "title": "Does returning the book on Friday itself count?",
+      "options": [
+        {
+          "id": "incl",
+          "label": "yes: on or before Friday"
+        },
+        {
+          "id": "excl",
+          "label": "no: before Friday"
+        }
+      ],
+      "star": "incl",
+      "why": "\"By Friday\" normally includes Friday. The strict reading is kept because some speakers mean \"before Friday comes\"."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Commit",
+      "choices": {
+        "force": "commit",
+        "by": "incl"
+      },
+      "route": "performative",
+      "formula": "forall@1 u:Outcome. forall v:Outcome. (exists d:Day. returns@0+2+3+4+5(u, d) & d <=@6 friday@7) & ~(exists d:Day. returns(v, d) & d <= friday) -> better(u, v)",
+      "gloss": "Saying it commits me: every outcome where I return the book on or before Friday ranks above every outcome where I do not."
+    },
+    {
+      "id": "Strict",
+      "choices": {
+        "force": "commit",
+        "by": "excl"
+      },
+      "route": "performative",
+      "formula": "forall@1 u:Outcome. forall v:Outcome. (exists d:Day. returns@0+2+3+4+5(u, d) & d <@6 friday@7) & ~(exists d:Day. returns(v, d) & d < friday) -> better(u, v)",
+      "gloss": "As the commitment above, but returning it on Friday is already too late."
+    },
+    {
+      "id": "Predict",
+      "choices": {
+        "force": "predict",
+        "by": "incl"
+      },
+      "route": "classical",
+      "formula": "exists@1 d:Day. returns@0+2+3+4+5(actual, d) & d <=@6 friday@7",
+      "gloss": "A plain forecast: in what actually happens, I return the book on or before Friday."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "The sentence first stands as one statement S.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "Saying it creates a commitment",
+      "why": "\"I promise\" does what it says: it makes the speaker rank keeping the promise above breaking it (performative route). Scenes show possible outcomes and that ranking, so a broken promise is a breach, not a false sentence. Its conditions (sincerity, ability, the listener wanting it) are context, not content.",
+      "alternatives": [
+        {
+          "option": "Binding only if the listener accepts",
+          "whyNot": "Acceptance matters for contracts more than everyday promises; it is recorded with the conditions in context c2 rather than as a separate reading."
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          1
+        ],
+        "context": [
+          "c2"
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "finiteness",
+      "title": "Two outcomes, three days",
+      "why": "A day before Friday, Friday and a day after are enough to tell the deadlines apart; two outcomes are enough to compare one kept with one broken.",
+      "refs": {
+        "words": [
+          6,
+          7
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Commitment or forecast",
+      "why": "The forecast is about what actually happens; the commitment is about how the outcomes are ranked. Neither settles the other.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Commit",
+          "b": "Predict"
+        }
+      ],
+      "refs": {
+        "words": [
+          1
+        ],
+        "readings": [
+          "Commit",
+          "Predict"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "ambiguity",
+      "title": "\"By\": on or before, or before",
+      "why": "Returning the book on Friday itself splits them.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Commit",
+          "b": "Strict"
+        }
+      ],
+      "refs": {
+        "words": [
+          6
+        ],
+        "readings": [
+          "Commit",
+          "Strict"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "context",
+      "title": "The ranking is a strict order",
+      "why": "Checked to carry no weight here; kept for readable rankings.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c1"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t7",
+      "kind": "star",
+      "title": "Star the commitment, on or before Friday",
+      "why": "First person, present tense \"promise\" is the textbook performative, and \"by\" a day usually includes it.",
+      "refs": {
+        "readings": [
+          "Commit"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

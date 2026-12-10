@@ -1,0 +1,303 @@
+{
+  "format": "ufm/1",
+  "id": "close-the-door",
+  "text": "Close the door before you leave.",
+  "domain": "everyday, request",
+  "words": [
+    "Close",
+    "the",
+    "door",
+    "before",
+    "you",
+    "leave",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "imperative"
+    ],
+    "skipped": [
+      {
+        "route": "temporal",
+        "why": "Used inside the imperative readings, not as a reading of its own: \"before\" compares times on an ordered sort of moments."
+      },
+      {
+        "route": "indexical",
+        "why": "\"You\" is the person told, the one whose outcomes are ranked; there is one addressee, written into the templates."
+      },
+      {
+        "route": "classical",
+        "why": "A command is neither true nor false as a description; the imperative route ranks what the addressee might do."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Outcome",
+        "gloss": "possible outcome",
+        "names": [
+          "A",
+          "B",
+          "C"
+        ],
+        "size": [
+          1,
+          2
+        ],
+        "role": "outcomes",
+        "rank": "better"
+      },
+      {
+        "name": "Moment",
+        "gloss": "moment",
+        "ordered": true,
+        "names": [
+          "9am",
+          "10am",
+          "11am"
+        ],
+        "size": [
+          1,
+          3
+        ]
+      }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "closes",
+        "args": [
+          "Outcome",
+          "Moment"
+        ],
+        "say": "in {0}, you close the door at {1}",
+        "sayIn": "you close the door at {1}",
+        "short": "close",
+        "gloss": "in outcome o, you close the door at moment t"
+      },
+      {
+        "name": "opens",
+        "args": [
+          "Outcome",
+          "Moment"
+        ],
+        "say": "in {0}, you open the door at {1}",
+        "sayIn": "you open the door at {1}",
+        "short": "open",
+        "gloss": "in outcome o, you open the door at moment t"
+      },
+      {
+        "name": "leaves",
+        "args": [
+          "Outcome",
+          "Moment"
+        ],
+        "say": "in {0}, you leave at {1}",
+        "sayIn": "you leave at {1}",
+        "short": "leave",
+        "gloss": "in outcome o, you leave at moment t"
+      },
+      {
+        "name": "better",
+        "args": [
+          "Outcome",
+          "Outcome"
+        ],
+        "say": "the speaker prefers outcome {0} to outcome {1}",
+        "gloss": "the speaker, who gives the command, ranks u above v"
+      },
+      {
+        "name": "closedEarlier",
+        "args": [
+          "Outcome"
+        ],
+        "gloss": "every time you leave, you closed the door at some earlier moment",
+        "def": {
+          "params": [
+            "o"
+          ],
+          "body": "forall t:Moment. leaves(o, t) -> exists s:Moment. closes(o, s) & s < t"
+        }
+      },
+      {
+        "name": "shutOnLeaving",
+        "args": [
+          "Outcome"
+        ],
+        "gloss": "every time you leave, you closed the door earlier and did not open it again before leaving",
+        "def": {
+          "params": [
+            "o"
+          ],
+          "body": "forall t:Moment. leaves(o, t) -> exists s:Moment. closes(o, s) & s < t & ~exists r:Moment. opens(o, r) & s <= r & r < t"
+        }
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "ranking",
+      "text": "The speaker's preference is a strict order: no outcome is preferred to itself, and preference chains.",
+      "formula": "(forall u:Outcome. ~better(u, u)) & (forall u:Outcome. forall v:Outcome. forall w:Outcome. better(u, v) & better(v, w) -> better(u, w))",
+      "status": "assumed",
+      "why": "\"Prefers\" should behave like a ranking. Kept so that scenes never show an outcome preferred to itself, even if it changes no conclusion."
+    },
+    {
+      "id": "c2",
+      "slot": "events",
+      "text": "You do not open and close the door at the same moment.",
+      "formula": "forall o:Outcome. forall t:Moment. ~(opens(o, t) & closes(o, t))",
+      "status": "assumed",
+      "why": "One door action per moment keeps the order of opening and closing readable in every scene. The machine finds it changes no conclusion; it is kept only for readable scenes."
+    }
+  ],
+  "choices": [
+    {
+      "id": "before",
+      "at": [
+        3
+      ],
+      "title": "If you close the door, open it again, and then leave, did you do as you were told?",
+      "options": [
+        {
+          "id": "earlier",
+          "label": "yes: you closed it at some time before leaving"
+        },
+        {
+          "id": "shut",
+          "label": "no: the door has to be shut when you leave"
+        }
+      ],
+      "star": "shut",
+      "why": "The point of closing a door before leaving is that it is shut behind you; the literal reading would count closing it, reopening it and walking off. The literal reading is kept because \"before\" alone only orders two events."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Shut",
+      "choices": {
+        "before": "shut"
+      },
+      "route": "imperative",
+      "formula": "forall u:Outcome. forall v:Outcome. shutOnLeaving@0+1+2+3+4+5(u) & ~shutOnLeaving(v) -> better(u, v)",
+      "gloss": "Every outcome where, whenever you leave, the door has been closed and not opened again is preferred by the speaker to every outcome where it has not."
+    },
+    {
+      "id": "Earlier",
+      "choices": {
+        "before": "earlier"
+      },
+      "route": "imperative",
+      "formula": "forall u:Outcome. forall v:Outcome. closedEarlier@0+1+2+3+4+5(u) & ~closedEarlier(v) -> better(u, v)",
+      "gloss": "Every outcome where, whenever you leave, you closed the door at some earlier time is preferred by the speaker to every outcome where you did not."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "The command first stands as one statement S: what it asks of you.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "A command ranks what the addressee might do",
+      "why": "A bare verb first (\"Close\") is a command: it does not describe the world, it makes the speaker prefer outcomes where you comply (imperative route, outcomes view). Leaving is not commanded: outcomes where you never leave comply trivially.",
+      "alternatives": [
+        {
+          "option": "Only the first time you leave",
+          "whyNot": "Both readings ask it of every leaving in an outcome; scenes rarely show more than one leaving, and a once-only reading would differ only there."
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "finiteness",
+      "title": "Two outcomes, three moments",
+      "why": "Close, open, leave in that order needs three moments; two outcomes are enough to compare one that complies with one that does not.",
+      "refs": {
+        "words": [
+          3
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Any time before, or shut on leaving",
+      "why": "An outcome where the door is closed, reopened and then left open splits them; \"shut on leaving\" is the stricter test of compliance.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Shut",
+          "b": "Earlier"
+        }
+      ],
+      "refs": {
+        "words": [
+          3
+        ],
+        "readings": [
+          "Shut",
+          "Earlier"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "context",
+      "title": "Ranking and door-action assumptions",
+      "why": "Both checked to carry no weight here; kept for readable rankings and scenes.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c1"
+        },
+        {
+          "type": "notLoadBearing",
+          "context": "c2"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c1",
+          "c2"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "star",
+      "title": "Star \"shut on leaving\"",
+      "why": "The purpose of the request is a shut door behind you.",
+      "refs": {
+        "readings": [
+          "Shut"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

@@ -1,0 +1,342 @@
+{
+  "format": "ufm/1",
+  "id": "juliet-sun",
+  "text": "Juliet is the sun.",
+  "domain": "language, literature",
+  "words": [
+    "Juliet",
+    "is",
+    "the",
+    "sun",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "metaphor",
+      "classical"
+    ],
+    "skipped": [
+      {
+        "route": "taste",
+        "why": "The mapped reading is Romeo's view of Juliet, but the sentence states it as how she is, not as a judgement that could differ between judges; a judge argument is a further route on demand."
+      },
+      {
+        "route": "degree",
+        "why": "No comparison of more and less: Juliet is said to be the sun, not like it to some degree."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Thing",
+        "gloss": "thing",
+        "names": [
+          "Romeo",
+          "the moon"
+        ],
+        "size": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "Feature",
+        "gloss": "feature of the sun",
+        "plural": "features of the sun",
+        "names": [
+          "the centre of a whole world",
+          "a source of light",
+          "a source of warmth"
+        ],
+        "size": [
+          1,
+          3
+        ]
+      }
+    ],
+    "constants": [
+      {
+        "name": "juliet",
+        "sort": "Thing",
+        "say": "Juliet"
+      },
+      {
+        "name": "sun",
+        "sort": "Thing",
+        "say": "the sun"
+      }
+    ],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "person",
+        "args": [
+          "Thing"
+        ],
+        "say": "{0} is a person",
+        "sayNot": "{0} is not a person",
+        "gloss": "x is a person"
+      },
+      {
+        "name": "star",
+        "args": [
+          "Thing"
+        ],
+        "say": "{0} is a star",
+        "sayNot": "{0} is not a star",
+        "gloss": "x is a star"
+      },
+      {
+        "name": "sunIs",
+        "args": [
+          "Feature"
+        ],
+        "say": "the sun is {0}",
+        "sayNot": "the sun is not {0}",
+        "short": "sun",
+        "gloss": "the sun has feature f (the source side of the mapping)"
+      },
+      {
+        "name": "julietIs",
+        "args": [
+          "Feature"
+        ],
+        "say": "Juliet is {0}",
+        "sayNot": "Juliet is not {0}",
+        "short": "Juliet",
+        "gloss": "Juliet has feature f, carried over to her world (the target side of the mapping)"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "kinds",
+      "text": "Juliet is a person, the sun is a star, and no person is a star.",
+      "formula": "person(juliet) & star(sun) & (forall x:Thing. person(x) -> ~star(x))",
+      "status": "stated",
+      "why": "What everyone knows about the two kinds; it is what makes the sentence a metaphor rather than a mistake."
+    },
+    {
+      "id": "c2",
+      "slot": "mapping",
+      "text": "The sun is the centre of a whole world, a source of light and a source of warmth: the features the mapping can carry over.",
+      "formula": "forall f:Feature. sunIs(f)",
+      "status": "assumed",
+      "why": "These are the commonplaces about the sun that the metaphor draws on (in the play, Juliet rises in the east and outshines the moon). Stating them shows the source side of the mapping in every scene; the readings quantify over these features directly, so the machine finds this item changes no conclusion."
+    }
+  ],
+  "choices": [
+    {
+      "id": "kind",
+      "at": [
+        1,
+        3
+      ],
+      "title": "Is Juliet said to be the star in the sky, or to be to Romeo what the sun is to the world?",
+      "options": [
+        {
+          "id": "literal",
+          "label": "literally the same thing as the sun"
+        },
+        {
+          "id": "mapped",
+          "label": "she has the sun's features, carried over to her"
+        }
+      ],
+      "star": "mapped",
+      "why": "Read literally, the sentence is impossible given context c1 (the machine checks this), which is the mark of a metaphor. The literal reading is kept to show exactly that."
+    },
+    {
+      "id": "extent",
+      "at": [
+        3
+      ],
+      "title": "Does Juliet need every feature of the sun, or is one enough?",
+      "options": [
+        {
+          "id": "all",
+          "label": "every listed feature: centre, light and warmth"
+        },
+        {
+          "id": "some",
+          "label": "at least one of them"
+        }
+      ],
+      "star": "all",
+      "why": "\"Is the sun\", not \"is like the sun\": an identity metaphor carries over the whole cluster of commonplaces. The weaker reading is kept because a hearer may take only the most salient one (brightness)."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Literal",
+      "choices": {
+        "kind": "literal"
+      },
+      "route": "classical",
+      "formula": "juliet@0 =@1 sun@2+3",
+      "gloss": "Juliet and the sun are one and the same thing."
+    },
+    {
+      "id": "Mapped",
+      "choices": {
+        "kind": "mapped",
+        "extent": "all"
+      },
+      "route": "metaphor",
+      "formula": "forall@1 f:Feature@2+3. julietIs@0+1(f)",
+      "gloss": "Juliet is everything the sun is: the centre of a whole world, a source of light and a source of warmth, carried over to Romeo's world."
+    },
+    {
+      "id": "SomeFeature",
+      "choices": {
+        "kind": "mapped",
+        "extent": "some"
+      },
+      "route": "metaphor",
+      "formula": "exists@1 f:Feature@2+3. julietIs@0+1(f)",
+      "gloss": "Juliet is at least one of the things the sun is."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "The sentence first stands as one statement S.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "\"X is a Y\" across kinds: literal and mapped",
+      "why": "A person said to be a star is the metaphor route: the literal reading is identity; the mapped reading carries the sun's features over to Juliet. The features are a sort of their own (features of the sun: the centre of a whole world, a source of light, a source of warmth), stated of the sun in c2 and claimed of Juliet by the reading, so the mapping is explicit rather than left to the hearer.",
+      "alternatives": [
+        {
+          "option": "Juliet has every property of the sun",
+          "whyNot": "That includes being a star, which c1 rules out; the mapping carries only the features listed in c2."
+        }
+      ],
+      "refs": {
+        "words": [
+          1,
+          3
+        ],
+        "context": [
+          "c2"
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "finiteness",
+      "title": "Two things, up to three features",
+      "why": "Juliet and the sun are the only things the readings name; three features are enough to tell \"every feature\" from \"at least one\".",
+      "refs": {
+        "words": [
+          0,
+          3
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "The literal reading is impossible",
+      "why": "Given c1, no scene makes Juliet the sun; the mapped reading can be true.",
+      "claims": [
+        {
+          "type": "impossible",
+          "reading": "Literal"
+        },
+        {
+          "type": "possible",
+          "reading": "Mapped"
+        },
+        {
+          "type": "differs",
+          "a": "Literal",
+          "b": "Mapped"
+        }
+      ],
+      "refs": {
+        "readings": [
+          "Literal",
+          "Mapped"
+        ],
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "context",
+      "title": "A person is not a star",
+      "why": "Without c1 the literal reading would be possible; the machine checks that c1 is what rules it out. The list of the sun's features (c2) is only shown, never relied on.",
+      "claims": [
+        {
+          "type": "loadBearing",
+          "context": "c1"
+        },
+        {
+          "type": "notLoadBearing",
+          "context": "c2"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c1",
+          "c2"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "ambiguity",
+      "title": "Every feature or one",
+      "why": "A scene where Juliet is a source of light but not the centre of anything splits them; every feature is the stronger.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Mapped",
+          "b": "SomeFeature"
+        },
+        {
+          "type": "implies",
+          "a": "Mapped",
+          "b": "SomeFeature"
+        }
+      ],
+      "refs": {
+        "words": [
+          3
+        ],
+        "readings": [
+          "Mapped",
+          "SomeFeature"
+        ]
+      }
+    },
+    {
+      "id": "t7",
+      "kind": "star",
+      "title": "Star the mapped reading, every feature",
+      "why": "The literal reading is impossible; an identity metaphor carries the whole cluster.",
+      "refs": {
+        "readings": [
+          "Mapped"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

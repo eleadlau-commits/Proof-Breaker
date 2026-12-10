@@ -41,3 +41,15 @@ test('group: the abelian misreading is split off by a 6-element group, and that 
   assert.ok(sq.some((p) => p.needed) && sq.some((p) => !p.needed));
   for (const ps of Object.values(r.pieces)) for (const p of ps) if (p.idle) assert.ok(!p.unsettled);
 });
+
+test('cut-off artefact check: "at most 3 things" never fails up to 3, but fails one size above the bound', () => {
+  const claim = { format: 'ufm/1', id: 'atmost3', text: 'There are at most three things.', words: ['There', 'are', 'at', 'most', 'three', 'things'],
+    vocabulary: { sorts: [{ name: 'T', gloss: 'thing', size: [1, 3] }], constants: [], functions: [], predicates: [] },
+    readings: [{ id: 'A', formula: 'atmost@0+1+2+3+4 3 x:T@5. x = x', gloss: 'at most three things' }], choices: [], context: [] };
+  const r = runClaim(claim);
+  const a = r.readings[0];
+  assert.ok(a.fails.none, 'never false up to 3');
+  assert.equal(a.fails.cutoff.artefact, true);
+  assert.equal(a.fails.cutoff.tried[0].sizes.T, 4);
+  assert.ok(r.trail.some((s) => s.kind === 'artefact' && /artefact of the cut-off/.test(s.title)));
+});

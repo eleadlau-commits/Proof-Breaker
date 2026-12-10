@@ -1,0 +1,243 @@
+{
+  "format": "ufm/1",
+  "id": "ana-knows",
+  "text": "Ana knows that the meeting is on Tuesday.",
+  "domain": "everyday, knowledge",
+  "words": [
+    "Ana",
+    "knows",
+    "that",
+    "the",
+    "meeting",
+    "is",
+    "on",
+    "Tuesday",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "epistemic"
+    ],
+    "skipped": [
+      {
+        "route": "classical",
+        "why": "Read plainly, \"Ana knows\" would be an unanalysed fact about Ana; the epistemic route says what it takes, so it is used instead."
+      },
+      {
+        "route": "indexical",
+        "why": "No word depends on who says the sentence or when; \"Tuesday\" names one day, the same for every speaker this week."
+      },
+      {
+        "route": "temporal",
+        "why": "\"On Tuesday\" fixes one day for the meeting; no times are compared."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "World",
+        "gloss": "possibility",
+        "plural": "possibilities",
+        "names": [
+          "P1",
+          "P2",
+          "P3"
+        ],
+        "size": [
+          1,
+          3
+        ]
+      }
+    ],
+    "constants": [
+      {
+        "name": "actual",
+        "sort": "World",
+        "say": "Actual"
+      }
+    ],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "tuesday",
+        "args": [
+          "World"
+        ],
+        "say": "in {0}, the meeting is on Tuesday",
+        "sayNot": "in {0}, the meeting is on another day",
+        "short": "meeting on Tuesday",
+        "gloss": "in possibility w, the meeting is on Tuesday"
+      },
+      {
+        "name": "open",
+        "args": [
+          "World",
+          "World"
+        ],
+        "say": "in {0}, Ana cannot rule out {1}",
+        "gloss": "being in w, Ana cannot rule out v (v fits everything Ana has to go on)"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "consistency",
+      "text": "Ana cannot rule out everything: in the actual possibility, at least one possibility is still open to her.",
+      "formula": "exists v:World. open(actual, v)",
+      "status": "assumed",
+      "why": "Someone who has ruled out every possibility has contradictory evidence. The machine finds it changes no conclusion here; it is kept so that no scene shows Ana with nothing left open."
+    }
+  ],
+  "choices": [
+    {
+      "id": "factive",
+      "at": [
+        1
+      ],
+      "title": "If the meeting is really on another day, can Ana still \"know\" it is on Tuesday?",
+      "options": [
+        {
+          "id": "knows",
+          "label": "no: knowing needs the meeting to really be on Tuesday"
+        },
+        {
+          "id": "sure",
+          "label": "yes: it is enough that everything Ana has to go on points to Tuesday"
+        }
+      ],
+      "star": "knows",
+      "why": "\"Know\" is factive: \"Ana knows it, but it is false\" is a contradiction, while \"Ana is sure of it, but it is false\" is not. The loose reading is kept because people do say \"she knew it was Tuesday\" of someone who turned out wrong."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Knows",
+      "choices": {
+        "factive": "knows"
+      },
+      "route": "epistemic",
+      "view": "branches",
+      "formula": "tuesday(actual) &@1 (forall@1+2 v:World. open@0(actual, v) -> tuesday@3-7(v))",
+      "gloss": "The meeting really is on Tuesday, and in every possibility Ana cannot rule out, it is on Tuesday."
+    },
+    {
+      "id": "Sure",
+      "choices": {
+        "factive": "sure"
+      },
+      "route": "epistemic",
+      "view": "branches",
+      "formula": "forall@1+2 v:World. open@0(actual, v) -> tuesday@3-7(v)",
+      "gloss": "In every possibility Ana cannot rule out, the meeting is on Tuesday, whether or not it really is."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "The whole sentence first stands as one statement S about Ana.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "Knowledge as the possibilities Ana cannot rule out",
+      "why": "Ana knows p when p holds in every possibility that fits what she has to go on (the epistemic route). There is one agent, so the agent argument of k(a, w, v) is fixed to Ana and written into the template of open(w, v).",
+      "alternatives": [
+        {
+          "option": "Ana is not assumed to be unable to rule out the actual possibility (reflexivity)",
+          "whyNot": "Assuming it would make the two readings the same: whatever holds in every open possibility would then hold at the actual one. Whether that is part of \"knows\" is exactly the choice point, so it is left to the scenes."
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "finiteness",
+      "title": "Up to three possibilities",
+      "why": "The only fact that varies is whether the meeting is on Tuesday, so two possibilities (one each way) and the actual one are enough for every split.",
+      "refs": {
+        "words": [
+          7
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Knows or merely sure",
+      "why": "A scene where Ana is sure of Tuesday but the meeting is on another day splits them; knowing is the stronger.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Knows",
+          "b": "Sure"
+        },
+        {
+          "type": "implies",
+          "a": "Knows",
+          "b": "Sure"
+        }
+      ],
+      "refs": {
+        "words": [
+          1
+        ],
+        "readings": [
+          "Knows",
+          "Sure"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "context",
+      "title": "Ana's evidence is consistent",
+      "why": "Assumed so scenes never show contradictory evidence; checked to carry no weight here.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c1"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "star",
+      "title": "Star \"knows\" as factive",
+      "why": "The word is \"knows\", not \"thinks\" or \"is sure\"; factivity is the standard test that tells them apart.",
+      "refs": {
+        "readings": [
+          "Knows"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}
