@@ -81,6 +81,11 @@ export function exportLean(claim, report, compiled) {
   L('');
   L(`namespace ${ns}`);
   L('');
+  // Long contexts (a definition by cases over many tuples) make a large Decidable instance; the default
+  // instance-size limit of 128 is too small for them, and decide then reports "failed to synthesize".
+  L('set_option synthInstance.maxSize 65536');
+  L('set_option synthInstance.maxHeartbeats 1000000');
+  L('');
   const sortT = (s, M = 'M') => (finite ? `Fin ${M}.n${s}` : `${M}.${s}`);
   const fieldSortT = (s) => (finite ? `Fin n${s}` : s);
   L(`structure Sig where`, `the vocabulary (concept steps: ${steps('concept').join(', ') || 'none'})`);
@@ -289,27 +294,42 @@ export function exportLean(claim, report, compiled) {
       const aArgs = varying.map((p) => `a_${ident(p.name)}.val`).join(' ');
       const aBind = varying.map((p) => `∀ a_${ident(p.name)} : Fin ${2 ** bitsOf(p)},`).join(' ');
       const conc = (M) => `${sc.conclusion.value === false ? '¬ ' : ''}((${M}).${ident(cp.name)} ${sc.conclusion.args.map((e, i) => `(⟨${e}, by decide⟩ : Fin ${sizes[cp.args[i]]})`).join(' ')} = true)`;
+      // A hidden predicate the question takes as known (such as who is an exception) is not free: its
+      // mask is the known one, exactly as the engine fixes it.
+      const knownMask = (h) => {
+        const p = vocab.predicates.find((x) => x.name === h);
+        let m = 0n;
+        for (const key of facts[h] || []) {
+          const vs = String(key).split(',').filter((x) => x !== '').map(Number);
+          let bit = 0, mul = 1;
+          vs.forEach((v, i) => { bit += v * mul; mul *= sizes[p.args[i]] ?? 0; });
+          m |= 1n << BigInt(bit);
+        }
+        return String(m);
+      };
       for (const r of compiled.readings) {
         if (!r.ast || !(r.id in (sc.answers || {}))) continue;
         const ans = sc.answers[r.id];
-        const hs = readingHidden.get(r.id) || [];
+        const hsAll = readingHidden.get(r.id) || [];
+        const hs = hsAll.filter((h) => !fixed.has(h));
+        const hArg = (pre) => hsAll.map((h) => (fixed.has(h) ? knownMask(h) : `${pre}_${ident(h)}.val`)).join(' ');
         const M = `${name} ${aArgs}`.trim();
         const possible = factsPossible(r.ast, ctxAsts, vocab, sizes, fixed, facts);
         if (!possible) {
           const hb = hs.map((h) => `∃ m_${ident(h)} : Fin ${2 ** bitsOf(vocab.predicates.find((p) => p.name === h))},`).join(' ');
           const eb = varying.map((p) => `∃ a_${ident(p.name)} : Fin ${2 ** bitsOf(p)},`).join(' ');
-          L(`theorem ${name}_${ident(r.id)}_impossible : ¬ (${eb} ${hb} context (${M}) ∧ reading${ident(r.id)}${hs.length ? 'At' : ''} (${M}) ${hs.map((h) => `m_${ident(h)}.val`).join(' ')}) := by decide`, `the known facts cannot happen on reading ${r.id}, so nothing follows`);
+          L(`theorem ${name}_${ident(r.id)}_impossible : ¬ (${eb} ${hb} context (${M}) ∧ reading${ident(r.id)}${hsAll.length ? 'At' : ''} (${M}) ${hArg('m')}) := by decide`, `the known facts cannot happen on reading ${r.id}, so nothing follows`);
           continue;
         }
         let stmt;
         if (!hs.length || !(r.minimise || []).length) {
-          const rd = hs.length ? `reading${ident(r.id)} (${M})` : `reading${ident(r.id)} (${M})`;
+          const rd = hsAll.length && !hs.length ? `reading${ident(r.id)}At (${M}) ${hArg('h')}` : `reading${ident(r.id)} (${M})`;
           stmt = `${aBind} (context (${M}) ∧ ${rd}) → ${conc(M)}`;
         } else {
           const H = hs.map((h) => [h, 2 ** bitsOf(vocab.predicates.find((p) => p.name === h))]);
           const ok = `${name}_ok_${ident(r.id)}`;
           L(`abbrev ${ok} ${varying.map((p) => `(a_${ident(p.name)} : Nat)`).join(' ')} ${hs.map((h) => `(h_${ident(h)} : Nat)`).join(' ')} : Prop :=`);
-          L(`  context (${name} ${varying.map((p) => `a_${ident(p.name)}`).join(' ')}) ∧ reading${ident(r.id)}At (${name} ${varying.map((p) => `a_${ident(p.name)}`).join(' ')}) ${hs.map((h) => `h_${ident(h)}`).join(' ')}`);
+          L(`  context (${name} ${varying.map((p) => `a_${ident(p.name)}`).join(' ')}) ∧ reading${ident(r.id)}At (${name} ${varying.map((p) => `a_${ident(p.name)}`).join(' ')}) ${hsAll.map((h) => (fixed.has(h) ? knownMask(h) : `h_${ident(h)}`)).join(' ')}`);
           const hB = H.map(([h, n]) => `∀ h_${ident(h)} : Fin ${n},`).join(' ');
           const aB2 = varying.map((p) => `∀ b_${ident(p.name)} : Fin ${2 ** bitsOf(p)},`).join(' ');
           const hB2 = H.map(([h, n]) => `∀ g_${ident(h)} : Fin ${n},`).join(' ');
