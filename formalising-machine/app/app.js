@@ -7,6 +7,7 @@ const sceneId = (sc) => JSON.stringify([sc?.world || null, sc?.facts || null, sc
 import { proposeClaim, proposerAvailable } from './propose.js';
 import { sha256, lookup, leanNote, proofNote, theoremsIn } from '../core/leanstatus.js';
 import { claimCoverage } from '../core/claim.js';
+import { boundText } from '../core/worlds.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, attrs = {}, ...kids) => {
@@ -173,8 +174,8 @@ function renderSummary() {
     r.residual && r.residual.judged ? el('span', { class: 'chip', title: `Soft weights from your ${r.residual.judged} verdict(s), allowing a slip rate of ${Math.round(r.residual.epsilon * 100)}% per verdict` },
       r.residual.missing ? 'a reading may be missing' : `leading ${r.residual.leading} ${Math.round(r.residual.surviving[0].weight * 100)}%`) : null,
     el('span', { class: 'chip', title: 'How strong the evidence for the starred reading is' }, evidence),
-    ...(st?.flags || []).filter((f) => f.kind !== 'always').map((f) => el('span', { class: 'chip', style: 'color:var(--bad)', title: f.text }, f.kind === 'trivial' ? 'only one-element worlds' : f.kind === 'noFiniteWorld' ? 'no finite world' : f.kind === 'inconsistent' ? 'inconsistent (proved)' : 'vacuous')),
-    st?.conflict ? el('span', { class: 'chip', style: 'color:var(--bad)', title: 'The rules of the starred reading can never all hold; the collision scenes show where' }, `rules conflict${st.conflict.certified ? ' (certified)' : ''}`) : null,
+    ...(st?.flags || []).filter((f) => f.kind !== 'always').map((f) => el('span', { class: 'chip', style: 'color:var(--bad)', title: f.text }, f.kind === 'trivial' ? 'only one-element worlds' : f.kind === 'noFiniteWorld' ? `no world ${boundText(st.holds.bound)}` : f.kind === 'inconsistent' ? 'inconsistent (proved)' : 'vacuous')),
+    st?.conflict ? el('span', { class: 'chip', style: 'color:var(--bad)', title: `The rules of the starred reading cannot all hold in any world ${boundText(st.conflict.bound)}; larger worlds were not searched. The collision scenes show where` }, `rules conflict ${boundText(st.conflict.bound)}${st.conflict.certified ? ' (certified)' : ''}`) : null,
     idle ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${idle} idle piece${idle === 1 ? '' : 's'}`) : null,
     r.errors.length ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${r.errors.length} compile problem${r.errors.length === 1 ? '' : 's'}`) : null].filter(Boolean));
 }
@@ -381,7 +382,7 @@ function renderQuestion() {
     return;
   }
   if (q.kind === 'beyond' || q.kind === 'open') {
-    box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, q.kind === 'beyond' ? `Reading ${q.reading}: no finite scene left to ask` : 'No question can be asked yet'), el('div', { class: 'why' }, q.why)));
+    box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, q.kind === 'beyond' ? `Reading ${q.reading}: no scene left to ask` : 'No question can be asked yet'), el('div', { class: 'why' }, q.why)));
     return;
   }
   // The question is about the reading it names, not the one selected in the panel.
@@ -422,7 +423,7 @@ function answerButtons(scene) {
 
 function judge(scene, answer) {
   const by = $('#judge').value.trim() || 'You';
-  const v = { id: `v${Date.now().toString(36)}`, scene: { kind: scene.kind, world: scene.world, facts: scene.facts, fixed: scene.fixed, conclusion: scene.conclusion, sizes: scene.sizes }, answer, by, layer: by, at: new Date().toISOString() };
+  const v = { id: `v${Date.now().toString(36)}`, scene: { kind: scene.kind, world: scene.world, facts: scene.facts, fixed: scene.fixed, conclusion: scene.conclusion, sizes: scene.sizes, ...(scene.further ? { further: true } : {}) }, answer, by, layer: by, at: new Date().toISOString() };
   const key = (x) => JSON.stringify([sceneId(x.scene), x.layer]);
   S.claim.verdicts = [...(S.claim.verdicts || []).filter((x) => key(x) !== key(v)), v];
   store.set(`verdicts:${S.claim.id}`, S.claim.verdicts);
@@ -501,7 +502,7 @@ function renderPanel() {
         el('div', {}, 'Meaning'), el('div', {}, reading.gloss || '—'),
         el('div', {}, 'Route'), el('div', {}, reading.route),
         el('div', {}, 'View'), el('div', {}, reading.view)));
-      for (const fl of reading.flags || []) p.append(el('div', { class: `box ${fl.kind === 'always' ? '' : 'err'}` }, el('b', {}, fl.kind === 'trivial' ? 'Only one-element worlds: ' : fl.kind === 'vacuous' ? 'Vacuous: ' : fl.kind === 'noFiniteWorld' ? 'No finite world: ' : fl.kind === 'inconsistent' ? 'Inconsistent: ' : 'Always true: '), fl.text, fl.certified ? ' (certified)' : ''));
+      for (const fl of reading.flags || []) p.append(el('div', { class: `box ${fl.kind === 'always' ? '' : 'err'}` }, el('b', {}, fl.kind === 'trivial' ? 'Only one-element worlds: ' : fl.kind === 'vacuous' ? 'Vacuous: ' : fl.kind === 'noFiniteWorld' ? 'No world found: ' : fl.kind === 'inconsistent' ? 'Inconsistent: ' : 'Always true: '), fl.text, fl.certified ? ' (certified)' : ''));
       if (reading.conflict) p.append(el('div', { class: 'box err' }, el('b', {}, 'Conflict: '), `these rules cannot all hold ${boundStr(reading.conflict.bound)}${reading.conflict.certified ? ' (certified)' : ''}; see the collision scenes.`));
     }
     p.append(H('Concepts'));

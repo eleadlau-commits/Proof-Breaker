@@ -7,14 +7,16 @@
 //   node cli.js lean-all <dir>               export every example and eval claim into <dir>, with manifest.json
 //   node cli.js lean-status <dir> <results>  combine manifest.json with CI results (lines "Name ok|fail") and each
 //                                            <Name>.axioms.txt into lean-status.json; exit 2 if any file is not counted
-//   node cli.js lean-axioms <file.lean>      the file with a "#print axioms" line for each theorem
+//   node cli.js lean-axioms <file.lean> [out] the file, a marker with a random nonce, and a "#print axioms"
+//                                            line for each declaration (CI writes <Name>.axioms.lean)
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileClaim, runClaim } from './core/claim.js';
 import { exportLean } from './core/lean.js';
-import { sha256, theoremsIn, escapeHatches, axiomReport, withAxiomReport } from './core/leanstatus.js';
+import { sha256, theoremsIn, escapeHatches, axiomReport, withAxiomReport, nonceOf } from './core/leanstatus.js';
+import crypto from 'node:crypto';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [cmd, file, extra] = process.argv.slice(2);
@@ -87,8 +89,9 @@ if (cmd === 'check') {
     const text = fs.existsSync(path.join(file, `${name}.lean`)) ? fs.readFileSync(path.join(file, `${name}.lean`), 'utf8') : '';
     const hatch = escapeHatches(text);
     // The decisive check: Lean's own "#print axioms" for every theorem (CI writes <name>.axioms.txt).
-    const axFile = path.join(file, `${name}.axioms.txt`);
-    const ax = fs.existsSync(axFile) ? axiomReport(text, fs.readFileSync(axFile, 'utf8')) : null;
+    // Lean's output for <name>.axioms.lean (the file plus the marked report lines) is <name>.axioms.txt.
+    const axFile = path.join(file, `${name}.axioms.txt`); const varFile = path.join(file, `${name}.axioms.lean`);
+    const ax = fs.existsSync(axFile) && fs.existsSync(varFile) ? axiomReport(text, fs.readFileSync(axFile, 'utf8'), nonceOf(fs.readFileSync(varFile, 'utf8'))) : null;
     const why = results[name] !== 'ok' ? '' : [hatch.length ? `it contains ${hatch.join(', ')}` : '', ax && ax.bad.length ? `a theorem depends on more than the standard axioms (${ax.bad.join('; ')})` : '', !ax ? 'Lean gave no axiom report for it' : '', ax && ax.missing.length ? `Lean gave no axiom report for ${ax.missing.length} theorem(s)` : ''].filter(Boolean).join('; ');
     files[name] = { ...m, ok: results[name] === 'ok' && !why, axioms: ax ? (ax.ok ? 'standard only' : 'rejected') : 'not reported', ...(why ? { rejected: why } : {}) };
     if (why) rejectedAny = true;
@@ -97,7 +100,8 @@ if (cmd === 'check') {
   process.stdout.write(JSON.stringify(status, null, 2) + '\n');
   if (rejectedAny) process.exitCode = 2; // CI fails when any file is not counted
 } else if (cmd === 'lean-axioms') {
-  process.stdout.write(withAxiomReport(fs.readFileSync(file, 'utf8')));
+  const variant = withAxiomReport(fs.readFileSync(file, 'utf8'), crypto.randomBytes(16).toString('hex'));
+  if (extra) fs.writeFileSync(extra, variant); else process.stdout.write(variant);
 } else {
   console.log('usage: node cli.js check|run|lean|lean-all|lean-status|lean-axioms ...');
   process.exit(cmd ? 1 : 0);

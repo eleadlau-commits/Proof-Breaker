@@ -42,6 +42,9 @@ export function usesCounting(asts) {
   return yes;
 }
 
+// Text placed inside a Lean comment: "-/" would close it and "/-" would open a nested one.
+const doc = (t) => String(t).replace(/-\//g, '- /').replace(/\/-/g, '/ -');
+
 export function exportLean(claim, report, compiled) {
   const vocab = compiled.vocab;
   const asts = [...compiled.readings.map((r) => r.ast), ...compiled.context.map((c) => c.ast), ...compiled.bridges.map((b) => b.ast)];
@@ -181,7 +184,7 @@ export function exportLean(claim, report, compiled) {
   for (const p of vocab.predicates) if (p.def) {
     const params = (p.def.params || []).map((v, i) => `(${ident(v)} : ${sortT(p.args[i])})`).join(' ');
     const body = compiled.defAst?.[p.name];
-    L(`/-- ${p.gloss || p.name}: a definition (unfold steps: ${steps('unfold').join(', ') || 'none'}). -/`);
+    L(`/-- ${doc(p.gloss || p.name)}: a definition (unfold steps: ${doc(steps('unfold').join(', ') || 'none')}). -/`);
     currentDef = p.name;
     L(`abbrev ${ident(p.name)} (M : Sig) ${params} : Prop := ${body ? F(body) : 'True'}`);
     currentDef = null;
@@ -202,7 +205,7 @@ export function exportLean(claim, report, compiled) {
   const readingHidden = new Map();
   for (const r of compiled.readings) {
     if (!r.ast) continue;
-    L(`/-- Reading ${r.id}${r.label ? ` (${r.label})` : ''}: ${(r.gloss || '').replace(/-\//g, '- /')}`);
+    L(`/-- Reading ${r.id}${r.label ? ` (${doc(r.label)})` : ''}: ${doc(r.gloss || '')}`);
     L(`    Core language: ${print(r.ast, { anchors: true })}`);
     L(`    Route: ${r.route || 'classical'}. Steps: ${(claim.trail || []).filter((s) => (s.refs?.readings || []).includes(r.id)).map((s) => s.id).join(', ') || 'none'}. -/`);
     const hs = hiddenIn(r.ast);
@@ -226,7 +229,7 @@ export function exportLean(claim, report, compiled) {
   for (const w of worlds) {
     k++;
     const name = `w${k}`;
-    L(`/-- World ${k}: ${w.label}. -/`);
+    L(`/-- World ${k}: ${doc(w.label)}. -/`);
     L(`abbrev ${name} : Sig where`);
     const fin = (s) => `Fin ${w.world.sizes[s] ?? 0}`;
     for (const s of vocab.sorts) L(finite ? `  n${s.name} := ${w.world.sizes[s.name] ?? 0}` : `  ${s.name} := ${fin(s.name)}`);
@@ -275,7 +278,7 @@ export function exportLean(claim, report, compiled) {
       const varying = vocab.predicates.filter((p) => field(p) && !fixed.has(p.name));
       const bitsOf = (p) => (p.args || []).reduce((a, s2) => a * (sizes[s2] ?? 0), 1);
       const lit = (p, vs) => { if (!vs.length) return '0'; let out = `${vs[vs.length - 1]}.val`; for (let i = vs.length - 2; i >= 0; i--) out = `(${vs[i]}.val + ${sizes[p.args[i]]} * ${out})`; return out; };
-      L(`/-- Question ${q}: ${(sc.description?.text || '').replace(/-\//g, '- /')}`);
+      L(`/-- Question ${q}: ${doc(sc.description?.text || '')}`);
       L(`    Known: the ${[...fixed].join(', ') || 'no'} facts. Free: ${varying.map((p) => p.name).join(', ') || 'nothing'}, one bit mask each. -/`);
       L(`abbrev ${name} ${varying.map((p) => `(a_${ident(p.name)} : Nat)`).join(' ')} : Sig where`);
       for (const s2 of vocab.sorts) L(`  n${s2.name} := ${sizes[s2.name] ?? 0}`);
@@ -346,7 +349,7 @@ export function exportLean(claim, report, compiled) {
   }
 
   for (const pr of claim.proofs || []) {
-    if (pr.lean) { L(`/-- Proof: ${pr.title || ''} (proof steps: ${(pr.steps || []).map((s) => s.id).join(', ') || 'none'}). -/`); L(pr.lean.trim()); L(''); }
+    if (pr.lean) { L(`/-- Proof: ${doc(pr.title || '')} (proof steps: ${doc((pr.steps || []).map((s) => s.id).join(', ') || 'none')}). -/`); L(pr.lean.trim()); L(''); }
   }
 
   L(`end ${ns}`);

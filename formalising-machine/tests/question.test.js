@@ -26,7 +26,7 @@ test('rationals: with "two different numbers", the strict reading has no finite 
   assert.ok(strict.holds.none);
   const flag = strict.flags.find((f) => f.kind === 'noFiniteWorld');
   assert.ok(flag);
-  assert.match(flag.text, /inconsistent, or it needs an infinite domain \(bounded search cannot tell which\)/);
+  assert.match(flag.text, /inconsistent, or it needs more things than were searched, perhaps infinitely many \(bounded search cannot tell which\)/);
 });
 
 test('group: the abelian misreading is split off by a 6-element group, and that is the first question', () => {
@@ -196,6 +196,40 @@ test('an inconsistent reading in the small-model shape is proved inconsistent, a
   assert.match(r2.residual.missingWhy, /proved inconsistent/);
 });
 
+import { smallModelBound, noneProvesInconsistent } from '../core/smallmodel.js';
+import { compileClaim } from '../core/claim.js';
+test('small-model bound: each "some" under an outer "at least n" counts n times; a bound past the search proves nothing', () => {
+  const need = (formula, constants = []) => {
+    const c = compileClaim({ format: 'ufm/1', id: 'sm', text: 'x', words: ['x'], vocabulary: { sorts: [{ name: 'T', gloss: 't' }], constants, functions: [], predicates: [{ name: 'P', args: ['T'] }, { name: 'R', args: ['T', 'T'] }] }, choices: [], context: [], readings: [{ id: 'A', formula }] });
+    const r = smallModelBound([c.readings[0].ast], c.vocab);
+    return r.inShape ? r.need.T : r.why;
+  };
+  assert.equal(need('exists x:T. exists y:T. P(x) & ~P(y)'), 2);
+  assert.equal(need('atleast 3 x:T. exists y:T. R(x, y)'), 6, 'three things may each need their own witness');
+  assert.equal(need('atleast 3 x:T [exists y:T. R(y, x)]. P(x)'), 6, 'witnesses in the restrictor count too');
+  assert.equal(need('atleast 2 x:T. atleast 2 y:T. R(x, y)'), 6, 'nested: 2 + 2 times 2');
+  assert.equal(need('exists x:T. P(x) & R(x, a)', [{ name: 'a', sort: 'T' }]), 2, 'constants count');
+  assert.match(need('forall x:T. exists y:T. R(x, y)'), /"some" sits inside an "every"/);
+  const c = compileClaim({ format: 'ufm/1', id: 'sm', text: 'x', words: ['x'], vocabulary: { sorts: [{ name: 'T', gloss: 't' }], constants: [], functions: [], predicates: [{ name: 'R', args: ['T', 'T'] }] }, choices: [], context: [], readings: [{ id: 'A', formula: 'atleast 3 x:T. exists y:T. R(x, y)' }] });
+  const v = noneProvesInconsistent([c.readings[0].ast], c.vocab, { T: 4 });
+  assert.equal(v.proved, false);
+  assert.match(v.why, /could need 6 T, more than searched/);
+});
+
+test('a consistent reading whose model needs more than the search is never called "proved inconsistent" or "missing" (keepers)', () => {
+  const claim = KEEPERS();
+  const r = runClaim(claim, { pieces: false });
+  const A = r.readings.find((x) => x.id === 'A');
+  assert.ok(A.holds.none, 'no world up to 4 T');
+  assert.ok(!A.flags.some((f) => f.kind === 'inconsistent'), JSON.stringify(A.flags));
+  assert.match(A.flags.find((f) => f.kind === 'noFiniteWorld').text, /more things than were searched/);
+  claim.verdicts = [{ id: 'v0', scene: r.readings.find((x) => x.id === 'B').holds, answer: 'not' }];
+  const r2 = runClaim(claim, { pieces: false });
+  assert.equal(r2.residual.missing, false);
+  assert.equal(r2.question.kind, 'beyond');
+});
+const KEEPERS = () => ({"format": "ufm/1", "id": "keepers", "text": "At least three keepers each keep a sheep of their own, no keeper is a sheep, and nobody keeps a keeper of a keeper of a keeper of a keeper.", "words": ["At", "least", "three", "keepers", "each", "keep", "a", "sheep", "of", "their", "own"], "vocabulary": {"sorts": [{"name": "T", "gloss": "animal", "size": [1, 4]}], "constants": [], "functions": [], "predicates": [{"name": "keeper", "args": ["T"], "say": "{0} is a keeper"}, {"name": "sheep", "args": ["T"], "say": "{0} is a sheep"}, {"name": "keeps", "args": ["T", "T"], "say": "{0} keeps {1}"}]}, "context": [], "choices": [], "readings": [{"id": "A", "route": "counting", "gloss": "three keepers with own sheep", "formula": "(atleast 3 x:T [keeper(x)]. exists y:T. sheep(y) & keeps(x, y)) & (forall z:T. sheep(z) -> ~keeper(z)) & (forall p:T. forall q:T. forall s:T. (keeps(p, s) & keeps(q, s) & keeper(p) & keeper(q)) -> p = q) & (forall a:T. forall b:T. forall c:T. forall d:T. forall e:T. forall f:T. ~(keeps(a, b) & keeps(b, c) & keeps(c, d) & keeps(d, e) & keeps(e, f)))"}, {"id": "B", "route": "classical", "gloss": "some keeper", "formula": "exists x:T. keeper(x)"}]});
+
 import { LIMITS } from '../core/claim.js';
 test('with the piece budget cut to almost nothing, no piece is called idle and no hypothesis "not needed": cut short is "not settled"', () => {
   const saved = { ...LIMITS };
@@ -231,4 +265,49 @@ test('the text CLI prints a question without a scene (beyond, missing) instead o
   fs.writeFileSync(f, JSON.stringify(c));
   const out = execFileSync('node', ['cli.js', 'run', f], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
   assert.match(out, /No scene to ask \(beyond\)/);
+});
+
+// Each place that runs a search in both directions combines the two with either(): one direction cut
+// short must leave the result "not settled", whatever the other finds. One test per call site.
+import { reasons } from '../core/pieces.js';
+test('two-way searches: a hard first direction is "not settled", never "idle" or "the same", at every call site', () => {
+  // 1. Pieces, situation view: a pigeonhole first direction (round 3's fixture) under the piece budget.
+  const pig = {"format":"ufm/1","id":"idle-cut","text":"Either no two pigeons share a hole, or no two pigeons share a hole, or some pigeon sings.","words":["Either","no","two","pigeons","share","a","hole","or","some","pigeon","sings"],"vocabulary":{"sorts":[{"name":"P","gloss":"pigeon","size":[8,8]},{"name":"H","gloss":"hole","size":[7,7]}],"constants":[],"functions":[{"name":"f","args":["P"],"result":"H"}],"predicates":[{"name":"sings","args":["P"]}]},"readings":[{"id":"R","formula":"((forall x:P. forall y:P. f(x) = f(y) -> x = y) |@7 (forall h:H. atmost 1 x:P. f(x) = h)) | (exists@8 z:P@9. sings@10(z))","gloss":"g"}],"choices":[],"context":[]};
+  const r = runClaim(pig);
+  assert.equal(r.pieces.R.filter((p) => p.idle).length, 0, 'no idle piece');
+  assert.equal(r.pieces.R.filter((p) => p.unsettled).length, 3, 'the three pigeonhole pieces are not settled');
+  // 2. Pieces, any other view: the first search is cut short, the second completes with nothing.
+  const c = compileClaim({ format: 'ufm/1', id: 'stub', text: 'x', words: ['x'], vocabulary: { sorts: [{ name: 'T', gloss: 't' }], constants: [], functions: [], predicates: [{ name: 'P', args: ['T'] }] }, choices: [], context: [], readings: [{ id: 'A', formula: 'forall x:T. P(x)' }] });
+  let calls = 0;
+  const stub = { id: 'facts', find: () => (calls++ % 2 === 0 ? { found: false, budget: true, bound: { T: 3 } } : { found: false, budget: false, bound: { T: 3 } }) };
+  const rs = reasons(c.readings[0].ast, [], c.vocab, { bound: { T: 3 } }, stub, {});
+  assert.ok(rs.length > 0 && rs.every((p) => p.unsettled && !p.idle), JSON.stringify(rs));
+  // 3. Splits: option "own" is a pigeonhole statement, option "odd" can never hold; with the split budget
+  // cut, the first direction is cut short and the second finds nothing at once.
+  const split = { format: 'ufm/1', id: 'split-cut', text: 'Pigeons each get their own hole, or a pigeon sings and does not sing.', words: ['Pigeons', 'each', 'get', 'their', 'own', 'hole', 'or', 'sings'],
+    vocabulary: { sorts: [{ name: 'P', gloss: 'pigeon', size: [8, 8] }, { name: 'H', gloss: 'hole', size: [7, 7] }], constants: [], functions: [{ name: 'f', args: ['P'], result: 'H' }], predicates: [{ name: 'sings', args: ['P'] }] },
+    choices: [{ id: 'c', title: 'which', star: 'own', options: [{ id: 'own', label: 'own holes' }, { id: 'odd', label: 'odd singing' }] }],
+    readings: [{ id: 'A', choices: { c: 'own' }, formula: 'forall@0 x:P@1. forall y:P. f(x) = f(y) -> x = y', gloss: 'own holes' },
+      { id: 'B', choices: { c: 'odd' }, formula: 'exists@6 z:P@0. sings@7(z) & ~sings(z)', gloss: 'odd' }], context: [] };
+  const save = { ...LIMITS };
+  try { LIMITS.splitConflicts = 5; const sp = runClaim(split, { pieces: false }).choices[0].splits[0]; assert.equal(sp.same, false); assert.equal(sp.open, true); } finally { Object.assign(LIMITS, save); }
+  // With the normal budget the same pair completes, and is then (rightly) the same: both never hold.
+  assert.equal(runClaim(split, { pieces: false }).choices[0].splits[0].same, true);
+  // 4. checkClaim needs no test of its own: any cut-short search there throws before either() is reached.
+});
+
+test('"at most three things": further scenes stop once every size is judged, and the stuck room gives the true cause', () => {
+  const c = { format: 'ufm/1', id: 'atmost3', text: 'There are at most three things.', words: ['There', 'are', 'at', 'most', 'three', 'things'],
+    vocabulary: { sorts: [{ name: 'T', gloss: 'thing', size: [1, 3] }], constants: [], functions: [], predicates: [{ name: 'red', args: ['T'], say: '{0} is red' }] },
+    readings: [{ id: 'A', formula: 'atmost@0+1+2+3+4 3 x:T@5. red(x) | ~red(x)', gloss: 'at most three things' }], choices: [], context: [], verdicts: [] };
+  let r;
+  for (let k = 0; k < 20; k++) {
+    r = runClaim(c);
+    if (!r.question || !r.question.scene) break;
+    c.verdicts.push({ id: `v${k}`, scene: r.question.scene, answer: r.question.scene.answers.A ? 'counts' : 'not' });
+  }
+  assert.ok(c.verdicts.length <= 5, `${c.verdicts.length} questions`);
+  assert.equal(r.question.kind, 'open');
+  assert.doesNotMatch(r.question.why, /cut short|budget/);
+  assert.match(r.question.why, /changes its answer above it/);
 });
