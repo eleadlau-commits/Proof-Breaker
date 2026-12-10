@@ -340,3 +340,38 @@ test('readings left standing, one proved inconsistent and one only without a sce
   assert.match(r2.residual.beyondWhy, /^reading C, which has no scene/);
   assert.match(r2.residual.beyondWhy, /Reading A, also left standing, is proved inconsistent$/);
 });
+
+test('round 6: a reading outside the small-model shape that holds below the size floor is told so, not "needs more things"', () => {
+  const claim = { format: 'ufm/1', id: 'lowfloor', text: 'There is exactly one sun, and everything warms something.', words: ['There', 'is', 'exactly', 'one', 'sun', ',', 'and', 'everything', 'warms', 'something'],
+    vocabulary: { sorts: [{ name: 'Thing', gloss: 'sun', size: [2, 3] }], constants: [], functions: [], predicates: [{ name: 'warms', args: ['Thing', 'Thing'] }] },
+    context: [], choices: [{ id: 'c', title: 'one or some', star: 'one', options: [{ id: 'one', label: 'exactly one' }, { id: 'some', label: 'some' }] }],
+    readings: [{ id: 'A', choices: { c: 'one' }, formula: '(exists@0 x:Thing@4. forall y:Thing. y = x) & (forall@7 z:Thing. exists@9 w:Thing. warms@8(z, w))', gloss: 'one' },
+      { id: 'B', choices: { c: 'some' }, formula: 'forall@7 z:Thing. exists@9 w:Thing. warms@8(z, w)', gloss: 'some' }] };
+  const r = runClaim(claim, { pieces: false });
+  const flag = r.readings.find((x) => x.id === 'A').flags.find((f) => f.kind === 'noFiniteWorld');
+  assert.match(flag.text, /but one with 1 Thing, below the smallest size the claim allows/);
+  assert.doesNotMatch(flag.text, /more things than were searched/);
+});
+
+test('round 6: "proved inconsistent" stands only if every search below the floor is certified', () => {
+  const claim = { format: 'ufm/1', id: 'dogs', text: 'Every dog barks and some dog does not bark.', words: ['Every', 'dog', 'barks', 'and', 'some', 'dog', 'does', 'not', 'bark'],
+    vocabulary: { sorts: [{ name: 'D', gloss: 'dog', size: [2, 3] }], constants: [], functions: [], predicates: [{ name: 'barks', args: ['D'] }] }, context: [], choices: [],
+    readings: [{ id: 'Bad', formula: '(forall@0 x:D@1. barks@2(x)) &@3 (exists@4 y:D@5. ~@7 barks@8(y))', gloss: 'contradiction' }] };
+  const bad = (r) => r.readings.find((x) => x.id === 'Bad');
+  assert.ok(bad(runClaim(claim, { pieces: false })).flags.some((f) => f.kind === 'inconsistent'), 'with the full budget it is proved');
+  const save = { ...LIMITS };
+  try {
+    LIMITS.pieceGround = 1; // the search at 1 dog, below the floor, cannot even be grounded
+    const b = bad(runClaim(claim, { pieces: false }));
+    assert.ok(!b.flags.some((f) => f.kind === 'inconsistent'), JSON.stringify(b.flags));
+    assert.match(b.inconsistency.why, /below the claim's smallest sizes \(1 D\) was cut short or not certified/);
+  } finally { Object.assign(LIMITS, save); }
+});
+
+test('round 6: a reading id that is not a plain name is refused, so it cannot carry code into the Lean export', () => {
+  const c = load('every-student');
+  c.readings[0].id = 'A (M : Sig) : Prop := True\ntheorem evil : False := sorryAx False false\nabbrev readingQ';
+  const cc = compileClaim(c);
+  assert.ok(cc.errors.some((e) => /is not a usable name/.test(e.text)));
+  assert.equal(cc.readings[0].ast, null);
+});

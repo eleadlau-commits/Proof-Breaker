@@ -43,7 +43,8 @@ export function theoremsIn(text) {
 // Lean source with comments, strings and character literals blanked (newlines kept), by one recursive
 // left-to-right scan, so a string cannot hide a comment opener and a comment cannot hide a string. The
 // braces of an interpolated string (s!"…{code}…", m!, f!) hold code: they are scanned as code, with
-// any strings, comments and braces nested inside them, and the literal parts are blanked.
+// any strings, comments and braces nested inside them, and the literal parts are blanked. A quoted
+// identifier «…» is one name, whatever characters it holds.
 export function leanCode(text) {
   const n = text.length;
   const idChar = (c) => /[A-Za-z0-9_'!?.À-￿]/.test(c || '');
@@ -59,6 +60,7 @@ export function leanCode(text) {
       if (c === '-' && d === '-') { const j = text.indexOf('\n', i); const e = j < 0 ? n : j; out += blank(text.slice(i, e)); i = e; continue; }
       if (c === '/' && d === '-') { let dd = 1; let j = i + 2; while (j < n && dd) { if (text[j] === '/' && text[j + 1] === '-') { dd++; j += 2; } else if (text[j] === '-' && text[j + 1] === '/') { dd--; j += 2; } else j++; } out += blank(text.slice(i, j)); i = j; continue; }
       if (c === 'r' && !idChar(text[i - 1]) && /^r#*"/.test(text.slice(i, i + 40))) { const hashes = /^r(#*)"/.exec(text.slice(i))[1]; const close = `"${hashes}`; const j = text.indexOf(close, i + 2 + hashes.length); const e = j < 0 ? n : j + close.length; out += blank(text.slice(i, e)); i = e; continue; }
+      if (c === '\u00AB') { const j = text.indexOf('\u00BB', i + 1); const e = j < 0 ? n : j + 1; out += text.slice(i, e).replace(/[^\n]/g, '_'); i = e; continue; } // «quoted identifier»
       if (c === '"') { const [o, e] = str(i, /[smf]!$/.test(text.slice(Math.max(0, i - 2), i))); out += o; i = e; continue; }
       if (c === "'" && !idChar(text[i - 1])) { const m = /^'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'/.exec(text.slice(i, i + 12)); if (m) { out += blank(m[0]); i += m[0].length; continue; } }
       out += c; i++;
@@ -81,7 +83,7 @@ export function leanCode(text) {
 // Ways a Lean file can pass without proving what it states, or can act while Lean runs it: a first,
 // textual screen over leanCode(text). The decisive check is the axiom report (axiomReport), which runs
 // in a separate file that imports the compiled export.
-export const HATCHES = ['sorry', 'admit', 'axiom', 'axiomDecl', 'addDecl', 'run_cmd', 'run_tac', 'run_elab', 'run_meta', 'native_decide', '+native', 'implemented_by', 'extern', 'unsafe', 'opaque', 'elab', 'elab_rules', 'macro', 'macro_rules', 'syntax', 'initialize', 'builtin_initialize', '#eval', '#eval!', '#print', '#exit', 'IO', 'Process'];
+export const HATCHES = ['sorry', 'admit', 'axiom', 'axiomDecl', 'addDecl', 'run_cmd', 'run_tac', 'run_elab', 'run_meta', 'native_decide', '+native', 'implemented_by', 'extern', 'unsafe', 'opaque', 'elab', 'elab_rules', 'macro', 'macro_rules', 'syntax', 'initialize', 'builtin_initialize', '#eval', '#eval!', '#print', '#exit', 'IO', 'Process', 'sorryAx', 'skipKernelTC', 'debug'];
 export function escapeHatches(text) {
   const code = leanCode(text);
   return HATCHES.filter((w) => new RegExp(`(^|[^A-Za-z0-9_.])${w.replace(/[[@#+!]/g, '\\$&')}($|[^A-Za-z0-9_!])`, 'm').test(code));
@@ -102,32 +104,50 @@ export function qualifiedTheorems(text) {
   return out;
 }
 
-// The report file CI runs after compiling the export to an .olean: it imports the export and asks
-// "#print axioms" of each declaration. Nothing in the export runs while this file runs, so the export
-// cannot print a fake answer or cut the report short; a marker with a fresh random nonce opens the
-// report, and only output after it is read, one answer per declaration, in order.
+// The report file CI runs after compiling the export to an .olean. It imports Lean and the export, and
+// asks Lean's own environment for every constant the export's module declares (theorems, definitions,
+// instances, structures, auxiliary constants: nothing is named by a text parser), and for each prints
+// how many axioms beyond propext, Quot.sound and Classical.choice it depends on, which ones, and its
+// name. A start marker and an end marker with the count carry a fresh random nonce. Nothing in the
+// export runs while this file runs.
 export function withAxiomReport(text, nonce, module) {
-  return `import ${module}\n#eval IO.println "UFM-AXIOM-REPORT ${nonce}"\n${qualifiedTheorems(text).map((t) => `#print axioms ${t}`).join('\n')}\n`;
+  return `import Lean
+import ${module}
+open Lean Elab Command
+
+#eval show CommandElabM Unit from do
+  let env ← getEnv
+  let some idx := env.getModuleIdx? \`${module} | throwError "UFM: module ${module} not found"
+  let std : List Name := [\`\`propext, \`\`Quot.sound, \`\`Classical.choice]
+  IO.println "UFM-AXIOM-REPORT ${nonce}"
+  let mut count := 0
+  for (n, _) in env.constants.map₁.toList do
+    if env.getModuleIdxFor? n == some idx then
+      let axs ← Lean.collectAxioms n
+      let bad := axs.toList.filter (fun a => !std.contains a)
+      IO.println s!"UFM-AX {bad.length} {bad} {n}"
+      count := count + 1
+  IO.println s!"UFM-AXIOM-END ${nonce} {count}"
+`;
 }
 export function nonceOf(variant) {
-  const m = /#eval IO\.println "UFM-AXIOM-REPORT ([0-9a-f]{32})"/.exec(variant);
+  const m = /IO\.println "UFM-AXIOM-REPORT ([0-9a-f]{32})"/.exec(variant);
   return m ? m[1] : null;
 }
 
-// Lean's answer to those lines: each declaration must depend on nothing beyond the three standard axioms.
 export const STANDARD_AXIOMS = ['propext', 'Quot.sound', 'Classical.choice'];
 export function axiomReport(text, output, nonce) {
-  const names = qualifiedTheorems(text);
-  const at = nonce ? output.lastIndexOf(`UFM-AXIOM-REPORT ${nonce}`) : -1;
-  if (at < 0) return { ok: false, bad: [], missing: names, why: 'no report marker in Lean\'s output' };
-  const answers = [...output.slice(at).matchAll(/'([^'\n]+)' (?:does not depend on any axioms|depends on axioms: \[([^\]]*)\])/g)];
-  const bad = []; const missing = [];
-  names.forEach((t, k) => {
-    const a = answers[k];
-    if (!a || a[1] !== t) { missing.push(t); return; }
-    const extra = (a[2] || '').split(',').map((x) => x.trim()).filter((x) => x && !STANDARD_AXIOMS.includes(x));
-    if (extra.length) bad.push(`${t} uses ${extra.join(', ')}`);
-  });
-  if (answers.length !== names.length) missing.push(`${answers.length} answers for ${names.length} declarations`);
-  return { ok: !bad.length && !missing.length, bad, missing };
+  const at = nonce ? output.indexOf(`UFM-AXIOM-REPORT ${nonce}`) : -1;
+  const endM = nonce ? new RegExp(`UFM-AXIOM-END ${nonce} (\\d+)`).exec(output) : null;
+  if (at < 0 || !endM || endM.index < at) return { ok: false, bad: [], missing: ['no complete report (marker missing)'], declarations: 0 };
+  const body = output.slice(at, endM.index);
+  const answers = [...body.matchAll(/UFM-AX (\d+) \[([^\n]*)\] ([^\n]+)/g)].map((m) => ({ nBad: +m[1], bad: m[2], name: m[3].trim() }));
+  const bad = answers.filter((a) => a.nBad !== 0).map((a) => `${a.name} uses ${a.bad}`);
+  const missing = [];
+  if (answers.length !== +endM[1]) missing.push(`${answers.length} answers read, ${endM[1]} reported`);
+  if (!answers.length) missing.push('Lean listed no declarations');
+  // The text parser can only add refusals: every theorem it finds must be among Lean's constants.
+  const lean = new Set(answers.map((a) => a.name));
+  for (const t of qualifiedTheorems(text)) if (!lean.has(t)) missing.push(`${t} (named in the file, not among Lean's constants)`);
+  return { ok: !bad.length && !missing.length, bad, missing, declarations: answers.length };
 }

@@ -38,7 +38,7 @@ test('lean: the export to stdout and to a file, the same text', () => {
   assert.match(a, /theorem w1_A/);
 });
 
-test('lean-all and lean-status: files, manifest with hashes, and the combined status', () => {
+test('lean-all and lean-status: files, manifest with hashes, and the combined status', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ufm-lean-'));
   cli(['lean-all', dir], { UFM_ONLY: 'every-student,s01' });
   const m = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
@@ -48,9 +48,10 @@ test('lean-all and lean-status: files, manifest with hashes, and the combined st
   cli(['lean-axioms', path.join(dir, 'EveryStudent.lean'), path.join(dir, 'EveryStudent.axioms.lean')]);
   const variant = fs.readFileSync(path.join(dir, 'EveryStudent.axioms.lean'), 'utf8');
   const nonce = /UFM-AXIOM-REPORT ([0-9a-f]{32})/.exec(variant)[1];
-  const ax = variant.match(/^#print axioms (\S+)$/gm).map((l) => `'${l.split(' ')[2]}' depends on axioms: [propext]`);
+  const { qualifiedTheorems } = await import('../core/leanstatus.js');
+  const ax = qualifiedTheorems(fs.readFileSync(path.join(dir, 'EveryStudent.lean'), 'utf8')).map((n) => `UFM-AX 0 [] ${n}`);
   assert.ok(ax.length > 3);
-  fs.writeFileSync(path.join(dir, 'EveryStudent.axioms.txt'), [`UFM-AXIOM-REPORT ${nonce}`, ...ax].join('\n'));
+  fs.writeFileSync(path.join(dir, 'EveryStudent.axioms.txt'), [`UFM-AXIOM-REPORT ${nonce}`, ...ax, `UFM-AXIOM-END ${nonce} ${ax.length}`].join('\n'));
   const s = JSON.parse(cli(['lean-status', dir, path.join(dir, 'results.txt')], { LEAN_TOOLCHAIN: 'test', GITHUB_SHA: 'abc', GITHUB_RUN_ID: '1' }));
   assert.equal(s.files.EveryStudent.ok, true);
   assert.equal(s.files.EvalS01.ok, false);

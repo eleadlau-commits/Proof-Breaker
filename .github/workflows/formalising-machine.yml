@@ -32,22 +32,33 @@ jobs:
           lean --version
           status=0
           : > lean-out/results.txt
+          # Exports carry proofs written by outside proposers, so Lean compiles them as "leanbox", a user
+          # that cannot write this checkout or the toolchain, one fresh directory per file; leftover
+          # leanbox processes are killed after each file, and the directory is handed to root before the
+          # report reads it. The report (and lean-status) run as the normal user, from this checkout.
+          sudo useradd -M -s /usr/sbin/nologin leanbox
+          chmod a+x "$HOME"; chmod -R a+rX "$HOME/.elan"
+          LEANBIN="$(elan which lean)"   # the toolchain binary itself, not the elan proxy
           for f in lean-out/*.lean; do
             n=$(basename "$f" .lean)
             echo "== $f"
-            # 1. Lean checks the export and compiles it to <n>.olean (module <n>, rooted at lean-out).
-            # 2. A separate report file imports it: a marker with a fresh random nonce, then "#print axioms"
-            #    per declaration. Nothing in the export runs during step 2, so it cannot forge the report.
-            #    lean-status reads only what follows the marker and refuses anything beyond propext,
-            #    Quot.sound and Classical.choice.
-            if (cd lean-out && lean -o "$n.olean" "$n.lean") \
+            # 0. The textual screen runs before Lean: a refused file is never compiled.
+            if ! node cli.js lean-screen "$f"; then echo "$n screened" >> lean-out/results.txt; status=1; continue; fi
+            box=$(mktemp -d); cp "$f" "$box/$n.lean"; sudo chown -R leanbox "$box"
+            # 1. Lean checks the export and compiles it to <n>.olean, in the sandbox.
+            if (cd "$box" && sudo -u leanbox env HOME=/tmp "$LEANBIN" -o "$n.olean" "$n.lean"); then built=1; else built=0; fi
+            sudo pkill -9 -u leanbox || true
+            sudo chown -R root:root "$box"; sudo chmod -R a+rX,go-w "$box"
+            # 2. The report file imports Lean and the export and lists, from Lean's own environment, every
+            #    constant of module <n> with the axioms it depends on beyond the standard three.
+            if [ "$built" = 1 ] \
                && node cli.js lean-axioms "$f" "lean-out/$n.axioms.lean" \
-               && LEAN_PATH="$PWD/lean-out:$(lean --print-libdir)" lean "lean-out/$n.axioms.lean" > "lean-out/$n.axioms.txt" 2>&1; then
+               && LEAN_PATH="$box:$(lean --print-libdir)" lean "lean-out/$n.axioms.lean" > "lean-out/$n.axioms.txt" 2>&1; then
               echo "$n ok" >> lean-out/results.txt
             else
               echo "$n fail" >> lean-out/results.txt; status=1
             fi
-            cat "lean-out/$n.axioms.txt" 2>/dev/null || true
+            tail -3 "lean-out/$n.axioms.txt" 2>/dev/null || true
           done
           LEAN_TOOLCHAIN="$(lean --version | head -1)" node cli.js lean-status lean-out lean-out/results.txt > lean-out/lean-status.json || status=1
           # Also into the log, base64 on one line: tools/pull-lean-status.sh reads it from there when

@@ -7,6 +7,7 @@
 //   node cli.js lean-all <dir>               export every example and eval claim into <dir>, with manifest.json
 //   node cli.js lean-status <dir> <results>  combine manifest.json with CI results (lines "Name ok|fail") and each
 //                                            <Name>.axioms.txt into lean-status.json; exit 2 if any file is not counted
+//   node cli.js lean-screen <file.lean>      exit 3 if the textual screen refuses the file (CI runs it before Lean)
 //   node cli.js lean-axioms <file.lean> [out] a report file: "import <Name>", a marker with a random nonce,
 //                                            and "#print axioms" for each declaration (CI: <Name>.axioms.lean,
 //                                            run after <Name>.lean is compiled to <Name>.olean)
@@ -93,6 +94,8 @@ if (cmd === 'check') {
     // Lean's output for <name>.axioms.lean (the file plus the marked report lines) is <name>.axioms.txt.
     const axFile = path.join(file, `${name}.axioms.txt`); const varFile = path.join(file, `${name}.axioms.lean`);
     const ax = fs.existsSync(axFile) && fs.existsSync(varFile) ? axiomReport(text, fs.readFileSync(axFile, 'utf8'), nonceOf(fs.readFileSync(varFile, 'utf8'))) : null;
+    // A file the screen refused before Lean ran it: never compiled, recorded with the reason.
+    if (results[name] === 'screened') { files[name] = { ...m, ok: false, axioms: 'not run', rejected: `it contains ${hatch.join(', ') || 'a refused construct'}, so Lean was not run on it` }; rejectedAny = true; continue; }
     const why = results[name] !== 'ok' ? '' : [hatch.length ? `it contains ${hatch.join(', ')}` : '', ax && ax.bad.length ? `a theorem depends on more than the standard axioms (${ax.bad.join('; ')})` : '', !ax ? 'Lean gave no axiom report for it' : '', ax && ax.missing.length ? `Lean gave no axiom report for ${ax.missing.length} theorem(s)` : ''].filter(Boolean).join('; ');
     files[name] = { ...m, ok: results[name] === 'ok' && !why, axioms: ax ? (ax.ok ? 'standard only' : 'rejected') : 'not reported', ...(why ? { rejected: why } : {}) };
     if (why) rejectedAny = true;
@@ -100,10 +103,14 @@ if (cmd === 'check') {
   const status = { toolchain: process.env.LEAN_TOOLCHAIN || 'unknown', commit: process.env.GITHUB_SHA || 'local', run: process.env.GITHUB_RUN_ID || 'local', files };
   process.stdout.write(JSON.stringify(status, null, 2) + '\n');
   if (rejectedAny) process.exitCode = 2; // CI fails when any file is not counted
+} else if (cmd === 'lean-screen') {
+  // Run before Lean compiles a file: exit 3 (and name what was found) if the textual screen refuses it.
+  const hit = escapeHatches(fs.readFileSync(file, 'utf8'));
+  if (hit.length) { console.log(`refused: ${hit.join(', ')}`); process.exitCode = 3; }
 } else if (cmd === 'lean-axioms') {
   const variant = withAxiomReport(fs.readFileSync(file, 'utf8'), crypto.randomBytes(16).toString('hex'), path.basename(file, '.lean'));
   if (extra) fs.writeFileSync(extra, variant); else process.stdout.write(variant);
 } else {
-  console.log('usage: node cli.js check|run|lean|lean-all|lean-status|lean-axioms ...');
+  console.log('usage: node cli.js check|run|lean|lean-all|lean-status|lean-screen|lean-axioms ...');
   process.exit(cmd ? 1 : 0);
 }

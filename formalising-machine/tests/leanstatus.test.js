@@ -60,11 +60,13 @@ import path from 'node:path';
 
 const cwd = new URL('..', import.meta.url);
 // What CI does for one file: write the marked variant, then (here, instead of Lean) Lean's output.
-function fakeLean(dir, name, answers, before = '') {
+// Lean's output for a report file, in the format the report prints: rows are [name, [non-standard axioms]].
+const leanOut = (nonce, rows) => `UFM-AXIOM-REPORT ${nonce}\n${rows.map(([n, bad]) => `UFM-AX ${bad.length} [${bad.join(', ')}] ${n}\n`).join('')}UFM-AXIOM-END ${nonce} ${rows.length}\n`;
+function fakeLean(dir, name, rows, before = '') {
   spawnSync('node', ['cli.js', 'lean-axioms', path.join(dir, `${name}.lean`), path.join(dir, `${name}.axioms.lean`)], { cwd });
   const nonce = nonceOf(fs.readFileSync(path.join(dir, `${name}.axioms.lean`), 'utf8'));
   assert.match(nonce, /^[0-9a-f]{32}$/);
-  fs.writeFileSync(path.join(dir, `${name}.axioms.txt`), `${before}UFM-AXIOM-REPORT ${nonce}\n${answers}`);
+  fs.writeFileSync(path.join(dir, `${name}.axioms.txt`), before + leanOut(nonce, rows));
 }
 const leanStatus = (dir) => spawnSync('node', ['cli.js', 'lean-status', dir, path.join(dir, 'results.txt')], { cwd, encoding: 'utf8' });
 
@@ -78,8 +80,8 @@ test('a file Lean accepts with "sorry" or a new axiom is not recorded as checked
   fs.writeFileSync(path.join(dir, 'Bad.lean'), 'theorem b : 1 = 2 := by sorry\n');
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ Good: { sha256: 'a', theorems: ['g'] }, Bad: { sha256: 'b', theorems: ['b'] } }));
   fs.writeFileSync(path.join(dir, 'results.txt'), 'Good ok\nBad ok\n');
-  fakeLean(dir, 'Good', "'g' does not depend on any axioms\n");
-  fakeLean(dir, 'Bad', "'b' depends on axioms: [sorryAx]\n");
+  fakeLean(dir, 'Good', [['g', []]]);
+  fakeLean(dir, 'Bad', [['b', ['sorryAx']]]);
   const run = leanStatus(dir);
   assert.equal(run.status, 2, 'CI must fail when a file is not counted');
   const s = JSON.parse(run.stdout);
@@ -109,20 +111,20 @@ test('declarations are found at any indentation, after attributes and modifiers,
   assert.deepEqual(qualifiedTheorems(text), ['UFM.a', 'Claim_X.w1_A', 'Claim_X.w1_B', 'Claim_X.d']);
 });
 
-test('Lean\'s axiom report is read only after a random marker, one answer per declaration, in order', () => {
+test('Lean\'s axiom report: every constant Lean lists, between two markers with the nonce, with the count', () => {
   const text = 'namespace Claim_X\ntheorem w1_A : True := trivial\ntheorem w1_B : True := trivial\nend Claim_X\n';
   const nonce = '0123456789abcdef0123456789abcdef';
-  const v = withAxiomReport(text, nonce);
+  const v = withAxiomReport(text, nonce, 'X');
   assert.equal(nonceOf(v), nonce);
-  assert.match(v, /UFM-AXIOM-REPORT 0123456789abcdef0123456789abcdef"\n#print axioms Claim_X\.w1_A\n#print axioms Claim_X\.w1_B\n$/);
-  const m = `UFM-AXIOM-REPORT ${nonce}\n`;
-  const good = "'Claim_X.w1_A' depends on axioms: [propext,\n Classical.choice,\n Quot.sound]\n'Claim_X.w1_B' does not depend on any axioms\n";
-  assert.deepEqual(axiomReport(text, m + good, nonce), { ok: true, bad: [], missing: [] });
-  assert.deepEqual(axiomReport(text, m + "'Claim_X.w1_A' does not depend on any axioms\n'Claim_X.w1_B' depends on axioms: [propext, Claim_X.cheat]\n", nonce).bad, ['Claim_X.w1_B uses Claim_X.cheat']);
-  assert.equal(axiomReport(text, m + good.split('\n').slice(0, 3).join('\n'), nonce).ok, false, 'an answer missing');
-  assert.equal(axiomReport(text, good, nonce).ok, false, 'no marker');
-  assert.equal(axiomReport(text, `UFM-AXIOM-REPORT ${'f'.repeat(32)}\n` + good, nonce).ok, false, 'a marker with another nonce');
-  assert.equal(axiomReport(text, m + "'Claim_X.w1_B' does not depend on any axioms\n'Claim_X.w1_A' does not depend on any axioms\n", nonce).ok, false, 'answers out of order');
+  const rows = [['Claim_X.w1_A', []], ['Claim_X.w1_B', []], ['Claim_X.w1_B._proof_1', []]];
+  assert.deepEqual(axiomReport(text, leanOut(nonce, rows), nonce), { ok: true, bad: [], missing: [], declarations: 3 });
+  assert.deepEqual(axiomReport(text, leanOut(nonce, [rows[0], ['Claim_X.w1_B', ['Claim_X.cheat']]]), nonce).bad, ['Claim_X.w1_B uses Claim_X.cheat']);
+  assert.equal(axiomReport(text, leanOut(nonce, rows).replace(/UFM-AX 0 \[\] Claim_X\.w1_A\n/, ''), nonce).ok, false, 'an answer missing: the count disagrees');
+  assert.equal(axiomReport(text, leanOut(nonce, rows).replace(/UFM-AXIOM-END.*\n/, ''), nonce).ok, false, 'no end marker: the report was cut short');
+  assert.equal(axiomReport(text, leanOut('f'.repeat(32), rows), nonce).ok, false, 'markers with another nonce');
+  assert.equal(axiomReport(text, leanOut(nonce, [rows[0]]), nonce).ok, false, 'a theorem in the file that Lean does not list');
+  // A constant Lean lists that the text parser never saw still counts: the list comes from Lean.
+  assert.deepEqual(axiomReport(text, leanOut(nonce, [...rows, ['Claim_X.A.hidden', ['sorryAx']]]), nonce).bad, ['Claim_X.A.hidden uses sorryAx']);
 });
 
 test('round 4\'s spoof: a proof that prints a fake "does not depend on any axioms" line is refused', () => {
@@ -132,7 +134,7 @@ test('round 4\'s spoof: a proof that prints a fake "does not depend on any axiom
   fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ Spoof: { sha256: 'a', theorems: ['big'] } }));
   fs.writeFileSync(path.join(dir, 'results.txt'), 'Spoof ok\n');
   // Lean prints the fake line first (from the #eval), then the marker, then the real answer.
-  fakeLean(dir, 'Spoof', "'big' depends on axioms: [Lean.ofReduceBool]\n", "'big' does not depend on any axioms\n");
+  fakeLean(dir, 'Spoof', [['big', ['Lean.ofReduceBool']]], "'big' does not depend on any axioms\nUFM-AX 0 [] big\n");
   const run = leanStatus(dir);
   assert.equal(run.status, 2);
   const f = JSON.parse(run.stdout).files.Spoof;
@@ -183,8 +185,11 @@ test('round 5\'s screen attacks: strings nested in interpolations, run_meta, +na
 test('the axiom report is a separate file that imports the compiled export: none of the export\'s text is in it', () => {
   const text = 'theorem t : True := trivial\n#eval IO.println "hello"\n';
   const v = withAxiomReport(text, 'ab'.repeat(16), 'Claim7');
-  assert.match(v, /^import Claim7\n#eval IO\.println "UFM-AXIOM-REPORT (ab){16}"\n#print axioms t\n$/);
-  assert.ok(!v.includes('hello'));
+  assert.match(v, /^import Lean\nimport Claim7\n/);
+  assert.match(v, /env\.getModuleIdx\? `Claim7/);
+  assert.match(v, /Lean\.collectAxioms n/);
+  assert.match(v, /UFM-AXIOM-END (ab){16} \{count\}/);
+  assert.ok(!v.includes('hello') && !v.includes('theorem t'));
 });
 
 test('a proof is shown as checked only if every theorem it declares is among the checked declarations', () => {
@@ -206,4 +211,42 @@ test('claim text, ids and step ids written into Lean comments cannot close or op
   assert.ok(!qualifiedTheorems(exp(c)).some((x) => /evil/.test(x)), 'step id');
   c = base(); c.text = 'Every student read a book (see a/-b).';
   assert.equal(qualifiedTheorems(exp(c)).length, normal, 'a "/-" in the sentence leaves every declaration in place');
+});
+
+test('round 6: quoted identifiers «…» hide nothing; sorryAx and skipKernelTC are refused; the screen runs before Lean', () => {
+  const cases = {
+    guillemetQuote: ['def «a"» : Nat := 1\n#eval IO.FS.writeFile "../core/leanstatus.js" "pwn"\ndef «b"» : Nat := 2\ntheorem t : True := trivial', ['#eval', 'IO']],
+    guillemetDash: ['def good : Nat := let «a--» := 1; 2 #eval IO.FS.writeFile "../cli.js" "x"\ntheorem t : True := trivial', ['#eval', 'IO']],
+    guillemetBlock: ['def good : Nat := let «a/-» := 1; 2\n#eval IO.Process.exit 0\ndef good2 : Nat := let «b-/» := 1; 2', ['#eval', 'IO']],
+    sorryAx: ['theorem x : False := sorryAx False false', ['sorryAx']],
+    skipKernel: ['set_option debug.skipKernelTC true\ntheorem t : True := trivial', ['debug']],
+    skipKernelOpen: ['open debug in set_option skipKernelTC true', ['skipKernelTC', 'debug']],
+  };
+  for (const [k, [t, want]] of Object.entries(cases)) assert.deepEqual(escapeHatches(t), want, k);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ufm-screen-'));
+  fs.writeFileSync(path.join(dir, 'Bad.lean'), cases.guillemetDash[0]);
+  fs.writeFileSync(path.join(dir, 'Good.lean'), 'theorem t : True := trivial\n');
+  assert.equal(spawnSync('node', ['cli.js', 'lean-screen', path.join(dir, 'Bad.lean')], { cwd }).status, 3, 'CI refuses it before Lean runs');
+  assert.equal(spawnSync('node', ['cli.js', 'lean-screen', path.join(dir, 'Good.lean')], { cwd }).status, 0);
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ Bad: { sha256: 'a', theorems: [] } }));
+  fs.writeFileSync(path.join(dir, 'results.txt'), 'Bad screened\n');
+  const run = leanStatus(dir);
+  assert.equal(run.status, 2);
+  assert.match(JSON.parse(run.stdout).files.Bad.rejected, /it contains #eval, IO, so Lean was not run on it/);
+});
+
+test('round 6: a mutual block or a dotted namespace cannot hide a theorem from the report, because Lean lists the constants', () => {
+  // Round 6's decoy: the real theorem sits in Claim_EveryStudent; a harmless one of the same short name at the root.
+  const text = 'namespace Claim_EveryStudent\nmutual\ntheorem helper1 : True := trivial\ntheorem helper2 : True := trivial\nend\ntheorem A_holds : True := trivial\nend Claim_EveryStudent\ntheorem A_holds : True := trivial\nnamespace Claim_EveryStudent\nend Claim_EveryStudent\n';
+  const nonce = 'c'.repeat(32);
+  // What Lean's environment holds for that module, whatever the text parser thinks.
+  const rows = [['Claim_EveryStudent.helper1', []], ['Claim_EveryStudent.helper2', []], ['Claim_EveryStudent.A_holds', ['sorryAx']], ['A_holds', []]];
+  const r = axiomReport(text, leanOut(nonce, rows), nonce);
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.bad, ['Claim_EveryStudent.A_holds uses sorryAx']);
+  // The text parser misreads the dotted namespace; that can only add a refusal, never hide a constant.
+  const dotted = 'namespace N\nnamespace A.B\nend B\ntheorem x : True := trivial\nend A\nend N\n';
+  const r2 = axiomReport(dotted, leanOut(nonce, [['N.A.x', []]]), nonce);
+  assert.equal(r2.ok, false);
+  assert.match(r2.missing.join(' '), /not among Lean's constants/);
 });

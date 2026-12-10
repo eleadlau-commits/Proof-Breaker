@@ -48,7 +48,10 @@ export function compileClaim(claim, { routes = ROUTES } = {}) {
     if (!route) errors.push({ where: `reading ${r.id}`, text: `route "${r.route || 'classical'}" is not in the route catalogue` });
     const parts = (r.parts || []).map((pt) => ({ ...pt, ast: one(`reading ${r.id}, part ${pt.id}`, pt.formula) }));
     const formula = r.formula || parts.map((pt) => `(${pt.formula})`).join(' & ');
-    return { ...r, formula, parts, ast: one(`reading ${r.id}`, formula), view: r.view || route?.view || 'situation', minimise: r.minimise || [] };
+    // A reading's id names Lean declarations (readingA, w1_A): only a plain name is usable.
+    const idOk = typeof r.id === 'string' && /^[A-Za-z_][A-Za-z0-9_']*$/.test(r.id);
+    if (!idOk) errors.push({ where: 'readings', text: `reading id "${String(r.id).slice(0, 40)}" is not a usable name (letters, digits, _ and ', not starting with a digit)` });
+    return { ...r, formula, parts, ast: idOk ? one(`reading ${r.id}`, formula) : null, view: r.view || route?.view || 'situation', minimise: r.minimise || [] };
   });
   // minimise and fixed name predicates (the exceptions kept few; what a known-facts question takes as known).
   const predNames = new Set(vocab.predicates.filter((p) => !p.def).map((p) => p.name));
@@ -206,10 +209,13 @@ export function runClaim(claim, opts = {}) {
     ro.flags = [];
     // No world at all, with the context: bounded search cannot tell an inconsistent reading from one that
     // needs an infinite domain (density, "every number has a successor"), so it says exactly that.
-    if (ro.holds.none) ro.inconsistency = belowFloor(noneProvesInconsistent([...ctx, r.ast], vocab, ro.holds.bound), [...ctx, r.ast], vocab);
+    if (ro.holds.none) ro.inconsistency = belowFloor(noneProvesInconsistent([...ctx, r.ast], vocab, ro.holds.bound), [...ctx, r.ast], vocab, bound);
     if (ro.holds.none && ro.inconsistency.proved && ro.holds.certified) {
       ro.flags.push({ kind: 'inconsistent', text: `inconsistent with the context: no world at all. Proved, not just searched: in this sentence's shape any world could be cut down to ${sizesText(ro.inconsistency.need)}, and every size up to that was searched, with each "none" certified`, certified: true });
       step({ kind: 'vacuity', title: `Reading ${r.id} is inconsistent with the context (proved)`, why: `No "some" sits inside an "every" and there are no functions, so a world, if there were one, could be cut down to its named things and outer witnesses (a "some" inside an outer "at least n" counts n times): ${sizesText(ro.inconsistency.need)}. Every size from 1 up to that was searched, including any below the smallest size the claim sets, and each "none" certified.`, refs: { readings: [r.id] } });
+    } else if (ro.holds.none && ro.inconsistency.below) {
+      ro.flags.push({ kind: 'noFiniteWorld', text: `no world with the sizes the claim sets (${boundText(ro.holds.bound)}), but one with ${sizesText(ro.inconsistency.below)}, below the smallest size the claim allows: the size setting, not the reading, rules it out`, certified: ro.holds.certified });
+      step({ kind: 'vacuity', title: `Reading ${r.id}: no world with the claim's sizes; one below them`, why: `With the context, no world ${boundText(ro.holds.bound)} makes it true, but a world with ${sizesText(ro.inconsistency.below)} does. The claim's smallest sizes leave that world out; widen them to see it.`, refs: { readings: [r.id] } });
     } else if (ro.holds.none) {
       ro.flags.push({ kind: 'noFiniteWorld', text: `no world ${boundText(ro.holds.bound)} where it holds with the context: either it is inconsistent, or it needs more things than were searched, perhaps infinitely many (bounded search cannot tell which)`, certified: ro.holds.certified });
       step({ kind: 'vacuity', title: `Reading ${r.id}: no world ${boundText(ro.holds.bound)}`, why: `With the context, no world up to the bound makes it true${ro.holds.certified ? ' (certified)' : ''}. This is what an inconsistent reading looks like, and also what a reading that needs more things than were searched (perhaps infinitely many) looks like; a finite search cannot tell the two apart. Not proved inconsistent: ${ro.inconsistency.why}.`, refs: { readings: [r.id] } });
@@ -528,20 +534,23 @@ export function loadBearing(compiled, id, readings, vocab, sem, opts) {
   return { changes, scene, bound, open: open && !changes.length };
 }
 
-// The cut-down argument gives a world of at most `need` things of each sort, which can be smaller than
-// a sort's floor (its `size` minimum), and the room's search starts at the floor. So before "proved"
-// stands, every size from 1 up to `need` that lies below a floor is searched too, each "none" certified.
-function belowFloor(inc, formulas, vocab) {
-  if (!inc.proved) return inc;
+// Sizes below a sort's floor (its `size` minimum) are never searched by the room. Before a reading with
+// no world is called inconsistent, or told it may need more things, those smaller sizes are searched
+// too: up to the computed size when the cut-down argument proved it (each "none" certified, or the
+// proof does not stand), and up to each sort's largest size otherwise. A world found there means the
+// size setting, not the reading, rules the reading out.
+function belowFloor(inc, formulas, vocab, bound) {
   const floor = (s) => (s.size ? s.size[0] : 1);
-  const ranges = Object.fromEntries(vocab.sorts.map((s) => [s.name, [1, Math.max(1, inc.need[s.name])]]));
+  if (!vocab.sorts.some((s) => floor(s) > 1)) return inc;
+  const top = (s) => (inc.proved ? Math.max(1, inc.need[s.name]) : (s.size ? s.size[1] : bound));
+  const ranges = Object.fromEntries(vocab.sorts.map((s) => [s.name, [1, top(s)]]));
   const small = sizeVectors(vocab, 1, ranges).filter((v) => vocab.sorts.some((s) => v[s.name] < floor(s)));
   for (const v of small) {
     const w = findWorld(vocab, formulas, { sizes: v, certify: true, budget: LIMITS.pieceGround, maxConflicts: LIMITS.pieceConflicts });
     if (w.found) return { proved: false, below: v, why: `there is a world with ${sizesText(v)}, below the size the claim sets as its smallest; the claim's sizes leave it out` };
-    if (!w.certified) return { proved: false, why: `the search below the claim's smallest sizes (${sizesText(v)}) was cut short or not certified` };
+    if (inc.proved && !w.certified) return { proved: false, why: `the search below the claim's smallest sizes (${sizesText(v)}) was cut short or not certified` };
   }
-  return { ...inc, floorChecked: small.length };
+  return inc.proved ? { ...inc, floorChecked: small.length } : inc;
 }
 
 function checkClaim(cl, compiled, readings, vocab, ctx, sem0, opts, contextOut) {
