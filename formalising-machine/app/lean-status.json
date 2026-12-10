@@ -1,7 +1,7 @@
 {
   "toolchain": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
-  "commit": "a08b018ca5867b1355a9b4e7c885c7e2a46becad",
-  "run": "48571274939",
+  "commit": "31647d5b5057d222301d245a224f7db177143d8a",
+  "run": "48578607790",
   "files": {
     "AnaKnows": {
       "source": "examples/ana-knows.json",
@@ -41,7 +41,8 @@
         "w11_Knows",
         "w11_Sure"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "BeautifulPainting": {
       "source": "examples/beautiful-painting.json",
@@ -60,7 +61,8 @@
         "w4_Speaker",
         "w4_Most"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "BirdsFly": {
       "source": "examples/birds-fly.json",
@@ -96,7 +98,8 @@
         "q3_Most",
         "q3_Normally"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "CloseTheDoor": {
       "source": "examples/close-the-door.json",
@@ -121,7 +124,8 @@
         "w6_Shut",
         "w6_Earlier"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EveryStudent": {
       "source": "examples/every-student.json",
@@ -155,7 +159,8 @@
         "w9_A",
         "w9_B"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EverythingInvertible": {
       "source": "examples/everything-invertible.json",
@@ -180,7 +185,8 @@
         "w6_All",
         "w6_NonZero"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "GroupOwnInverse": {
       "source": "examples/group-own-inverse.json",
@@ -248,7 +254,8 @@
         "w15_Ab",
         "Sq_holds"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "JulietSun": {
       "source": "examples/juliet-sun.json",
@@ -275,7 +282,8 @@
         "w5_Mapped",
         "w5_SomeFeature"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "LateCancelFee": {
       "source": "examples/late-cancel-fee.json",
@@ -338,7 +346,8 @@
         "w14_Wide",
         "w14_Penalty"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "Liar": {
       "source": "examples/liar.json",
@@ -360,7 +369,8 @@
         "w5_Two",
         "w5_Gap"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "MissedTrain": {
       "source": "examples/missed-train.json",
@@ -394,7 +404,8 @@
         "w9_Closest",
         "w9_Material"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "PetsAnimals": {
       "source": "examples/pets-animals.json",
@@ -452,7 +463,8 @@
         "w17_P",
         "w17_Q"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "ProbablyRain": {
       "source": "examples/probably-rain.json",
@@ -468,7 +480,8 @@
         "w3_Half",
         "w3_Seventy"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "PromiseBook": {
       "source": "examples/promise-book.json",
@@ -555,7 +568,8 @@
         "w20_Strict",
         "w20_Predict"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "RationalsDense": {
       "source": "examples/rationals-dense.json",
@@ -566,7 +580,8 @@
         "w1_Loose",
         "dense_of_midpoint"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "SeeYouTomorrow": {
       "source": "examples/see-you-tomorrow.json",
@@ -600,7 +615,8 @@
         "w9_SpeakerHere",
         "w9_ListenerHere"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "SmokingCancer": {
       "source": "examples/smoking-cancer.json",
@@ -635,7 +651,8 @@
         "w7_Most",
         "w7_Raises"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "StudentsPiano": {
       "source": "examples/students-piano.json",
@@ -690,7 +707,8 @@
         "w12_All",
         "w12_Some"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "TenantsRent": {
       "source": "examples/tenants-rent.json",
@@ -862,7 +880,8 @@
         "w33_C",
         "w33_D"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "TomTall": {
       "source": "examples/tom-tall.json",
@@ -893,7 +912,8 @@
         "w8_Cutoff",
         "w8_Class"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "WhichPassed": {
       "source": "examples/which-passed.json",
@@ -924,7 +944,8 @@
         "w8_All",
         "w8_Some"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS01": {
       "source": "eval/claims/s01.json",
@@ -958,7 +979,8 @@
         "w9_A",
         "w9_B"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS02": {
       "source": "eval/claims/s02.json",
@@ -1082,7 +1104,8 @@
         "w13_G",
         "w13_H"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS03": {
       "source": "eval/claims/s03.json",
@@ -1149,7 +1172,8 @@
         "w12_C",
         "w12_D"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS04": {
       "source": "eval/claims/s04.json",
@@ -1354,7 +1378,8 @@
         "w22_G",
         "w22_H"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS05": {
       "source": "eval/claims/s05.json",
@@ -1641,7 +1666,8 @@
         "w40_E",
         "w40_F"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS06": {
       "source": "eval/claims/s06.json",
@@ -1683,7 +1709,8 @@
         "w7_C",
         "w7_D"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS07": {
       "source": "eval/claims/s07.json",
@@ -1708,7 +1735,8 @@
         "w6_A",
         "w6_B"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS08": {
       "source": "eval/claims/s08.json",
@@ -1794,7 +1822,8 @@
         "q5_E",
         "q5_F"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS09": {
       "source": "eval/claims/s09.json",
@@ -1831,7 +1860,8 @@
         "w6_C",
         "w6_D"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS10": {
       "source": "eval/claims/s10.json",
@@ -1856,7 +1886,8 @@
         "w6_A",
         "w6_B"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS11": {
       "source": "eval/claims/s11.json",
@@ -1887,7 +1918,8 @@
         "w8_A",
         "w8_B"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS12": {
       "source": "eval/claims/s12.json",
@@ -1944,7 +1976,8 @@
         "w10_C",
         "w10_D"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS13": {
       "source": "eval/claims/s13.json",
@@ -2023,7 +2056,8 @@
         "w18_B",
         "w18_C"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS14": {
       "source": "eval/claims/s14.json",
@@ -2051,7 +2085,8 @@
         "w7_A",
         "w7_B"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS15": {
       "source": "eval/claims/s15.json",
@@ -2142,7 +2177,8 @@
         "w21_B",
         "w21_C"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS16": {
       "source": "eval/claims/s16.json",
@@ -2221,7 +2257,8 @@
         "w24_A",
         "w24_B"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS17": {
       "source": "eval/claims/s17.json",
@@ -2248,7 +2285,8 @@
         "w5_B",
         "w5_C"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS18": {
       "source": "eval/claims/s18.json",
@@ -2383,7 +2421,8 @@
         "w32_B",
         "w32_C"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS19": {
       "source": "eval/claims/s19.json",
@@ -2478,7 +2517,8 @@
         "w22_B",
         "w22_C"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     },
     "EvalS20": {
       "source": "eval/claims/s20.json",
@@ -2545,7 +2585,8 @@
         "w15_B",
         "w15_C"
       ],
-      "ok": true
+      "ok": true,
+      "axioms": "standard only"
     }
   }
 }
