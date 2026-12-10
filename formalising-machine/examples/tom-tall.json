@@ -1,0 +1,198 @@
+{
+  "format": "ufm/1",
+  "id": "tom-tall",
+  "text": "Tom is tall.",
+  "domain": "language, vagueness",
+  "words": [
+    "Tom",
+    "is",
+    "tall"
+  ],
+  "routes": {
+    "filled": [
+      "degree"
+    ],
+    "skipped": [
+      {
+        "route": "counting",
+        "why": "Used inside the comparison-class option (\"taller than most\")."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Person",
+        "gloss": "person in the comparison class",
+        "plural": "people in the comparison class",
+        "names": [
+          "Ann",
+          "Bo",
+          "Cy",
+          "Di"
+        ]
+      },
+      {
+        "name": "Height",
+        "gloss": "height band",
+        "ordered": true,
+        "unit": "band"
+      }
+    ],
+    "constants": [
+      {
+        "name": "tom",
+        "sort": "Person",
+        "say": "Tom"
+      },
+      {
+        "name": "cutoff",
+        "sort": "Height",
+        "say": "the cut-off"
+      }
+    ],
+    "functions": [
+      {
+        "name": "height",
+        "args": [
+          "Person"
+        ],
+        "result": "Height",
+        "say": "{0} is in height {1}",
+        "gloss": "the height band of x"
+      }
+    ],
+    "predicates": []
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "comparison-class",
+      "text": "Tom is compared with at least one other person.",
+      "formula": "exists y:Person. y != tom",
+      "status": "assumed",
+      "why": "\"Tall\" said of Tom compares him with others present; with nobody else, \"taller than most of the others\" is empty."
+    }
+  ],
+  "choices": [
+    {
+      "id": "standard",
+      "at": [
+        2
+      ],
+      "title": "Tall compared with what?",
+      "options": [
+        {
+          "id": "cutoff",
+          "label": "above a cut-off the context sets"
+        },
+        {
+          "id": "class",
+          "label": "taller than most of the others"
+        }
+      ],
+      "star": "class",
+      "why": "\"Tall\" has no sharp boundary (sorites). One option exposes the boundary as a cut-off the person can fix or leave open; the other ties it to the comparison class."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Cutoff",
+      "choices": {
+        "standard": "cutoff"
+      },
+      "route": "degree",
+      "view": "scale",
+      "formula": "cutoff@2 <@1 height@2(tom@0)",
+      "gloss": "Tom's height is above the cut-off for \"tall\"."
+    },
+    {
+      "id": "Class",
+      "choices": {
+        "standard": "class"
+      },
+      "route": "degree",
+      "view": "scale",
+      "formula": "most@2 y:Person [y != tom]. height(y) <@1 height@2(tom@0)",
+      "gloss": "Tom is taller than most of the other people in the comparison class."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "Heights as an ordered scale",
+      "why": "Gradable adjectives map things to degrees; \"tall\" compares Tom's degree with a standard (degree route).",
+      "refs": {
+        "words": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "ambiguity",
+      "title": "Which standard",
+      "why": "A fixed cut-off and a comparison class give different answers.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Cutoff",
+          "b": "Class"
+        }
+      ],
+      "refs": {
+        "words": [
+          2
+        ],
+        "readings": [
+          "Cutoff",
+          "Class"
+        ]
+      }
+    },
+    {
+      "id": "t3b",
+      "kind": "context",
+      "title": "Someone to compare with",
+      "why": "It changes no conclusion (the machine checks this), but without it the first question would compare Tom with nobody, which tells a person nothing.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c1"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "star",
+      "title": "Star the comparison class",
+      "why": "Without a stated cut-off, people judge tallness against the others present.",
+      "refs": {
+        "readings": [
+          "Class"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

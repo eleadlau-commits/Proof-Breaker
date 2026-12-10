@@ -126,6 +126,15 @@ export function evaluate(f, world, vocab, env = new Map()) {
           case 'exactly': return both === f.n;
           case 'most': return r > 0 && 2 * both > r;
           case 'share': return r > 0 && both >= shareNeeded(f.n, r);
+          case 'raises': {
+            // B is more frequent among the [R] than among the rest; both groups non-empty.
+            let n = 0, nb = 0;
+            for (let e = 0; e < size; e++) {
+              const inner = new Map(env); inner.set(f.v, e);
+              if (!ev(f.restrict, inner)) { n++; if (ev(f.body, inner)) nb++; }
+            }
+            return r > 0 && n > 0 && both * n > nb * r;
+          }
         }
         throw new Error(`unknown quantifier ${f.q}`);
       }

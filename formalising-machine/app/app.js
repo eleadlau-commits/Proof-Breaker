@@ -240,7 +240,7 @@ function layoutTree(src, xs) {
   const skip = () => { while (src[i] === ' ') i++; };
   const anchor = () => { const m = /^@([\d+\-]+)/.exec(peek()); if (!m) return []; i += m[0].length; const out = []; for (const part of m[1].split('+')) { const [a, b] = part.split('-').map(Number); for (let w = a; w <= (b ?? a); w++) out.push(w); } return out; };
   const node = (label, at, children, sort) => { const n = { label, at, children, sort }; nodes.push(n); return n; };
-  const Q = /^(forall|exists|no|most|atleast|atmost|exactly|share)/;
+  const Q = /^(forall|exists|no|most|atleast|atmost|exactly|share|raises)/;
   function formula() { return bin(0); }
   const OPS = [['<->', 'iff'], ['->', 'if'], ['|', 'or'], ['&', 'and']];
   function bin(level) {
@@ -269,7 +269,7 @@ function layoutTree(src, xs) {
       if (peek().startsWith('[')) { i++; restrict = formula(); skip(); i++; }
       skip(); i++; // '.'
       const body = formula();
-      const word = { forall: 'every', exists: 'some', no: 'no', most: 'most', atleast: 'at least', atmost: 'at most', exactly: 'exactly', share: 'share' }[qm[1]];
+      const word = { forall: 'every', exists: 'some', no: 'no', most: 'most', atleast: 'at least', atmost: 'at most', exactly: 'exactly', share: 'share', raises: 'raises' }[qm[1]];
       const qn = node(`${word} ${n}${vm[1]}:${vm[2]}`, [...at, ...sat], restrict ? [restrict, body] : [body], vm[2]);
       qn.q = !n && !restrict && (word === 'every' || word === 'some') ? word : null; qn.vars = [[vm[1], vm[2]]];
       return qn;

@@ -1,0 +1,203 @@
+{
+  "format": "ufm/1",
+  "id": "students-piano",
+  "text": "The students lifted the piano.",
+  "domain": "language, plurals",
+  "words": [
+    "The",
+    "students",
+    "lifted",
+    "the",
+    "piano"
+  ],
+  "routes": {
+    "filled": [
+      "plural"
+    ],
+    "skipped": [
+      {
+        "route": "temporal",
+        "why": "One past event; no times are compared."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Student",
+        "gloss": "student",
+        "names": [
+          "Ann",
+          "Ben",
+          "Cal"
+        ]
+      },
+      {
+        "name": "Group",
+        "gloss": "group",
+        "prefix": "g"
+      }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "member",
+        "args": [
+          "Student",
+          "Group"
+        ],
+        "say": "{0} is in group {1}",
+        "gloss": "x belongs to group g"
+      },
+      {
+        "name": "liftedAlone",
+        "args": [
+          "Student"
+        ],
+        "say": "{0} lifted the piano alone",
+        "sayNot": "{0} did not lift the piano alone",
+        "gloss": "x lifted it by themselves"
+      },
+      {
+        "name": "liftedTogether",
+        "args": [
+          "Group"
+        ],
+        "say": "group {0} lifted the piano together",
+        "gloss": "the members of g lifted it jointly"
+      }
+    ]
+  },
+  "context": [],
+  "choices": [
+    {
+      "id": "plural",
+      "at": [
+        1,
+        2
+      ],
+      "title": "Each student, all together, or some of them together?",
+      "options": [
+        {
+          "id": "each",
+          "label": "each lifted it alone"
+        },
+        {
+          "id": "all",
+          "label": "all of them together"
+        },
+        {
+          "id": "some",
+          "label": "some group of them together"
+        }
+      ],
+      "star": "all",
+      "why": "Pianos are heavy: the collective reading is usual. The distributive reading is kept because it is what \"each\" would say; the weaker cumulative reading because people say this when a few did the lifting."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Each",
+      "choices": {
+        "plural": "each"
+      },
+      "route": "plural",
+      "formula": "forall x:Student@0+1. liftedAlone@2+3+4(x)",
+      "gloss": "Every student lifted the piano alone."
+    },
+    {
+      "id": "All",
+      "choices": {
+        "plural": "all"
+      },
+      "route": "plural",
+      "formula": "exists g:Group. (forall x:Student@0+1. member(x, g)) & liftedTogether@2+3+4(g)",
+      "gloss": "One group containing every student lifted it together."
+    },
+    {
+      "id": "Some",
+      "choices": {
+        "plural": "some"
+      },
+      "route": "plural",
+      "formula": "exists g:Group@0+1. liftedTogether@2+3+4(g)",
+      "gloss": "Some group of students lifted it together."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "The whole sentence first stands as S.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "Groups as things",
+      "why": "\"Together\" needs something that lifts as one, so groups of students are a sort with membership (the plural route).",
+      "refs": {
+        "words": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "ambiguity",
+      "title": "Three plural readings",
+      "why": "Distributive, collective and cumulative readings all differ.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Each",
+          "b": "All"
+        },
+        {
+          "type": "differs",
+          "a": "All",
+          "b": "Some"
+        },
+        {
+          "type": "implies",
+          "a": "All",
+          "b": "Some"
+        }
+      ],
+      "refs": {
+        "words": [
+          1,
+          2
+        ],
+        "readings": [
+          "Each",
+          "All",
+          "Some"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "star",
+      "title": "Star \"all together\"",
+      "why": "Pianos are lifted by groups.",
+      "refs": {
+        "readings": [
+          "All"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

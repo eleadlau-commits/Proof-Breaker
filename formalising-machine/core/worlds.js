@@ -13,10 +13,10 @@ export const not = (a) => ({ t: 'not', a });
 export const and = (...xs) => xs.filter(Boolean).reduce((a, b) => (a ? { t: 'and', a, b } : b), null) || { t: 'true' };
 
 // Size vectors for the sorts, smallest total first. A sort's `size` ([min, max]) wins over the bound.
-export function sizeVectors(vocab, bound = DEFAULT_BOUND, overrides = {}) {
+export function sizeVectors(vocab, bound = DEFAULT_BOUND, overrides = {}, cap = Infinity) {
   const ranges = vocab.sorts.map((s) => {
     const r = overrides[s.name] ?? s.size ?? [1, bound];
-    return [s.name, r[0], r[1]];
+    return [s.name, r[0], Math.max(r[0], Math.min(r[1], cap))];
   });
   let out = [{}];
   for (const [name, lo, hi] of ranges) {
@@ -31,8 +31,8 @@ export function sizeVectors(vocab, bound = DEFAULT_BOUND, overrides = {}) {
 // Find a world where every formula holds. Returns
 //   { found: true, world, sizes, tried }               or
 //   { found: false, bound, tried, certified, budget }  (certified: every size's "none" checked by DRUP)
-export function findWorld(vocab, formulas, { bound = DEFAULT_BOUND, sizes = null, certify = false, budget } = {}) {
-  const vectors = sizes ? [sizes] : sizeVectors(vocab, bound);
+export function findWorld(vocab, formulas, { bound = DEFAULT_BOUND, sizes = null, certify = false, budget, cap = Infinity } = {}) {
+  const vectors = sizes ? [sizes] : sizeVectors(vocab, bound, {}, cap);
   const tried = [];
   let certified = true; let overBudget = false;
   for (const sz of vectors) {

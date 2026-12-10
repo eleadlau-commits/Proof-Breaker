@@ -176,6 +176,19 @@ export class Grounder {
           case 'atleast': return this.atLeast(RB, f.n);
           case 'atmost': return -this.atLeast(RB, f.n + 1);
           case 'exactly': return this.exactly(RB, f.n);
+          case 'raises': {
+            // a = |R|, ab = |R and B|, n = |not R|, nb = |not R and B|; true when a, n > 0 and ab * n > nb * a.
+            const NR = R.map((r) => -r), NRB = NR.map((r, i) => this.and([r, B[i]]));
+            const size = R.length, opts = [];
+            for (let a = 1; a < size; a++) {
+              const n = size - a;
+              const Ea = this.exactly(R, a);
+              for (let ab = 0; ab <= a; ab++) for (let nb = 0; nb <= n; nb++) {
+                if (ab * n > nb * a) opts.push(this.and([Ea, this.exactly(RB, ab), this.exactly(NRB, nb)]));
+              }
+            }
+            return opts.length ? this.or(opts) : -this.TRUE;
+          }
           case 'most': case 'share': {
             const parts = [this.atLeast(R, 1)];
             for (let m = 1; m <= R.length; m++) {

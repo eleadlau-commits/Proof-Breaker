@@ -1,0 +1,232 @@
+{
+  "format": "ufm/1",
+  "id": "group-own-inverse",
+  "text": "A group in which every element is its own inverse is abelian.",
+  "domain": "mathematics",
+  "words": [
+    "A",
+    "group",
+    "in",
+    "which",
+    "every",
+    "element",
+    "is",
+    "its",
+    "own",
+    "inverse",
+    "is",
+    "abelian"
+  ],
+  "routes": {
+    "filled": [
+      "maths"
+    ],
+    "skipped": [
+      {
+        "route": "counting",
+        "why": "No counting: the claim is about every group, of any size."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "G",
+        "gloss": "element",
+        "names": [
+          "e",
+          "a",
+          "b",
+          "c",
+          "d",
+          "f"
+        ],
+        "size": [
+          1,
+          6
+        ]
+      }
+    ],
+    "constants": [
+      {
+        "name": "e",
+        "sort": "G",
+        "say": "e"
+      }
+    ],
+    "functions": [
+      {
+        "name": "op",
+        "args": [
+          "G",
+          "G"
+        ],
+        "result": "G",
+        "say": "{0}·{1} = {2}",
+        "gloss": "the group operation"
+      },
+      {
+        "name": "inv",
+        "args": [
+          "G"
+        ],
+        "result": "G",
+        "say": "the inverse of {0} is {1}",
+        "gloss": "the inverse"
+      }
+    ],
+    "predicates": []
+  },
+  "context": [],
+  "choices": [
+    {
+      "id": "inverse",
+      "at": [
+        7,
+        8,
+        9
+      ],
+      "title": "How is \"its own inverse\" said?",
+      "options": [
+        {
+          "id": "square",
+          "label": "x·x = e"
+        },
+        {
+          "id": "inv",
+          "label": "an inverse function with inv(x) = x"
+        }
+      ],
+      "star": "square",
+      "why": "Both are standard. The first needs no inverse function; the second states the group's inverses explicitly. The machine checks they agree (both are theorems)."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Sq",
+      "choices": {
+        "inverse": "square"
+      },
+      "route": "maths",
+      "formula": "((forall x:G. forall y:G. forall z:G. op(op(x, y), z) = op(x, op(y, z))) & ((forall x:G. op(e, x) = x) & ((forall x:G. op(x, e) = x) & (forall@4 x:G@5. op@7+8+9(x, x) =@6 e)))) ->@1+2+3 forall x:G. forall y:G. op(x, y) =@10+11 op(y, x)",
+      "gloss": "If op is associative with identity e and x·x = e for every x, then op is commutative."
+    },
+    {
+      "id": "Inv",
+      "choices": {
+        "inverse": "inv"
+      },
+      "route": "maths",
+      "formula": "((forall x:G. forall y:G. forall z:G. op(op(x, y), z) = op(x, op(y, z))) & ((forall x:G. op(e, x) = x) & ((forall x:G. op(x, e) = x) & ((forall x:G. op(x, inv(x)) = e & op(inv(x), x) = e) & (forall@4 x:G@5. inv@9(x) =@6+7+8 x))))) ->@1+2+3 forall x:G. forall y:G. op(x, y) =@10+11 op(y, x)",
+      "gloss": "If op is a group operation with inverses and every element is its own inverse, op is commutative."
+    }
+  ],
+  "bridges": [],
+  "proofs": [
+    {
+      "reading": "Sq",
+      "title": "x·y = (x·y)·(y·x)·(y·x) = y·x",
+      "steps": [
+        {
+          "id": "p1",
+          "text": "(x·y)·(y·x) = x·(y·y)·x = x·x = e"
+        },
+        {
+          "id": "p2",
+          "text": "x·y = (x·y)·e = (x·y)·((y·x)·(y·x)) = ((x·y)·(y·x))·(y·x) = e·(y·x) = y·x"
+        }
+      ],
+      "lean": "theorem Sq_holds (M : Sig) : readingSq M := by\n  intro ⟨assoc, idl, idr, sq⟩ x y\n  have h1 : M.op (M.op x y) (M.op y x) = M.e := by\n    rw [assoc, ← assoc y y x, sq, idl, sq]\n  calc M.op x y = M.op (M.op x y) M.e := (idr _).symm\n    _ = M.op (M.op x y) (M.op (M.op y x) (M.op y x)) := by rw [sq]\n    _ = M.op (M.op (M.op x y) (M.op y x)) (M.op y x) := (assoc _ _ _).symm\n    _ = M.op M.e (M.op y x) := by rw [h1]\n    _ = M.op y x := idl _"
+    }
+  ],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "A group as a structure",
+      "why": "The \"group\" becomes a sort of elements with an operation and an identity (maths stand-in); the group axioms become the \"if\" part, so the claim is about every such structure.",
+      "refs": {
+        "words": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "concept",
+      "title": "\"Abelian\" means the operation commutes",
+      "why": "Unfolded to x·y = y·x for all x and y.",
+      "refs": {
+        "words": [
+          11
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Two ways to say \"its own inverse\"",
+      "why": "Both readings are theorems, so no scene tells them apart; the machine checks this on every group up to six elements.",
+      "claims": [
+        {
+          "type": "same",
+          "a": "Sq",
+          "b": "Inv"
+        },
+        {
+          "type": "valid",
+          "reading": "Sq"
+        },
+        {
+          "type": "valid",
+          "reading": "Inv"
+        }
+      ],
+      "refs": {
+        "words": [
+          7,
+          8,
+          9
+        ],
+        "readings": [
+          "Sq",
+          "Inv"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "proof",
+      "title": "A proof in Lean for every size",
+      "why": "Finite search covers groups up to six elements; the Lean proof (checked in CI) covers every group, of any size.",
+      "refs": {
+        "readings": [
+          "Sq"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

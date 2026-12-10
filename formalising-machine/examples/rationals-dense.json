@@ -1,0 +1,141 @@
+{
+  "format": "ufm/1",
+  "id": "rationals-dense",
+  "text": "Between any two rationals there is another rational.",
+  "domain": "mathematics, an infinite structure",
+  "words": [
+    "Between",
+    "any",
+    "two",
+    "rationals",
+    "there",
+    "is",
+    "another",
+    "rational"
+  ],
+  "routes": {
+    "filled": [
+      "maths"
+    ],
+    "skipped": []
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Q",
+        "gloss": "rational",
+        "ordered": true,
+        "unit": "q",
+        "size": [
+          1,
+          5
+        ]
+      }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": []
+  },
+  "context": [],
+  "choices": [
+    {
+      "id": "between",
+      "at": [
+        0
+      ],
+      "title": "Strictly between, or between with ends allowed?",
+      "options": [
+        {
+          "id": "strict",
+          "label": "strictly between two different rationals"
+        },
+        {
+          "id": "loose",
+          "label": "between, ends allowed"
+        }
+      ],
+      "star": "strict",
+      "why": "\"Another\" asks for a third rational strictly inside. The loose reading is kept to show why it fails: the end points themselves satisfy it, so it says nothing."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Strict",
+      "choices": {
+        "between": "strict"
+      },
+      "route": "maths",
+      "formula": "forall@1+2 x:Q@3. forall y:Q@3. x < y -> exists@4+5+6 z:Q@7. x <@0 z & z <@0 y",
+      "gloss": "For any two rationals x < y there is a z with x < z < y."
+    },
+    {
+      "id": "Loose",
+      "choices": {
+        "between": "loose"
+      },
+      "route": "maths",
+      "formula": "forall@1+2 x:Q@3. forall y:Q@3. x <= y -> exists@4+5+6 z:Q@7. x <=@0 z & z <=@0 y",
+      "gloss": "For any x ≤ y there is a z with x ≤ z ≤ y."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "The rationals as an ordered sort",
+      "why": "Only the order matters here, so the stand-in is a finite linear order.",
+      "refs": {
+        "words": [
+          3,
+          7
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "ambiguity",
+      "title": "Strict or loose",
+      "why": "The loose reading is true of every order (take z = x): it says nothing. The strict reading holds in no finite order with two points: density needs an infinite structure, so finite scenes can only show what the reading rules out; a proof over the real rationals is the route that settles it (Mathlib).",
+      "claims": [
+        {
+          "type": "valid",
+          "reading": "Loose"
+        },
+        {
+          "type": "differs",
+          "a": "Strict",
+          "b": "Loose"
+        }
+      ],
+      "refs": {
+        "words": [
+          0
+        ],
+        "readings": [
+          "Strict",
+          "Loose"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

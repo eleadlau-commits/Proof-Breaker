@@ -64,3 +64,17 @@ test('grounding agrees with the naive evaluator on every query (the trusted base
 test('the grounding budget stops a query instead of running away', () => {
   assert.throws(() => { const g = new Grounder(V, { S: 3, T: 3 }, { budget: 10 }); g.assert(g.formula(parse('forall x:S. exists y:T. q(x, y)'))); }, /budget/);
 });
+
+test('"raises" (a higher rate among the group than among the rest) grounds as it evaluates', async () => {
+  const { compile } = await import('../core/vocab.js');
+  const { findWorld } = await import('../core/worlds.js');
+  const { naiveSatisfiable } = await import('../core/naive.js');
+  const vocab = { sorts: [{ name: 'P' }], constants: [], functions: [], predicates: [{ name: 'a', args: ['P'] }, { name: 'b', args: ['P'] }] };
+  const fs = ['raises x:P [a(x)]. b(x)', '~(raises x:P [a(x)]. b(x))', '(raises x:P [a(x)]. b(x)) & (raises x:P [b(x)]. a(x))', '(raises x:P [a(x)]. b(x)) & forall x:P. b(x)'];
+  for (const src of fs) for (const n of [1, 2, 3, 4]) {
+    const { formula: f, errors } = compile(src, vocab);
+    assert.deepEqual(errors, []);
+    const got = findWorld(vocab, [f], { sizes: { P: n }, certify: n <= 2 }).found;
+    assert.equal(got, !!naiveSatisfiable(vocab, [f], { P: n }), `${src} at size ${n}`);
+  }
+});

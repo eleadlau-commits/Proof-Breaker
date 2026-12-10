@@ -1,0 +1,205 @@
+{
+  "format": "ufm/1",
+  "id": "liar",
+  "text": "This sentence is false.",
+  "domain": "logic, self-reference",
+  "words": [
+    "This",
+    "sentence",
+    "is",
+    "false"
+  ],
+  "routes": {
+    "filled": [
+      "self-reference"
+    ],
+    "skipped": [
+      {
+        "route": "classical",
+        "why": "Used inside the self-reference route as its first option: two truth values only."
+      },
+      {
+        "route": "temporal",
+        "why": "No time is involved."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Sentence",
+        "gloss": "sentence",
+        "names": [
+          "L"
+        ],
+        "size": 1
+      },
+      {
+        "name": "Value",
+        "gloss": "truth value",
+        "names": [
+          "true",
+          "false",
+          "neither"
+        ],
+        "size": 3
+      }
+    ],
+    "constants": [
+      {
+        "name": "L",
+        "sort": "Sentence"
+      },
+      {
+        "name": "T",
+        "sort": "Value",
+        "say": "true"
+      },
+      {
+        "name": "F",
+        "sort": "Value",
+        "say": "false"
+      },
+      {
+        "name": "U",
+        "sort": "Value",
+        "say": "neither"
+      }
+    ],
+    "functions": [
+      {
+        "name": "val",
+        "args": [
+          "Sentence"
+        ],
+        "result": "Value",
+        "say": "the value of {0} is {1}",
+        "gloss": "the truth value of a sentence"
+      }
+    ],
+    "predicates": []
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "self-reference",
+      "text": "The three values are different.",
+      "formula": "T != F & F != U & T != U",
+      "status": "assumed",
+      "why": "Names the values so a scene can say which one L has."
+    }
+  ],
+  "choices": [
+    {
+      "id": "logic",
+      "at": [
+        3
+      ],
+      "title": "Two truth values, or a third for \"neither\"?",
+      "options": [
+        {
+          "id": "classical",
+          "label": "true or false, nothing else"
+        },
+        {
+          "id": "kleene",
+          "label": "a gap is allowed"
+        }
+      ],
+      "star": "kleene",
+      "why": "With two values the sentence has no consistent value (that is the paradox). Kripke's partial truth gives it the gap value. Both are kept; the machine certifies the first has no world."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Two",
+      "choices": {
+        "logic": "classical"
+      },
+      "route": "self-reference",
+      "view": "valuation",
+      "formula": "(val(L) = T | val(L) = F) & (val@0+1(L) = T <-> val(L) = F@2+3)",
+      "gloss": "L has one of two values, and L is true exactly when it is false."
+    },
+    {
+      "id": "Gap",
+      "choices": {
+        "logic": "kleene"
+      },
+      "route": "self-reference",
+      "view": "valuation",
+      "formula": "(val@0+1(L) = T <-> val(L) = F@2+3) & ((val(L) = T | val(L) = F) -> val(L) = T)",
+      "gloss": "L is true exactly when it is false (strong Kleene: both sides lack a value together); and if it had a classical value it would be true."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition L",
+      "why": "\"This sentence\" names L itself, so the proposition is about its own value.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "A value function, not a truth predicate inside the logic",
+      "why": "A truth predicate that applies to its own sentence plus the rule \"T(S) iff S\" is what Tarski showed inconsistent. Giving L a value from a small sort keeps the self-reference as data the machine can search.",
+      "alternatives": [
+        {
+          "option": "A truth predicate True(L) with the schema",
+          "whyNot": "With two values that is Tarski's inconsistent theory; the machine would only report \"no world\" without showing why."
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "ambiguity",
+      "title": "Two values or three",
+      "why": "The classical reading has no world; the gap reading has exactly one value for L: neither.",
+      "claims": [
+        {
+          "type": "impossible",
+          "reading": "Two"
+        },
+        {
+          "type": "possible",
+          "reading": "Gap"
+        }
+      ],
+      "refs": {
+        "readings": [
+          "Two",
+          "Gap"
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "star",
+      "title": "Star the gap",
+      "why": "The classical reading makes the sentence unsayable; the gap reading says what people mean by \"paradox\": it has no classical value.",
+      "refs": {
+        "readings": [
+          "Gap"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

@@ -1,0 +1,166 @@
+{
+  "format": "ufm/1",
+  "id": "probably-rain",
+  "text": "It will probably rain tomorrow.",
+  "domain": "science, forecast",
+  "words": [
+    "It",
+    "will",
+    "probably",
+    "rain",
+    "tomorrow"
+  ],
+  "routes": {
+    "filled": [
+      "probability"
+    ],
+    "skipped": [
+      {
+        "route": "temporal",
+        "why": "\"Tomorrow\" fixes one day; the tickets are ways that day could go, so no time order is needed."
+      },
+      {
+        "route": "epistemic",
+        "why": "Read here as a chance, not as what the speaker believes; the belief reading is a further route on demand."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Ticket",
+        "gloss": "equally likely way tomorrow could go",
+        "plural": "equally likely ways tomorrow could go",
+        "prefix": "t",
+        "size": 10
+      }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "rains",
+        "args": [
+          "Ticket"
+        ],
+        "say": "in {0}, it will rain tomorrow",
+        "sayNot": "in {0}, it will stay dry tomorrow",
+        "gloss": "in way t, it rains tomorrow",
+        "short": "rain"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "prior",
+      "text": "Ten equally likely ways tomorrow could go.",
+      "status": "assumed",
+      "why": "The number of tickets is fixed by the stated prior (ten, so chances go in steps of 10%), never chosen by the solver, so it cannot invent a ratio."
+    }
+  ],
+  "choices": [
+    {
+      "id": "threshold",
+      "at": [
+        2
+      ],
+      "title": "How likely is \"probably\"?",
+      "options": [
+        {
+          "id": "half",
+          "label": "more likely than not (over 50%)"
+        },
+        {
+          "id": "seventy",
+          "label": "at least 70%"
+        }
+      ],
+      "star": "half",
+      "why": "\"Probably\" is commonly read as more likely than not; forecasters and readers often take it as stronger. Both are kept."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Half",
+      "choices": {
+        "threshold": "half"
+      },
+      "route": "probability",
+      "formula": "most@2 w:Ticket. rains@0+1+3+4(w)",
+      "gloss": "It rains in more than half of the equally likely ways tomorrow could go."
+    },
+    {
+      "id": "Seventy",
+      "choices": {
+        "threshold": "seventy"
+      },
+      "route": "probability",
+      "formula": "share@2 0.7 w:Ticket. rains@0+1+3+4(w)",
+      "gloss": "It rains in at least 70% of them."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "Chances as tickets",
+      "why": "A chance is shown as a fixed number of equally likely ways tomorrow could go; \"probably\" counts them.",
+      "alternatives": [
+        {
+          "option": "A real-valued probability",
+          "whyNot": "No finite scene can show a real number; tickets make the chance something a person can count."
+        }
+      ],
+      "refs": {
+        "words": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "ambiguity",
+      "title": "Where \"probably\" starts",
+      "why": "The two thresholds differ, and the stronger implies the weaker.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Half",
+          "b": "Seventy"
+        },
+        {
+          "type": "implies",
+          "a": "Seventy",
+          "b": "Half"
+        }
+      ],
+      "refs": {
+        "words": [
+          2
+        ],
+        "readings": [
+          "Half",
+          "Seventy"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

@@ -14,17 +14,25 @@ export function thingNames(world, vocab) {
     while (Object.values(prefixes).includes(p)) p = s.name.slice(0, ++i).toLowerCase();
     prefixes[s.name] = p;
   }
-  for (const s of vocab.sorts) {
+  // Things named by a constant take its name; the others take the sort's names in order, skipping
+  // names already used, so a scene never shows two things with one name.
+  for (const s of vocab.sorts) taken.clear(), (() => {
     const n = world.sizes[s.name] ?? 0;
     names[s.name] = [];
+    const constName = (e) => vocab.constants.filter((c) => c.sort === s.name && world.consts[c.name] === e).map((c) => c.say || c.name)[0];
+    const used = new Set([...Array(n).keys()].map(constName).filter(Boolean));
+    const pool = (s.names || []).filter((x) => !used.has(x));
+    let next = 0;
     for (let e = 0; e < n; e++) {
-      const byConst = vocab.constants.filter((c) => c.sort === s.name && world.consts[c.name] === e).map((c) => c.say || c.name);
-      let name = byConst[0] || (s.names && s.names[e]) || (s.ordered && s.unit ? `${s.unit} ${e + 1}` : `${prefixes[s.name]}${e + 1}`);
+      let name = constName(e);
+      if (!name) {
+        name = pool[next++] || (s.ordered && s.unit ? `${s.unit} ${e + 1}` : `${prefixes[s.name]}${e + 1}`);
+      }
       while (taken.has(name)) name += "'";
       taken.add(name);
       names[s.name].push(name);
     }
-  }
+  })();
   return names;
 }
 
@@ -33,7 +41,7 @@ export function fill(template, args) {
 }
 
 // Check a role template: one slot per argument, and the threaded words of the sentence appear in it.
-const AUX = new Set(['is', 'are', 'was', 'were', 'be', 'been', 'am', 'do', 'does', 'did']);
+const AUX = new Set(['is', 'are', 'was', 'were', 'be', 'been', 'am', 'do', 'does', 'did', 'have', 'has', 'had', 'will', 'would', 'shall', 'should']);
 
 export function checkTemplate(pred, words, threadedWords) {
   const errors = [];
@@ -54,12 +62,12 @@ export function checkTemplate(pred, words, threadedWords) {
 // A rough English stem, so "flies" uses the word "fly" and "rents" uses "rent".
 export function stem(w) {
   w = w.toLowerCase();
-  if (w.length > 4 && w.endsWith('ies')) return w.slice(0, -3) + 'y';
-  if (w.length > 4 && /(ches|shes|sses|xes|zes)$/.test(w)) return w.slice(0, -2);
-  if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1);
-  if (w.length > 5 && w.endsWith('ing')) return w.slice(0, -3);
-  if (w.length > 4 && w.endsWith('ed')) return w.slice(0, -2);
-  return w;
+  if (w.length > 4 && w.endsWith('ies')) w = w.slice(0, -3) + 'y';
+  else if (w.length > 4 && /(ches|shes|sses|xes|zes)$/.test(w)) w = w.slice(0, -2);
+  else if (w.length > 3 && w.endsWith('s') && !w.endsWith('ss')) w = w.slice(0, -1);
+  else if (w.length > 5 && w.endsWith('ing')) w = w.slice(0, -3);
+  else if (w.length > 4 && w.endsWith('ed')) w = w.slice(0, -2);
+  return w.length > 3 ? w.replace(/e$/, '') : w;
 }
 
 export function describe(world, vocab, { only = null } = {}) {

@@ -1,0 +1,241 @@
+{
+  "format": "ufm/1",
+  "id": "missed-train",
+  "text": "If I had left earlier, I would have caught the train.",
+  "domain": "everyday, counterfactual",
+  "words": [
+    "If",
+    "I",
+    "had",
+    "left",
+    "earlier",
+    ",",
+    "I",
+    "would",
+    "have",
+    "caught",
+    "the",
+    "train",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "counterfactual",
+      "classical"
+    ],
+    "skipped": [
+      {
+        "route": "causal",
+        "why": "The sentence says what would have happened, not what caused what; the causal route is a further option on demand."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Version",
+        "gloss": "version of events",
+        "names": [
+          "V1",
+          "V2",
+          "V3"
+        ],
+        "role": "versions",
+        "rank": "closer",
+        "plural": "versions of events"
+      }
+    ],
+    "constants": [
+      {
+        "name": "actual",
+        "sort": "Version",
+        "say": "Actual"
+      }
+    ],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "leftEarly",
+        "args": [
+          "Version"
+        ],
+        "say": "in {0}, I left earlier",
+        "sayNot": "in {0}, I left at the usual time",
+        "short": "left earlier",
+        "gloss": "in version v, I left earlier",
+        "shortNot": "left at the usual time"
+      },
+      {
+        "name": "caught",
+        "args": [
+          "Version"
+        ],
+        "say": "in {0}, I caught the train",
+        "sayNot": "in {0}, I missed the train",
+        "short": "caught the train",
+        "gloss": "in version v, I caught the train",
+        "shortNot": "missed the train"
+      },
+      {
+        "name": "closer",
+        "args": [
+          "Version",
+          "Version"
+        ],
+        "say": "{0} is closer to what happened than {1}",
+        "gloss": "u is more like the actual events than v"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "time",
+      "text": "Actually, I did not leave earlier and I missed the train.",
+      "formula": "~leftEarly(actual) & ~caught(actual)",
+      "status": "stated",
+      "why": "\"If I had left\" and \"would have\" say the actual events went otherwise."
+    },
+    {
+      "id": "c2",
+      "slot": "ranking",
+      "text": "Closeness is a strict order with the actual events closest.",
+      "formula": "(forall u:Version. ~closer(u, u)) & (forall u:Version. forall v:Version. forall w:Version. closer(u, v) & closer(v, w) -> closer(u, w)) & (forall v:Version. v != actual -> closer(actual, v))",
+      "status": "assumed",
+      "why": "The standard (Lewis) picture: versions of events are ranked by how much they differ from what happened."
+    }
+  ],
+  "choices": [
+    {
+      "id": "if",
+      "at": [
+        0,
+        7
+      ],
+      "title": "What does \"if ... would\" claim?",
+      "options": [
+        {
+          "id": "closest",
+          "label": "in the closest versions where I left earlier"
+        },
+        {
+          "id": "material",
+          "label": "plain \"if\": not left earlier, or caught"
+        }
+      ],
+      "star": "closest",
+      "why": "The plain \"if\" of logic is true whenever the if-part is false, which here it is; so it would make every such sentence true. Kept to show exactly why it is the wrong reading."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Closest",
+      "choices": {
+        "if": "closest"
+      },
+      "route": "counterfactual",
+      "view": "closest",
+      "formula": "forall@0+7 v:Version. (leftEarly@1+2+3+4(v) & ~exists u:Version. leftEarly(u) & closer(u, v)) -> caught@6+8+9+10+11(v)",
+      "gloss": "In every closest version of events where I left earlier, I caught the train."
+    },
+    {
+      "id": "Material",
+      "choices": {
+        "if": "material"
+      },
+      "route": "classical",
+      "formula": "leftEarly@1+2+3+4(actual) ->@0+7 caught@6+8+9+10+11(actual)",
+      "gloss": "Either I did not leave earlier, or I caught the train (as things actually were)."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "Versions of events, ranked by closeness",
+      "why": "A counterfactual talks about how things would have gone, so scenes show versions of events, ordered by how close they are to what happened.",
+      "refs": {
+        "words": [
+          0,
+          2,
+          7,
+          8
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "context",
+      "title": "What actually happened",
+      "why": "Stated by the grammar of the sentence.",
+      "claims": [
+        {
+          "type": "loadBearing",
+          "context": "c1"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Closest versions or plain \"if\"",
+      "why": "They differ; and given what actually happened, the plain reading is true whatever the versions are.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Closest",
+          "b": "Material"
+        },
+        {
+          "type": "valid",
+          "reading": "Material"
+        }
+      ],
+      "refs": {
+        "readings": [
+          "Closest",
+          "Material"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "star",
+      "title": "Star the closest versions",
+      "why": "The plain \"if\" makes the sentence true for free.",
+      "refs": {
+        "readings": [
+          "Closest"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

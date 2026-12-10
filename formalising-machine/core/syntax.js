@@ -8,7 +8,7 @@
 // 0 < Q <= 1). Any quantifier may carry a restrictor in brackets: `most x:Animal [bird(x)]. flies(x)`.
 // Connectives: ~ & | -> <-> (also ¬ ∧ ∨ → ↔ ∀ ∃). Comparisons: = != < <= (< and <= on ordered sorts).
 
-export const QUANTIFIERS = ['forall', 'exists', 'no', 'most', 'atleast', 'atmost', 'exactly', 'share'];
+export const QUANTIFIERS = ['forall', 'exists', 'no', 'most', 'atleast', 'atmost', 'exactly', 'share', 'raises'];
 const NUMBERED = new Set(['atleast', 'atmost', 'exactly', 'share']);
 const UNICODE = { '∀': 'forall', '∃': 'exists', '¬': '~', '∧': '&', '∨': '|', '→': '->', '↔': '<->', '≠': '!=', '≤': '<=' };
 
@@ -130,6 +130,7 @@ export function parse(src, boundNames = []) {
     if (isOp('[')) { take(); restrict = formula(inner); expect(']'); }
     expect('.');
     const body = formula(inner);
+    if (q === 'raises' && !restrict) throw new FormulaError('"raises" needs a group in brackets: raises x:S [group(x)]. outcome(x)', t.pos);
     return node({ t: 'q', q, n, v, sort, sortAt, restrict, body, at }, t.pos);
   }
   function atomic(bound) {
@@ -174,7 +175,7 @@ export function parse(src, boundNames = []) {
 export function print(f, { anchors = false } = {}) {
   const A = (at) => (anchors && at ? anchorText(at) : '');
   const T = (t) => {
-    if (t.t === 'var' || t.t === 'name') return t.name + A(t.at);
+    if (t.t === 'var' || t.t === 'name' || t.t === 'const') return t.name + A(t.at);
     return `${t.name}${A(t.at)}(${t.args.map(T).join(', ')})`;
   };
   const prec = { iff: 1, imp: 2, or: 3, and: 4 };

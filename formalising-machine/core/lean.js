@@ -142,6 +142,7 @@ export function exportLean(claim, report, compiled) {
           case 'exactly': return `(${both} = ${f.n})`;
           case 'most': return `(${rr} > 0 ∧ 2 * ${both} > ${rr})`;
           case 'share': { const [a, b] = fraction(f.n); return `(${rr} > 0 ∧ ${b} * ${both} ≥ ${a} * ${rr})`; }
+          case 'raises': { const nr = cnt(`(¬ ${R})`), nrb = cnt(`((¬ ${R}) ∧ ${B})`); return `(${rr} > 0 ∧ ${nr} > 0 ∧ ${both} * ${nr} > ${nrb} * ${rr})`; }
         }
       }
     }

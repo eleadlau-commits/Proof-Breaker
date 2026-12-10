@@ -59,6 +59,16 @@ export function drawWorld(world, vocab, description, { small = false, changes = 
       if (!small && rels.length > 1) { const t = S('text', { class: 'tagtext', x: (pa.x + pb.x) / 2 + 4, y: (pa.y + pb.y) / 2 - 4 }); t.textContent = p.name; svg.append(t); }
     }
   }
+  // One-place functions as dashed arrows from each thing to its value (a height, a truth value).
+  for (const f of vocab.functions) {
+    if ((f.args || []).length !== 1) continue;
+    for (const [k, r2] of Object.entries(world.funcs[f.name] || {})) {
+      const pa = pos[f.args[0]]?.[Number(k)], pb = pos[f.result]?.[r2]; if (!pa || !pb) continue;
+      const dy = pb.y - pa.y, dx = pb.x - pa.x, len = Math.hypot(dx, dy) || 1;
+      const path = S('path', { class: 'rel', 'stroke-dasharray': '4 3', d: `M${pa.x + (dx / len) * r} ${pa.y + (dy / len) * r} L${pb.x - (dx / len) * (r + 2)} ${pb.y - (dy / len) * (r + 2)}` });
+      path.style.markerEnd = `url(#${mid})`; svg.append(path);
+    }
+  }
   // Things.
   sorts.forEach((s, row) => pos[s.name].forEach((pp, e) => {
     svg.append(S('circle', { class: 'thing', cx: pp.x, cy: pp.y, r, fill: colours[s.name] }));
@@ -102,7 +112,7 @@ export function drawFacts(scene, vocab, opts = {}) {
 
 export function drawScene(scene, vocab, opts = {}) {
   if (scene?.kind === 'facts') return drawFacts(scene, vocab, opts);
-  if (scene?.world && vocab.sorts.some((s) => s.role === 'outcomes')) return drawOutcomes(scene.world, vocab, scene.description, opts);
+  if (scene?.world && vocab.sorts.some((s) => s.role === 'outcomes' || s.role === 'versions')) return drawOutcomes(scene.world, vocab, scene.description, opts);
   if (scene?.world) return drawWorld(scene.world, vocab, scene.description, opts);
   return null;
 }
@@ -112,7 +122,8 @@ export function drawScene(scene, vocab, opts = {}) {
 // fact about an outcome placed on its day; and, on the right, which outcomes it is preferred to.
 export function drawOutcomes(world, vocab, description, { small = false } = {}) {
   const names = description?.names || {};
-  const O = vocab.sorts.find((s) => s.role === 'outcomes');
+  const O = vocab.sorts.find((s) => s.role === 'outcomes' || s.role === 'versions');
+  const rowWord = O.role === 'versions' ? '' : 'Outcome ';
   const rankP = O.rank;
   const T = vocab.sorts.find((s) => s.ordered);
   const nO = world.sizes[O.name] || 0, nT = T ? world.sizes[T.name] || 0 : 0;
@@ -144,11 +155,11 @@ export function drawOutcomes(world, vocab, description, { small = false } = {}) 
     // One-place facts about an outcome (such as "allowed") go with its name.
     const status = vocab.predicates.filter((p) => !p.def && !p.hidden && (p.args || []).length === 1 && p.args[0] === O.name);
     const on = status.filter((p) => (world.preds[p.name] instanceof Set ? world.preds[p.name].has(String(o)) : (world.preds[p.name] || []).includes(String(o))));
-    const lab = S('text', { x: 8, y: y + 4, 'font-weight': (rankP ? above(o) === 0 : on.length > 0) ? 700 : 400 }); lab.textContent = `${small ? '' : 'Outcome '}${names[O.name]?.[o] ?? o + 1}`; svg.append(lab);
-    if (status.length) { const st = S('text', { x: 8, y: y + 16, class: 'tagtext', fill: on.length ? 'var(--good)' : 'var(--bad)' }); const nm = names[O.name]?.[o] ?? o + 1; st.textContent = status.map((p) => (on.includes(p) ? fillIn(p.short || 'is ' + p.name, [nm]) : fillIn(p.shortNot || 'not ' + p.name, [nm]))).join(', '); svg.append(st); }
+    const lab = S('text', { x: 8, y: y + 4, 'font-weight': (rankP ? above(o) === 0 : on.length > 0) ? 700 : 400 }); lab.textContent = `${small ? '' : rowWord}${names[O.name]?.[o] ?? o + 1}`; svg.append(lab);
+    if (status.length) { const st = S('text', { x: 8, y: y + 16, class: 'tagtext', fill: O.role === 'versions' ? 'var(--ink-2)' : on.length ? 'var(--good)' : 'var(--bad)' }); const nm = names[O.name]?.[o] ?? o + 1; st.textContent = status.map((p) => (on.includes(p) ? fillIn(p.short || 'is ' + p.name, [nm]) : fillIn(p.shortNot || 'not ' + p.name, [nm]))).join(', '); svg.append(st); }
     let placed = 0;
     for (const p of vocab.predicates) {
-      if (p.def || p.hidden || p.name === rankP || (p.args || [])[0] !== O.name) continue;
+      if (p.def || p.hidden || p.name === rankP || (p.args || [])[0] !== O.name || p.args.length === 1) continue;
       const ti = T ? p.args.indexOf(T.name) : -1;
       const set = world.preds[p.name] instanceof Set ? [...world.preds[p.name]] : world.preds[p.name] || [];
       for (const k of set) {
@@ -162,10 +173,10 @@ export function drawOutcomes(world, vocab, description, { small = false } = {}) 
         placed++;
       }
     }
-    if (!placed && !small) { const n = S('text', { x: left + 6, y: y + 4, class: 'tagtext', opacity: 0.6 }); n.textContent = 'nothing happens'; svg.append(n); }
+    if (!placed && !small && !status.length) { const n = S('text', { x: left + 6, y: y + 4, class: 'tagtext', opacity: 0.6 }); n.textContent = 'nothing happens'; svg.append(n); }
     if (!rankP) return;
     const worse = [...Array(nO).keys()].filter((v) => pref.has(`${o},${v}`)).map((v) => names[O.name]?.[v] ?? v + 1);
-    const r = S('text', { x: left + Math.max(1, nT) * colW + 8, y: y + 4, class: 'tagtext' }); r.textContent = worse.length ? `preferred to ${worse.join(', ')}` : (small ? '' : 'preferred to none'); svg.append(r);
+    const r = S('text', { x: left + Math.max(1, nT) * colW + 8, y: y + 4, class: 'tagtext' }); r.textContent = worse.length ? `${O.role === 'versions' ? 'closer than' : 'preferred to'} ${worse.join(', ')}` : (small ? '' : (O.role === 'versions' ? '' : 'preferred to none')); svg.append(r);
   });
   if (fixedFacts.length && !small) { const t = S('text', { x: 8, y: height - 6, class: 'tagtext' }); t.textContent = fixedFacts.map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join('. ') + '.'; svg.append(t); }
   return svg;
@@ -174,6 +185,7 @@ export function drawOutcomes(world, vocab, description, { small = false } = {}) 
 const fillIn = (tpl, args) => tpl.replace(/\{(\d+)\}/g, (_, i) => args[Number(i)] ?? '?');
 
 function shortSay(p) {
+  if (p.short && !/\{[1-9]/.test(p.short)) return p.short.replace(/\{0\}\s*/, '').trim();
   if (!p.say) return p.name;
   return p.say.replace(/\{0\}\s*/, '').replace(/\s*\{\d+\}/g, '').trim() || p.name;
 }

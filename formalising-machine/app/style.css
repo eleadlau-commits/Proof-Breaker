@@ -136,3 +136,4 @@ pre.lean span.c { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 .scene-card.conflict { box-shadow: inset 3px 0 0 var(--bad); }
+.scene-card svg.world { max-width: 100%; height: auto; }

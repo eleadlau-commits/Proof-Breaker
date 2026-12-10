@@ -1,0 +1,188 @@
+{
+  "format": "ufm/1",
+  "id": "everything-invertible",
+  "text": "Every number has an inverse.",
+  "domain": "mathematics, a known failure",
+  "words": [
+    "Every",
+    "number",
+    "has",
+    "an",
+    "inverse"
+  ],
+  "routes": {
+    "filled": [
+      "maths"
+    ],
+    "skipped": []
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "N",
+        "gloss": "number",
+        "prefix": "n",
+        "size": [
+          1,
+          4
+        ]
+      }
+    ],
+    "constants": [
+      {
+        "name": "zero",
+        "sort": "N",
+        "say": "0"
+      },
+      {
+        "name": "one",
+        "sort": "N",
+        "say": "1"
+      }
+    ],
+    "functions": [
+      {
+        "name": "mul",
+        "args": [
+          "N",
+          "N"
+        ],
+        "result": "N",
+        "say": "{0}·{1} = {2}",
+        "gloss": "multiplication"
+      },
+      {
+        "name": "inv",
+        "args": [
+          "N"
+        ],
+        "result": "N",
+        "say": "the inverse of {0} is {1}",
+        "gloss": "the inverse"
+      }
+    ],
+    "predicates": []
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "maths",
+      "text": "Numbers multiply as usual: 1 is neutral and 0 absorbs.",
+      "formula": "(forall x:N. mul(one, x) = x & mul(x, one) = x) & (forall x:N. mul(zero, x) = zero & mul(x, zero) = zero)",
+      "status": "assumed",
+      "why": "The facts about multiplication the sentence takes for granted."
+    }
+  ],
+  "choices": [
+    {
+      "id": "which",
+      "at": [
+        0,
+        1
+      ],
+      "title": "Every number, or every number except 0?",
+      "options": [
+        {
+          "id": "all",
+          "label": "every number, 0 included"
+        },
+        {
+          "id": "nonzero",
+          "label": "every number other than 0"
+        }
+      ],
+      "star": "nonzero",
+      "why": "Read literally, \"every number\" includes 0, and 0 has no inverse; the machine shows that this reading only fits a one-element number system, where 0 = 1 (the \"G = {0}\" failure). Mathematicians mean every non-zero number."
+    }
+  ],
+  "readings": [
+    {
+      "id": "All",
+      "choices": {
+        "which": "all"
+      },
+      "route": "maths",
+      "formula": "forall@0 x:N@1. mul@2+3+4(x, inv@4(x)) = one",
+      "gloss": "Every number, 0 included, times its inverse is 1."
+    },
+    {
+      "id": "NonZero",
+      "choices": {
+        "which": "nonzero"
+      },
+      "route": "maths",
+      "formula": "forall@0 x:N@1. x != zero -> mul@2+3+4(x, inv@4(x)) = one",
+      "gloss": "Every number other than 0, times its inverse, is 1."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "Numbers with 0, 1 and multiplication",
+      "why": "A maths stand-in: a few numbers with multiplication and an inverse function.",
+      "refs": {
+        "words": [
+          1,
+          4
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "ambiguity",
+      "title": "Is 0 included?",
+      "why": "The literal reading holds only where 0 = 1, so it is almost certainly not what is meant; the machine flags it.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "All",
+          "b": "NonZero"
+        },
+        {
+          "type": "implies",
+          "a": "All",
+          "b": "NonZero"
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          1
+        ],
+        "readings": [
+          "All",
+          "NonZero"
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "star",
+      "title": "Star \"other than 0\"",
+      "why": "The literal reading collapses every number system to one element.",
+      "refs": {
+        "readings": [
+          "NonZero"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

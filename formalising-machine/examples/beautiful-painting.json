@@ -1,0 +1,155 @@
+{
+  "format": "ufm/1",
+  "id": "beautiful-painting",
+  "text": "This painting is beautiful.",
+  "domain": "value, taste",
+  "words": [
+    "This",
+    "painting",
+    "is",
+    "beautiful"
+  ],
+  "routes": {
+    "filled": [
+      "taste",
+      "counting"
+    ],
+    "skipped": [
+      {
+        "route": "indexical",
+        "why": "\"This\" picks out one painting; it is a constant, not a choice."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Judge",
+        "gloss": "judge",
+        "names": [
+          "Ann",
+          "Bo",
+          "Cy"
+        ]
+      }
+    ],
+    "constants": [
+      {
+        "name": "speaker",
+        "sort": "Judge",
+        "say": "the speaker"
+      }
+    ],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "findsBeautiful",
+        "args": [
+          "Judge"
+        ],
+        "say": "{0} finds this painting beautiful",
+        "sayNot": "{0} does not find it beautiful",
+        "gloss": "judge j finds the painting beautiful"
+      }
+    ]
+  },
+  "context": [],
+  "choices": [
+    {
+      "id": "judge",
+      "at": [
+        3
+      ],
+      "title": "Beautiful to whom?",
+      "options": [
+        {
+          "id": "speaker",
+          "label": "to the speaker"
+        },
+        {
+          "id": "most",
+          "label": "to most people"
+        }
+      ],
+      "star": "speaker",
+      "why": "Taste words are judge-relative; by default the judge is the speaker. The \"most people\" reading is kept because people also use taste words to report consensus."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Speaker",
+      "choices": {
+        "judge": "speaker"
+      },
+      "route": "taste",
+      "formula": "findsBeautiful@0+1+2+3(speaker)",
+      "gloss": "The speaker finds this painting beautiful."
+    },
+    {
+      "id": "Most",
+      "choices": {
+        "judge": "most"
+      },
+      "route": "taste",
+      "formula": "most@3 j:Judge. findsBeautiful@0+1+2+3(j)",
+      "gloss": "Most judges find it beautiful."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "Judges as an argument",
+      "why": "\"Beautiful\" gets an extra argument for whose judgement counts (taste route), so a scene can show who finds what.",
+      "alternatives": [
+        {
+          "option": "A plain property beautiful(painting)",
+          "whyNot": "Then two people who disagree would contradict each other, which is not how taste talk works. Kept as a route on demand."
+        }
+      ],
+      "refs": {
+        "words": [
+          3
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "ambiguity",
+      "title": "Whose taste",
+      "why": "The speaker's and the majority's can differ.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Speaker",
+          "b": "Most"
+        }
+      ],
+      "refs": {
+        "words": [
+          3
+        ],
+        "readings": [
+          "Speaker",
+          "Most"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

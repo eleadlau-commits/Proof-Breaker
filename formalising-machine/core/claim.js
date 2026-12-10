@@ -14,6 +14,10 @@ import { semanticsFor } from './semantics.js';
 import { describeFacts } from './facts.js';
 
 export const FORMAT = 'ufm/1';
+// Reasons for pieces are small scenes; their search stops at 4 of each kind even where a sort allows
+// more, so a large maths stand-in stays fast (the bound is reported with every idle piece).
+const PIECE_CAP = 4;
+
 export const STOP_WORDS = new Set(['the', 'a', 'an', ',', '.', ';', ':', '!', '?']);
 
 export function compileClaim(claim) {
@@ -132,7 +136,7 @@ export function runClaim(claim, opts = {}) {
   const { vocab } = compiled;
   const ctx = activeContext(compiled);
   const readings = compiled.readings.filter((r) => r.ast);
-  const sem = semanticsFor(readings);
+  const sem = cachedSemantics(semanticsFor(readings));
   const qopts = { bound, certify: opts.certify ?? true };
   const trail = [];
   const step = (s) => { trail.push({ id: `m${trail.length + 1}`, by: 'machine', mark: 'checked', ...s }); };
@@ -170,6 +174,35 @@ export function runClaim(claim, opts = {}) {
       refs: { readings: [r.id] } });
   }
 
+  // Vacuity: a reading true only in one-element worlds (the "G = {0}" failure), or an "if" whose
+  // condition can never hold (true for nothing, like a theorem about an impossible object).
+  if (sem.id === 'situation') for (const ro of readingOut) {
+    const r = readings.find((x) => x.id === ro.id);
+    ro.flags = [];
+    if (!ro.holds.none) {
+      const big = someSortHasTwo(vocab);
+      if (big) {
+        const w = findWorld(vocab, [...ctx, r.ast, big], qopts);
+        if (!w.found) {
+          ro.flags.push({ kind: 'trivial', text: `holds only in worlds with one thing of each kind ${boundText(w.bound)}`, certified: w.certified });
+          step({ kind: 'vacuity', title: `Reading ${r.id} holds only in one-element worlds`, why: `Every world where it holds has a single thing of each kind ${boundText(w.bound)}${w.certified ? ' (certified)' : ''}. A statement meant about real structures that only one-element structures satisfy is usually mis-stated (the "G = {0}" failure).`, refs: { readings: [r.id] } });
+        }
+      }
+    }
+    if (ro.fails.none && !ro.holds.none) ro.flags.push({ kind: 'always', text: `true in every world ${boundText(ro.fails.bound)}: a theorem if that is what is meant, otherwise a reading that says nothing`, certified: ro.fails.certified });
+    let f = r.ast; const vars = [];
+    while (f.t === 'q' && f.q === 'forall' && !f.restrict) { vars.push(f); f = f.body; }
+    if (f.t === 'imp') {
+      let cond = f.a;
+      for (const q of [...vars].reverse()) cond = { t: 'q', q: 'exists', v: q.v, sort: q.sort, body: cond };
+      const w = findWorld(vocab, [...ctx, cond], qopts);
+      if (!w.found) {
+        ro.flags.push({ kind: 'vacuous', text: `its "if" part can never hold ${boundText(w.bound)}, so it is true for nothing`, certified: w.certified });
+        step({ kind: 'vacuity', title: `Reading ${r.id} is vacuous`, why: `Its condition has no world ${boundText(w.bound)}${w.certified ? ' (certified)' : ''}, so the reading holds whatever its conclusion says.`, refs: { readings: [r.id] } });
+      }
+    }
+  }
+
   // Conflicts: a reading of several rules that can never hold. For each rule, the smallest scene in
   // which every other rule holds and this one fails: where the rules collide.
   for (const ro of readingOut) {
@@ -196,7 +229,7 @@ export function runClaim(claim, opts = {}) {
       step({ kind: 'pieces', title: `Reading ${r.id}: pieces not analysed`, why: 'The reading can never hold, so every change to a piece that keeps it impossible looks idle. The reason it fails is shown instead (the conflict, or the context).', refs: { readings: [r.id] } });
       continue;
     }
-    const rs = reasons(r.ast, ctx, vocab, { bound }, sem, r);
+    const rs = reasons(r.ast, ctx, vocab, { bound, cap: PIECE_CAP }, sem, r);
     const nodes = new Map(); walk(r.ast, (n) => nodes.set(n.id, n));
     pieceOut[r.id] = rs.map((x) => ({ piece: x.piece, name: pieceName(nodes.get(x.piece)), at: nodes.get(x.piece)?.at || [], label: x.label, idle: x.idle, mutant: x.mutant, readingSays: x.readingSays,
       scene: x.scene ? sceneOut(x.scene, vocab, readings, sem, ctx) : null,
@@ -292,6 +325,25 @@ export function bestSplit(rs, ctx, vocab, sem, opts) {
   return null;
 }
 
+// One run asks the same search many times (a split, the best question, a stated "differs" claim);
+// the answers are remembered for the run, keyed by the formulas, the wanted answers and the options.
+function cachedSemantics(sem) {
+  const memo = new Map();
+  return {
+    ...sem,
+    find(targets, ctx, vocab, opts = {}) {
+      const key = JSON.stringify([targets.map((t) => [print(t.reading), t.want, t.minimise || [], t.fixed || []]), ctx.map((f) => print(f)), opts.bound, opts.cap, opts.kinds, opts.certify]);
+      if (!memo.has(key)) memo.set(key, sem.find(targets, ctx, vocab, opts));
+      return memo.get(key);
+    },
+  };
+}
+
+function someSortHasTwo(vocab) {
+  const big = vocab.sorts.filter((so) => !so.size || so.size[1] >= 2).map((so) => ({ t: 'q', q: 'exists', v: '_a', sort: so.name, body: { t: 'q', q: 'exists', v: '_b', sort: so.name, body: { t: 'not', a: { t: 'eq', a: { t: 'var', name: '_a' }, b: { t: 'var', name: '_b' } } } } }));
+  return big.length ? big.reduce((a, b) => ({ t: 'or', a, b })) : null;
+}
+
 // A context item is load-bearing when dropping it changes one of the room's conclusions.
 export function loadBearing(compiled, id, readings, vocab, sem, opts) {
   const withC = activeContext(compiled);
@@ -304,14 +356,17 @@ export function loadBearing(compiled, id, readings, vocab, sem, opts) {
       const h = sem.find([T(r, true)], ctx, vocab, { ...opts, certify: false });
       const f = sem.find([T(r, false)], ctx, vocab, { ...opts, certify: false });
       out[`${r.id}:possible`] = h.found; out[`${r.id}:always`] = !f.found;
+      if (sem.id === 'situation' && h.found) out[`${r.id}:trivial`] = !findWorld(vocab, [...ctx, r.ast, someSortHasTwo(vocab)].filter(Boolean), { ...opts, certify: false }).found;
       if (!f.found) bound = f.bound;
       out[`${r.id}:failScene`] = f.found ? f.scene : null;
     }
     for (let i = 0; i < readings.length; i++) for (let j = i + 1; j < readings.length; j++) {
       const A = readings[i], B = readings[j];
-      const s = sem.find([T(A, true), T(B, false)], ctx, vocab, { ...opts, certify: false });
-      const t = s.found ? s : sem.find([T(A, false), T(B, true)], ctx, vocab, { ...opts, certify: false });
-      out[`${A.id}|${B.id}:split`] = t.found; out[`${A.id}|${B.id}:scene`] = t.found ? t.scene : null;
+      const s = sem.find([T(A, true), T(B, false)], ctx, vocab, { ...opts, certify: false, kinds: ['world'] });
+      const t = sem.find([T(A, false), T(B, true)], ctx, vocab, { ...opts, certify: false, kinds: ['world'] });
+      const any = s.found ? s : t.found ? t : sem.find([T(A, true), T(B, false)], ctx, vocab, { ...opts, certify: false });
+      out[`${A.id}|${B.id}:split`] = any.found; out[`${A.id}|${B.id}:scene`] = any.found ? any.scene : null;
+      out[`${A.id}|${B.id}:implies`] = !s.found; out[`${B.id}|${A.id}:implies`] = !t.found;
     }
     return out;
   };
@@ -322,6 +377,8 @@ export function loadBearing(compiled, id, readings, vocab, sem, opts) {
       const [what, kind] = k.split(':');
       const text = kind === 'possible' ? `without it, reading ${what} ${b[k] ? 'becomes possible' : 'becomes impossible'}`
         : kind === 'always' ? (sem.id === 'facts' ? `without it, reading ${what} ${b[k] ? 'says yes to every question' : 'can say no'}` : `without it, reading ${what} ${b[k] ? 'holds in every world' : 'can fail'}`)
+        : kind === 'trivial' ? `without it, reading ${what} ${b[k] ? 'holds only in one-element worlds' : 'holds in larger worlds too'}`
+        : kind === 'implies' ? `without it, reading ${what.split('|')[0]} ${b[k] ? 'implies' : 'no longer implies'} reading ${what.split('|')[1]}`
         : `without it, readings ${what.replace('|', ' and ')} ${b[k] ? 'can be told apart' : 'can no longer be told apart'}`;
       changes.push(text);
       if (!scene) scene = kind === 'always' && !b[k] ? b[`${what}:failScene`] : kind === 'split' && b[k] ? b[`${what}:scene`] : null;

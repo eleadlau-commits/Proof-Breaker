@@ -1,0 +1,252 @@
+{
+  "format": "ufm/1",
+  "id": "smoking-cancer",
+  "text": "Smoking causes cancer.",
+  "domain": "science, causation",
+  "words": [
+    "Smoking",
+    "causes",
+    "cancer"
+  ],
+  "routes": {
+    "filled": [
+      "causal-population",
+      "classical",
+      "counting"
+    ],
+    "skipped": [
+      {
+        "route": "causal",
+        "why": "The subject is general (smoking, not one person's smoking), so the single-case but-for route does not fit; it is the route for \"Ann's smoking caused her cancer\"."
+      },
+      {
+        "route": "temporal",
+        "why": "The order cause-before-effect is part of the causal reading's background, not something these scenes vary."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Person",
+        "gloss": "person",
+        "plural": "people",
+        "names": [
+          "Ann",
+          "Ben",
+          "Cal",
+          "Dee",
+          "Eve",
+          "Fay"
+        ],
+        "size": [
+          1,
+          4
+        ]
+      }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "smokes",
+        "args": [
+          "Person"
+        ],
+        "say": "{0} smokes",
+        "sayNot": "{0} does not smoke",
+        "short": "smokes",
+        "gloss": "x smokes"
+      },
+      {
+        "name": "cancer",
+        "args": [
+          "Person"
+        ],
+        "say": "{0} gets cancer",
+        "sayNot": "{0} does not get cancer",
+        "short": "cancer",
+        "gloss": "x gets cancer"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "ceteris-paribus",
+      "text": "The people compared are alike in other relevant ways.",
+      "status": "assumed",
+      "why": "A higher rate among smokers shows causation only if smokers and non-smokers do not differ in some other way that causes cancer. That is an assumption about the population, recorded here; the machine cannot check it, and the structural (confounder) reading is a further route on demand."
+    },
+    {
+      "id": "c2",
+      "slot": "existential-import",
+      "text": "Some people smoke.",
+      "formula": "exists x:Person. smokes(x)",
+      "status": "assumed",
+      "why": "A claim about what smoking does presupposes there are smokers. Without it, \"every smoker gets cancer\" would be true of a population with no smokers."
+    }
+  ],
+  "choices": [
+    {
+      "id": "strength",
+      "at": [
+        1
+      ],
+      "title": "What does \"causes\" claim about a population?",
+      "options": [
+        {
+          "id": "every",
+          "label": "every smoker gets cancer"
+        },
+        {
+          "id": "most",
+          "label": "most smokers get cancer"
+        },
+        {
+          "id": "raises",
+          "label": "smokers get it more often than non-smokers"
+        }
+      ],
+      "star": "raises",
+      "why": "Science uses \"causes\" for a raised rate, not a guarantee: most smokers never get lung cancer, yet smoking causes it. The universal and \"most\" readings are kept because lay readers often take the sentence that way."
+    }
+  ],
+  "readings": [
+    {
+      "id": "Every",
+      "choices": {
+        "strength": "every"
+      },
+      "route": "classical",
+      "formula": "forall@1 x:Person [smokes@0(x)]. cancer@2(x)",
+      "gloss": "Everyone who smokes gets cancer."
+    },
+    {
+      "id": "Most",
+      "choices": {
+        "strength": "most"
+      },
+      "route": "counting",
+      "formula": "most@1 x:Person [smokes@0(x)]. cancer@2(x)",
+      "gloss": "Most people who smoke get cancer."
+    },
+    {
+      "id": "Raises",
+      "choices": {
+        "strength": "raises"
+      },
+      "route": "causal-population",
+      "view": "tickets",
+      "formula": "raises@1 x:Person [smokes@0(x)]. cancer@2(x)",
+      "gloss": "Cancer is more frequent among smokers than among non-smokers (others held fixed)."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "A population of people",
+      "why": "\"Smoking\" and \"cancer\" are general: the claim is about who smokes and who gets cancer in a population, so the sort is Person and both are properties.",
+      "refs": {
+        "words": [
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "concept",
+      "title": "\"Causes\" as a raised rate",
+      "why": "The population causal route compares the rate of cancer among smokers with the rate among non-smokers (the \"raises\" quantifier, counted exactly in every scene).",
+      "alternatives": [
+        {
+          "option": "A probability with real numbers",
+          "whyNot": "Scenes are small populations a person can count; rates in them are exact fractions."
+        }
+      ],
+      "refs": {
+        "words": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Guarantee, majority or raised rate",
+      "why": "All three differ; the universal reading implies the majority one.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "Every",
+          "b": "Raises"
+        },
+        {
+          "type": "differs",
+          "a": "Most",
+          "b": "Raises"
+        },
+        {
+          "type": "implies",
+          "a": "Every",
+          "b": "Most"
+        }
+      ],
+      "refs": {
+        "words": [
+          1
+        ],
+        "readings": [
+          "Every",
+          "Most",
+          "Raises"
+        ]
+      }
+    },
+    {
+      "id": "t4b",
+      "kind": "context",
+      "title": "There are smokers",
+      "why": "The machine finds this load-bearing: without it the universal reading holds vacuously where the others fail.",
+      "claims": [
+        {
+          "type": "loadBearing",
+          "context": "c2"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c2"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "star",
+      "title": "Star the raised rate",
+      "why": "It is what the evidence for the sentence (epidemiology) actually shows.",
+      "refs": {
+        "readings": [
+          "Raises"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}
