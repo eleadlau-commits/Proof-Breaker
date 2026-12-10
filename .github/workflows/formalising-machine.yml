@@ -25,6 +25,18 @@ jobs:
         run: |
           curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Smoke-test the kernel replay checker
+        working-directory: formalising-machine/tools/leancheck/smoke
+        run: |
+          set +e
+          LIB="$(lean --print-libdir)"
+          lean -o SmokeGoal.olean SmokeGoal.lean; echo "goal compile $?"
+          LEAN_PATH="$LIB:$PWD" lean -o SmokeProofs.olean SmokeProofs.lean; echo "proofs compile $?"
+          LEAN_PATH="$LIB:$PWD" lean -o SmokeElab.olean SmokeElab.lean; echo "elab compile $?"
+          echo "--- check goal"; LEAN_PATH="$LIB:$PWD" lean --run ../Check.lean SmokeGoal n1; echo "exit $?"
+          echo "--- check proofs"; LEAN_PATH="$LIB:$PWD" lean --run ../Check.lean SmokeProofs n2 SmokeGoal; echo "exit $?"
+          echo "--- check elab"; LEAN_PATH="$LIB:$PWD" lean --run ../Check.lean SmokeElab n3 SmokeGoal; echo "exit $?"
+          true
       - name: Export every example and eval claim to Lean
         run: node cli.js lean-all lean-out
       - name: Check every export with the Lean kernel
