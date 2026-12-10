@@ -159,6 +159,7 @@ function renderSummary() {
     r.residual && r.residual.judged ? el('span', { class: 'chip', title: `Soft weights from your ${r.residual.judged} verdict(s), allowing a slip rate of ${Math.round(r.residual.epsilon * 100)}% per verdict` },
       r.residual.missing ? 'a reading may be missing' : `leading ${r.residual.leading} ${Math.round(r.residual.surviving[0].weight * 100)}%`) : null,
     el('span', { class: 'chip', title: 'How strong the evidence for the starred reading is' }, evidence),
+    st?.conflict ? el('span', { class: 'chip', style: 'color:var(--bad)', title: 'The rules of the starred reading can never all hold; the collision scenes show where' }, `rules conflict${st.conflict.certified ? ' (certified)' : ''}`) : null,
     idle ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${idle} idle piece${idle === 1 ? '' : 's'}`) : null,
     r.errors.length ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${r.errors.length} compile problem${r.errors.length === 1 ? '' : 's'}`) : null].filter(Boolean));
 }
@@ -269,7 +270,9 @@ function layoutTree(src, xs) {
       skip(); i++; // '.'
       const body = formula();
       const word = { forall: 'every', exists: 'some', no: 'no', most: 'most', atleast: 'at least', atmost: 'at most', exactly: 'exactly', share: 'share' }[qm[1]];
-      return node(`${word} ${n}${vm[1]}:${vm[2]}`, [...at, ...sat], restrict ? [restrict, body] : [body], vm[2]);
+      const qn = node(`${word} ${n}${vm[1]}:${vm[2]}`, [...at, ...sat], restrict ? [restrict, body] : [body], vm[2]);
+      qn.q = !n && !restrict && (word === 'every' || word === 'some') ? word : null; qn.vars = [[vm[1], vm[2]]];
+      return qn;
     }
     if (peek().startsWith('(')) { i++; const f = formula(); skip(); i++; return f; }
     // atom or comparison: read up to the end of the atomic part
@@ -291,6 +294,21 @@ function layoutTree(src, xs) {
   }
   let root;
   try { root = formula(); } catch { return { nodes: [], depth: 0 }; }
+  // Adjacent "every"s (or "some"s) commute, so a chain of them is one box: nothing about scope is lost.
+  const merge = (n) => {
+    while (n.q && n.children.length === 1 && n.children[0].q === n.q) {
+      const c = n.children[0];
+      n.vars.push(...c.vars); n.at = [...n.at, ...c.at]; n.children = c.children;
+      nodes.splice(nodes.indexOf(c), 1);
+    }
+    if (n.q) {
+      const bySort = []; for (const [v, so] of n.vars) { const g = bySort.find((x) => x[1] === so); if (g) g[0].push(v); else bySort.push([[v], so]); }
+      n.label = `${n.q} ${bySort.map(([vs, so]) => `${vs.join(',')}:${so}`).join(' ')}`;
+      if (bySort.length > 1) n.sort = null;
+    }
+    n.children.forEach(merge);
+  };
+  merge(root);
   // Depths, then x: a node sits over its own words, or over its children's.
   let depth = 0;
   const setDepth = (n, d) => { n.depth = d; depth = Math.max(depth, d); n.children.forEach((c) => setDepth(c, d + 1)); };
@@ -303,6 +321,12 @@ function layoutTree(src, xs) {
     else n.x = null;
   };
   placeX(root);
+  // A part with no words of its own and no placed children sits under its parent, spread by position.
+  const placeOrphans = (n) => {
+    n.children.forEach((c, i) => { if (c.x === null) c.x = n.x + (i - (n.children.length - 1) / 2) * 90; placeOrphans(c); });
+  };
+  if (root.x === null) root.x = 60;
+  placeOrphans(root);
   const right = Math.max(...xs.map((x) => x.x + x.w), 0) + 70;
   let extra = 0;
   for (const n of nodes) if (n.x === null) { n.x = right + extra; extra += 90; }
@@ -342,7 +366,8 @@ function renderQuestion() {
     return;
   }
   const view = viewOf(reading);
-  const title = q.scene.kind === 'facts' ? VIEW_TEXT.facts.complete : (reading?.view === 'facts' ? VIEW_TEXT.situation.complete : view.complete);
+  const outcomesNoRank = reading?.view === 'outcomes' && !S.report.vocab.sorts.some((x) => x.role === 'outcomes' && x.rank);
+  const title = q.scene.kind === 'facts' ? VIEW_TEXT.facts.complete : (reading?.view === 'facts' ? VIEW_TEXT.situation.complete : outcomesNoRank ? 'Do these outcomes fit the rules?' : view.complete);
   box.append(el('div', { class: 'ask glass' },
     el('div', { class: 'q' }, title),
     el('div', { class: 'why' }, q.why),
@@ -353,7 +378,7 @@ function renderQuestion() {
 const VIEW_TEXT = {
   situation: { complete: 'Does the sentence count this situation?' },
   timeline: { complete: 'Does the sentence count this?' },
-  outcomes: { complete: 'Was the rule kept here?' },
+  outcomes: { complete: 'Do these preferences between outcomes fit the rule?' },
   branches: { complete: 'Given these possibilities, is the sentence right?' },
   tickets: { complete: 'Given these equally likely outcomes, is the sentence right?' },
   closest: { complete: 'In these closest versions, is the sentence right?' },
@@ -387,6 +412,7 @@ function renderScenes() {
   const box = $('#scenes'); box.replaceChildren();
   const r = S.report; const reading = r.readings.find((x) => x.id === S.reading);
   const cards = [];
+  for (const k of reading?.conflict?.collisions || []) if (k.scene) cards.push({ label: `Collision: where the other rule holds, "${k.text}" fails`, scene: k.scene, conflict: true });
   for (const c of r.choices) for (const s of c.splits) if (s.scene) cards.push({ label: `Splits "${s.a}" from "${s.b}"`, scene: s.scene });
   if (reading) {
     if (!reading.holds.none) cards.push({ label: `Reading ${reading.id} holds`, scene: reading.holds });
@@ -400,7 +426,7 @@ function renderScenes() {
   }
   for (const c of cards) {
     const judged = c.scene && (S.claim.verdicts || []).filter((v) => sceneId(v.scene) === sceneId(c.scene));
-    const card = el('div', { class: `scene-card glass ${S.scene === c ? 'sel' : ''}`, onclick: () => { if (c.scene) { S.scene = c; S.tab = 'Scene'; renderTabs(); renderPanel(); } } },
+    const card = el('div', { class: `scene-card glass ${S.scene === c ? 'sel' : ''} ${c.conflict ? 'conflict' : ''}`, onclick: () => { if (c.scene) { S.scene = c; S.tab = 'Scene'; renderTabs(); renderPanel(); } } },
       el('div', { class: 'lbl' }, c.label),
       c.scene ? drawScene(c.scene, r.vocab, { small: true }) : el('div', { class: c.idle ? 'err' : 'ok', style: 'font-size:12px' }, c.none ? (c.certified ? 'Certified by the independent proof checker.' : 'Within the search bound.') : ''),
       c.scene ? el('div', { class: 'ans' }, ...Object.entries(c.scene.answers || {}).map(([k, v]) => el('span', { class: v ? 'y' : 'n' }, `${k}:${v ? 'yes' : 'no'} `))) : null,

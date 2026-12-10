@@ -76,7 +76,7 @@ export function describe(world, vocab, { only = null } = {}) {
       if (r === undefined) continue;
       const args = t.map((e, i) => names[f.args[i]][e]);
       const text = f.say ? fill(f.say, [...args, names[f.result][r]]) : `${f.name}(${args.join(', ')}) = ${names[f.result][r]}`;
-      lines.push({ kind: 'func', name: f.name, text });
+      lines.push({ kind: 'func', name: f.name, text: cap(text) + '.' });
     }
   }
   for (const p of vocab.predicates) {

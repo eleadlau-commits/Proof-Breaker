@@ -1,0 +1,288 @@
+{
+  "format": "ufm/1",
+  "id": "pets-animals",
+  "text": "Tenants may keep pets. No animals are allowed in the flats.",
+  "domain": "law, two rules",
+  "words": [
+    "Tenants",
+    "may",
+    "keep",
+    "pets",
+    ".",
+    "No",
+    "animals",
+    "are",
+    "allowed",
+    "in",
+    "the",
+    "flats",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "deontic",
+      "modal"
+    ],
+    "skipped": [
+      {
+        "route": "temporal",
+        "why": "Neither rule mentions time; one moment is enough."
+      },
+      {
+        "route": "plural",
+        "why": "Each tenant keeps their own pets."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Outcome",
+        "gloss": "possible outcome",
+        "names": [
+          "A",
+          "B",
+          "C"
+        ],
+        "role": "outcomes"
+      },
+      {
+        "name": "Tenant",
+        "gloss": "tenant",
+        "names": [
+          "Tina",
+          "Tom"
+        ]
+      },
+      {
+        "name": "Creature",
+        "gloss": "creature",
+        "names": [
+          "Rex",
+          "Polly",
+          "Moss"
+        ]
+      }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "allowed",
+        "args": [
+          "Outcome"
+        ],
+        "say": "outcome {0} is allowed",
+        "sayNot": "outcome {0} is not allowed",
+        "gloss": "the lease allows outcome o",
+        "short": "allowed",
+        "shortNot": "not allowed"
+      },
+      {
+        "name": "keeps",
+        "args": [
+          "Outcome",
+          "Tenant",
+          "Creature"
+        ],
+        "say": "in outcome {0}, {1} keeps {2} in the flat",
+        "sayIn": "{1} keeps {2}",
+        "short": "{1} keeps {2}",
+        "gloss": "in outcome o, tenant t keeps creature c in the flat"
+      },
+      {
+        "name": "pet",
+        "args": [
+          "Creature"
+        ],
+        "say": "{0} is a pet",
+        "sayNot": "{0} is not a pet",
+        "gloss": "c is a pet"
+      },
+      {
+        "name": "animal",
+        "args": [
+          "Creature"
+        ],
+        "say": "{0} is an animal",
+        "sayNot": "{0} is not an animal",
+        "gloss": "c is an animal"
+      }
+    ]
+  },
+  "context": [],
+  "bridges": [
+    {
+      "id": "b1",
+      "text": "Pets are animals.",
+      "formula": "forall x:Creature. pet(x) -> animal(x)",
+      "why": "The two rules use different words (\"pets\", \"animals\"). Whether they clash depends on how the words relate, so the link is an explicit, checkable bridge rather than a hidden assumption. (A pet rock would break it.)"
+    }
+  ],
+  "choices": [
+    {
+      "id": "may",
+      "at": [
+        1
+      ],
+      "title": "Is \"may\" a permission or a possibility?",
+      "options": [
+        {
+          "id": "permission",
+          "label": "the lease allows it"
+        },
+        {
+          "id": "possibility",
+          "label": "it might happen"
+        }
+      ],
+      "star": "permission",
+      "why": "In a lease, \"may\" grants a permission. The possibility reading (\"tenants might keep pets\") is kept because it is the other common sense of \"may\", and it is the reading under which the two rules do not clash."
+    }
+  ],
+  "readings": [
+    {
+      "id": "P",
+      "choices": {
+        "may": "permission"
+      },
+      "route": "deontic",
+      "parts": [
+        {
+          "id": "r1",
+          "text": "Tenants may keep pets.",
+          "formula": "forall@0 t:Tenant@0. exists@1 o:Outcome. allowed(o) & exists x:Creature@3. pet@3(x) & keeps@2(o, t, x)"
+        },
+        {
+          "id": "r2",
+          "text": "No animals are allowed in the flats.",
+          "formula": "forall o:Outcome. allowed@7+8(o) -> no@5 t:Tenant. exists x:Creature@6. animal@6(x) & keeps@9+11(o, t, x)"
+        }
+      ],
+      "gloss": "For every tenant some allowed outcome has them keeping a pet; and no allowed outcome has any tenant keeping an animal."
+    },
+    {
+      "id": "Q",
+      "choices": {
+        "may": "possibility"
+      },
+      "route": "modal",
+      "parts": [
+        {
+          "id": "r1",
+          "text": "Tenants may keep pets.",
+          "formula": "forall@0 t:Tenant@0. exists@1 o:Outcome. exists x:Creature@3. pet@3(x) & keeps@2(o, t, x)"
+        },
+        {
+          "id": "r2",
+          "text": "No animals are allowed in the flats.",
+          "formula": "forall o:Outcome. allowed@7+8(o) -> no@5 t:Tenant. exists x:Creature@6. animal@6(x) & keeps@9+11(o, t, x)"
+        }
+      ],
+      "gloss": "Every tenant might keep a pet (in some possible outcome, allowed or not); and no allowed outcome has an animal."
+    }
+  ],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "Two sentences, two propositions",
+      "why": "Each rule first stands as one statement: S1 and S2. The claim is that both hold.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "One vocabulary for both rules",
+      "why": "\"Tenants\", \"keep\" and \"in the flats\" are the same concept in both rules, so both use the same predicates; that is what lets the machine compare them.",
+      "alternatives": [
+        {
+          "option": "Separate vocabularies, one per rule",
+          "whyNot": "Then the rules could never conflict, because they would talk about different things."
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          2,
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "concept",
+      "title": "Pets and animals: a bridge, not an identity",
+      "why": "Kept as two predicates linked by the bridge \"pets are animals\", so the dependence of the conflict on that link can be checked.",
+      "claims": [
+        {
+          "type": "loadBearing",
+          "context": "b1"
+        }
+      ],
+      "refs": {
+        "words": [
+          3,
+          6
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Permission or possibility",
+      "why": "The two senses of \"may\" differ, and only the permission clashes with the second rule.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "P",
+          "b": "Q"
+        },
+        {
+          "type": "impossible",
+          "reading": "P"
+        },
+        {
+          "type": "possible",
+          "reading": "Q"
+        }
+      ],
+      "refs": {
+        "words": [
+          1
+        ],
+        "readings": [
+          "P",
+          "Q"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "star",
+      "title": "Star permission",
+      "why": "In a lease \"may\" grants a permission; so as written, the lease contradicts itself, and the machine shows where.",
+      "refs": {
+        "readings": [
+          "P"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

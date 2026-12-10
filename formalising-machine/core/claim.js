@@ -32,9 +32,13 @@ export function compileClaim(claim) {
     }
   };
   const context = (claim.context || []).map((c) => ({ ...c, ast: c.formula ? one(`context ${c.id}`, c.formula) : null }));
+  // A reading of several sentences (one claim per rule of a document) lists its parts; the reading
+  // is their conjunction, and the parts are kept so a conflict can be shown rule by rule.
   const readings = (claim.readings || []).map((r) => {
     const route = routeById(r.route) || routeById('classical');
-    return { ...r, ast: one(`reading ${r.id}`, r.formula), view: r.view || route.view, minimise: r.minimise || [] };
+    const parts = (r.parts || []).map((pt) => ({ ...pt, ast: one(`reading ${r.id}, part ${pt.id}`, pt.formula) }));
+    const formula = r.formula || parts.map((pt) => `(${pt.formula})`).join(' & ');
+    return { ...r, formula, parts, ast: one(`reading ${r.id}`, formula), view: r.view || route.view, minimise: r.minimise || [] };
   });
   const bridges = (claim.bridges || []).map((b, i) => ({ ...b, ast: one(`bridge ${b.id || i + 1}`, b.formula) }));
   const defAst = {};
@@ -59,7 +63,7 @@ export function compileClaim(claim) {
 export function activeContext(compiled, { without = null } = {}) {
   return [
     ...compiled.context.filter((c) => c.ast && c.id !== without && (c.status === 'assumed' || c.status === 'stated')).map((c) => c.ast),
-    ...compiled.bridges.filter((b) => b.ast).map((b) => b.ast),
+    ...compiled.bridges.filter((b) => b.ast && b.id !== without).map((b) => b.ast),
   ];
 }
 
@@ -166,9 +170,32 @@ export function runClaim(claim, opts = {}) {
       refs: { readings: [r.id] } });
   }
 
+  // Conflicts: a reading of several rules that can never hold. For each rule, the smallest scene in
+  // which every other rule holds and this one fails: where the rules collide.
+  for (const ro of readingOut) {
+    const r = readings.find((x) => x.id === ro.id);
+    if (!ro.holds.none || (r.parts || []).length < 2 || r.parts.some((pt) => !pt.ast)) continue;
+    const collisions = [];
+    for (const pt of r.parts) {
+      const others = r.parts.filter((x) => x !== pt);
+      const w = findWorld(vocab, [...ctx, ...others.map((x) => x.ast), not(pt.ast)], { ...qopts, certify: false });
+      collisions.push({ part: pt.id, text: pt.text, scene: w.found ? sceneOut({ kind: 'world', world: w.world, sizes: w.world.sizes }, vocab, readings, sem, ctx) : null,
+        otherParts: others.map((x) => x.id) });
+    }
+    ro.conflict = { certified: ro.holds.certified, bound: ro.holds.bound, collisions };
+    step({ kind: 'conflict', title: `Reading ${r.id}: the rules ${r.parts.map((pt) => `"${pt.text}"`).join(' and ')} cannot all hold ${boundText(ro.holds.bound)}`,
+      why: `${ro.holds.certified ? 'Certified by the independent proof checker. ' : ''}${collisions.filter((c) => c.scene).map((c) => `Where the others hold, "${c.text}" fails in a scene with ${sizesText(c.scene.sizes)}.`).join(' ')}`,
+      refs: { readings: [r.id] } });
+  }
+
   // Pieces: reasons and minimal pairs.
   const pieceOut = {};
   if (opts.pieces !== false) for (const r of readings) {
+    if (readingOut.find((x) => x.id === r.id)?.holds.none) {
+      pieceOut[r.id] = [];
+      step({ kind: 'pieces', title: `Reading ${r.id}: pieces not analysed`, why: 'The reading can never hold, so every change to a piece that keeps it impossible looks idle. The reason it fails is shown instead (the conflict, or the context).', refs: { readings: [r.id] } });
+      continue;
+    }
     const rs = reasons(r.ast, ctx, vocab, { bound }, sem, r);
     const nodes = new Map(); walk(r.ast, (n) => nodes.set(n.id, n));
     pieceOut[r.id] = rs.map((x) => ({ piece: x.piece, name: pieceName(nodes.get(x.piece)), at: nodes.get(x.piece)?.at || [], label: x.label, idle: x.idle, mutant: x.mutant, readingSays: x.readingSays,
@@ -207,7 +234,8 @@ export function runClaim(claim, opts = {}) {
 
   // Context: is each item load-bearing?
   const contextOut = [];
-  if (opts.context !== false) for (const c of compiled.context) {
+  const items = [...compiled.context, ...compiled.bridges.map((b) => ({ ...b, status: 'bridge', slot: 'bridge' }))];
+  if (opts.context !== false) for (const c of items) {
     if (!c.ast) { contextOut.push({ id: c.id, text: c.text, status: c.status, slot: c.slot, why: c.why, formula: c.formula }); continue; }
     const lb = loadBearing(compiled, c.id, readings, vocab, sem, qopts);
     contextOut.push({ id: c.id, text: c.text, status: c.status, slot: c.slot, why: c.why, formula: c.formula, loadBearing: lb.changes.length > 0, changes: lb.changes, scene: lb.scene ? sceneOut(lb.scene, vocab, readings, sem, ctx) : null });

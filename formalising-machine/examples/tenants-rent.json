@@ -1,0 +1,418 @@
+{
+  "format": "ufm/1",
+  "id": "tenants-rent",
+  "text": "Tenants must pay the rent by the 1st of each month.",
+  "domain": "law",
+  "words": [
+    "Tenants",
+    "must",
+    "pay",
+    "the",
+    "rent",
+    "by",
+    "the",
+    "1st",
+    "of",
+    "each",
+    "month"
+  ],
+  "routes": {
+    "filled": [
+      "classical",
+      "temporal",
+      "deontic"
+    ],
+    "skipped": [
+      {
+        "route": "deontic-dyadic",
+        "why": "Used, not skipped: the \"still owed\" option is the dyadic reading (what is best among the outcomes where the 1st was missed). Listed here so the choice is visible."
+      },
+      {
+        "route": "imperative",
+        "why": "A statement of a rule, not a command to the reader."
+      },
+      {
+        "route": "plural",
+        "why": "Each tenant owes their own rent; nothing is done together."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Outcome",
+        "gloss": "possible outcome",
+        "names": [
+          "A",
+          "B",
+          "C"
+        ],
+        "role": "outcomes",
+        "rank": "better"
+      },
+      {
+        "name": "Tenant",
+        "gloss": "tenant",
+        "names": [
+          "Tina",
+          "Tom"
+        ],
+        "size": [
+          1,
+          2
+        ]
+      },
+      {
+        "name": "Month",
+        "gloss": "month",
+        "names": [
+          "March",
+          "April"
+        ],
+        "size": [
+          1,
+          2
+        ]
+      },
+      {
+        "name": "Day",
+        "gloss": "day",
+        "ordered": true,
+        "unit": "day"
+      }
+    ],
+    "constants": [],
+    "functions": [
+      {
+        "name": "first",
+        "args": [
+          "Month"
+        ],
+        "result": "Day",
+        "say": "the 1st of {0} is {1}",
+        "gloss": "the first day of month m",
+        "mark": "the 1st"
+      }
+    ],
+    "predicates": [
+      {
+        "name": "paid",
+        "args": [
+          "Outcome",
+          "Tenant",
+          "Month",
+          "Day"
+        ],
+        "say": "in outcome {0}, {1} pays the {2} rent on {3}",
+        "sayIn": "{1} pays the {2} rent on {3}",
+        "gloss": "in outcome o, tenant t pays month m's rent on day d",
+        "short": "{1} pays for {2}"
+      },
+      {
+        "name": "better",
+        "args": [
+          "Outcome",
+          "Outcome"
+        ],
+        "say": "the rule prefers outcome {0} to outcome {1}",
+        "gloss": "the rule ranks u above v"
+      },
+      {
+        "name": "onTime",
+        "args": [
+          "Outcome",
+          "Tenant",
+          "Month"
+        ],
+        "gloss": "paid on or before the 1st",
+        "def": {
+          "params": [
+            "v",
+            "t",
+            "m"
+          ],
+          "body": "exists d:Day. paid(v, t, m, d) & d <= first(m)"
+        }
+      },
+      {
+        "name": "early",
+        "args": [
+          "Outcome",
+          "Tenant",
+          "Month"
+        ],
+        "gloss": "paid before the 1st",
+        "def": {
+          "params": [
+            "v",
+            "t",
+            "m"
+          ],
+          "body": "exists d:Day. paid(v, t, m, d) & d < first(m)"
+        }
+      },
+      {
+        "name": "paysAtAll",
+        "args": [
+          "Outcome",
+          "Tenant",
+          "Month"
+        ],
+        "gloss": "pays at some time",
+        "def": {
+          "params": [
+            "v",
+            "t",
+            "m"
+          ],
+          "body": "exists d:Day. paid(v, t, m, d)"
+        }
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "ranking",
+      "text": "The rule's preference is a strict order: no outcome is preferred to itself, and preference chains.",
+      "formula": "(forall u:Outcome. ~better(u, u)) & (forall u:Outcome. forall v:Outcome. forall w:Outcome. better(u, v) & better(v, w) -> better(u, w))",
+      "status": "assumed",
+      "why": "\"Preferred\" should behave like a ranking: nothing preferred to itself, and preference chains."
+    }
+  ],
+  "choices": [
+    {
+      "id": "by",
+      "at": [
+        5
+      ],
+      "title": "Does \"by the 1st\" include the 1st?",
+      "options": [
+        {
+          "id": "incl",
+          "label": "on or before the 1st"
+        },
+        {
+          "id": "excl",
+          "label": "before the 1st"
+        }
+      ],
+      "star": "incl",
+      "why": "In leases \"by\" a date usually includes that date. The exclusive reading is kept because some jurisdictions read deadlines that way."
+    },
+    {
+      "id": "breach",
+      "at": [
+        1,
+        5
+      ],
+      "title": "If the 1st is missed, is the rent still owed?",
+      "options": [
+        {
+          "id": "survives",
+          "label": "still owed: pay late rather than never"
+        },
+        {
+          "id": "lapses",
+          "label": "the rule says nothing more"
+        }
+      ],
+      "star": "survives",
+      "why": "A deadline for paying a debt does not cancel the debt when it passes: once the 1st is missed, paying late is preferred to never paying. This is the dyadic (contrary-to-duty) reading. The other option says only that paying on time is preferred."
+    }
+  ],
+  "readings": [
+    {
+      "id": "A",
+      "choices": {
+        "by": "incl",
+        "breach": "survives"
+      },
+      "route": "deontic",
+      "formula": "(forall@1 u:Outcome. forall v:Outcome. forall@0 t:Tenant@0. forall@9 m:Month@10. onTime@2+4+5+7+8(u, t, m) & ~onTime(v, t, m) -> better(u, v)) & (forall u:Outcome. forall v:Outcome. forall t:Tenant. forall m:Month. ~onTime@5(u, t, m) & paysAtAll@2+4(u, t, m) & ~paysAtAll(v, t, m) -> better(u, v))",
+      "gloss": "Paying on or before the 1st is preferred to not doing so; and once the 1st is missed, paying late is preferred to never paying."
+    },
+    {
+      "id": "B",
+      "choices": {
+        "by": "excl",
+        "breach": "survives"
+      },
+      "route": "deontic",
+      "formula": "(forall@1 u:Outcome. forall v:Outcome. forall@0 t:Tenant@0. forall@9 m:Month@10. early@2+4+5+7+8(u, t, m) & ~early(v, t, m) -> better(u, v)) & (forall u:Outcome. forall v:Outcome. forall t:Tenant. forall m:Month. ~early@5(u, t, m) & paysAtAll@2+4(u, t, m) & ~paysAtAll(v, t, m) -> better(u, v))",
+      "gloss": "As A, with \"before the 1st\"."
+    },
+    {
+      "id": "C",
+      "choices": {
+        "by": "incl",
+        "breach": "lapses"
+      },
+      "route": "deontic",
+      "formula": "forall@1 u:Outcome. forall v:Outcome. forall@0 t:Tenant@0. forall@9 m:Month@10. onTime@2+4+5+7+8(u, t, m) & ~onTime(v, t, m) -> better(u, v)",
+      "gloss": "Paying on or before the 1st is preferred to not doing so; nothing is said about late payment versus none."
+    },
+    {
+      "id": "D",
+      "choices": {
+        "by": "excl",
+        "breach": "lapses"
+      },
+      "route": "deontic",
+      "formula": "forall@1 u:Outcome. forall v:Outcome. forall@0 t:Tenant@0. forall@9 m:Month@10. early@2+4+5+7+8(u, t, m) & ~early(v, t, m) -> better(u, v)",
+      "gloss": "Paying before the 1st is preferred to not doing so; nothing more."
+    }
+  ],
+  "bridges": [],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The sentence as one proposition",
+      "why": "The whole rule first stands as one statement S.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "\"Must\" ranks possible outcomes",
+      "why": "A rule does not say what happens; it ranks what might happen. So scenes show possible outcomes and the rule's preferences between them, and \"must p\" says every outcome with p is preferred to every outcome without it (a preference reading of obligation, which also lets the dyadic option be stated: what is preferred once the 1st is missed).",
+      "alternatives": [
+        {
+          "option": "Read \"must\" as a fact: every tenant pays by the 1st",
+          "whyNot": "Then a single late payment would make the rule false, not broken. A rule can be broken and still be the rule."
+        }
+      ],
+      "refs": {
+        "words": [
+          1
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "concept",
+      "title": "Days are ordered; the 1st is a day of the month",
+      "why": "\"By the 1st\" compares days, so Day is an ordered sort (temporal route, calendar form) and \"the 1st of\" is a function from months to days.",
+      "refs": {
+        "words": [
+          5,
+          7,
+          8,
+          10
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "finiteness",
+      "title": "Scenes use up to two tenants and two months",
+      "why": "The readings treat every tenant and every month alike, so small scenes are enough: two of each lets \"every tenant\" and \"each month\" be told apart from \"some tenant\" and \"some month\" (the machine checks this: those pieces are not idle).",
+      "refs": {
+        "words": [
+          0,
+          9,
+          10
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "ambiguity",
+      "title": "\"By\": inclusive or exclusive",
+      "why": "Two readings of a deadline.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "B"
+        },
+        {
+          "type": "differs",
+          "a": "C",
+          "b": "D"
+        }
+      ],
+      "refs": {
+        "words": [
+          5
+        ],
+        "readings": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "ambiguity",
+      "title": "Is the rent still owed after the 1st?",
+      "why": "The dyadic reading adds what is best once the deadline is missed.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "C"
+        },
+        {
+          "type": "implies",
+          "a": "A",
+          "b": "C"
+        }
+      ],
+      "refs": {
+        "words": [
+          1,
+          5
+        ],
+        "readings": [
+          "A",
+          "C"
+        ]
+      }
+    },
+    {
+      "id": "t7",
+      "kind": "context",
+      "title": "Preference is a strict order",
+      "why": "Assumed so that \"preferred\" behaves like a ranking. The machine finds that no scene shown depends on it, so it stays visible but carries no weight here.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c1"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t8",
+      "kind": "star",
+      "title": "Star inclusive, still owed",
+      "why": "The usual reading of a rent clause.",
+      "refs": {
+        "readings": [
+          "A"
+        ]
+      }
+    }
+  ],
+  "verdicts": []
+}

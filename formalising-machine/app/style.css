@@ -134,3 +134,5 @@ pre.lean span.c { color: var(--muted); }
 .sortkey i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 @media (max-width: 900px) { main#room { grid-template-columns: 1fr; height: auto; } #panels { border-left: none; border-top: 1px solid var(--line); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.scene-card.conflict { box-shadow: inset 3px 0 0 var(--bad); }
