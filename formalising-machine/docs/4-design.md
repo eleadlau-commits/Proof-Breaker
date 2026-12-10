@@ -60,8 +60,8 @@ a hint for the proposer. Every route is considered for every sentence (Idea F).
 | counting | most, few, many, at least, % of | `most x:S [r]. b`, `atleast N`, `share Q` | situation | cardinality |
 | temporal | tense, by, until, before, each month | ordered sort `Time`; `<` is earlier; a calendar form with sorts `Month` and `Day`, `dayOf(d, m)` and `first(d, m)`, for dates | timeline | – |
 | modal | can, possible, might, necessarily | sort `World`, `acc(w, v)`, constant `actual` | branches | – |
-| deontic (standard) | must, shall, may, has to, required, entitled | `ideal(actual, v)` (the acceptable outcomes) assumed serial; must p: p in every acceptable outcome; may p: in some | outcomes | – |
-| deontic (dyadic) | the same, when a rule says what is owed after a breach | ought B given A: B holds in the best A-worlds, by an ideality ranking `best: World -> Degree` | outcomes ("owed now?") | – |
+| deontic (standard) | must, shall, may, has to, required, entitled | possible outcomes as a sort; either an `allowed(o)` predicate (must p: p in every allowed outcome; may p: in some) or a preference `better(u, v)` (must p: every p-outcome is preferred to every outcome without p), so scenes compare outcomes a person can judge | outcomes | – |
+| deontic (dyadic) | the same, when a rule says what is owed after a breach | ought B given A: among the A-outcomes, B-outcomes are preferred to the others (`better(u, v)`) | outcomes ("owed now?") | – |
 | default | bare plurals ("birds fly"), normally, typically | `forall x:Bird. ~ab_fly(x) -> flies(x)`, abnormality minimised | known facts | minimisation |
 | degree | gradable adjectives | measure into ordered `Degree`, free threshold per comparison class | scale | – |
 | probability | probably, likely, chance, % sure | `share Q w:World [r]. b` over equally weighted possibilities; the number of tickets is fixed by the stated prior (10 by default), never chosen by the solver, so it cannot manufacture a ratio; "probably" is more than half | tickets | cardinality |
@@ -288,7 +288,7 @@ formalising-machine/            self-contained; one CI workflow outside it, path
 | Example | Domain | Exercises |
 |---|---|---|
 | Every student read a book. | language | scope choice point, crossing threads, the question game |
-| Tenants must pay the rent by the 1st of each month. | law | outcomes view; calendar sorts; "by" inclusive or exclusive; dyadic reading for late rent; a load-bearing context item |
+| Tenants must pay the rent by the 1st of each month. | law | outcomes view; an ordered day sort with "the 1st of" as a function; "by" inclusive or exclusive; the dyadic "still owed" reading for late rent; the preference context item is checked and found not load-bearing (and an early draft's context item, "the 1st is the first day", was caught making "before the 1st" impossible) |
 | "Tenants may keep pets." with "No animals are allowed in the flats." | law, two claims | shared concepts across claims (O9); "pets are animals" as an explicit bridge; the cross-claim query returns the **smallest** conflicting scene, whatever it is |
 | Smoking causes cancer. | science | population causal route; ceteris paribus as context; a share-based reading against a but-for reading |
 | A group in which every element is its own inverse is abelian. | maths | definitions unfolded; both readings searched up to size 6: no counter-world for the intended one, while the misreading "every group is abelian" is split only at size 6; Mathlib proof in CI |
@@ -308,7 +308,7 @@ formalising-machine/            self-contained; one CI workflow outside it, path
 | M1 | Formula language, compiler, grounding, CDCL with DRUP, certificate checker, naive evaluator; classical and counting routes; "Every student read a book" end to end with Lean core export | solver agrees with the naive evaluator on every test query; Lean checks the export in CI |
 | M2 | Pieces and minimal pairs, best split, verdicts as constraints, load-bearing context, trail with checked claims; the room (spine, threads, scenes, panels, Home) | the example's scope choice point is settled by one question in the room; every piece has a reason or an idle flag; a seeded single-reading error is caught through questions alone |
 | M3 | Default route (minimisation) and the known-facts view; "Birds fly" | the three readings are split by the two questions in 3.4 A |
-| M4 | Deontic (standard and dyadic), temporal with calendar; the lease examples and the cross-claim conflict | the smallest conflict scene is found using the "pets are animals" bridge; must and may are split |
+| M4 | Deontic (standard and dyadic), temporal with calendar; the lease examples and the cross-claim conflict | the smallest conflict scene is found using the "pets are animals" bridge, which is shown load-bearing; "may" as permission and as possibility are split, and only the permission conflicts |
 | M5 | Remaining routes and examples; maths stand-ins with artefact checks; Mathlib proofs in CI | every example runs; the group and rationals proofs check |
 | M6 | Proposer in the artifact, study mode, benchmark, evaluation transcripts | benchmark runs in CI; evaluation reported against the pre-registered bar |
 
