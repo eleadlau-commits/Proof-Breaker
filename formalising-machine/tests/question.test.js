@@ -109,3 +109,43 @@ test('Home coverage is computed from the claim, and equals the room\'s starred c
   const app = fs.readFileSync(new URL('../app/app.js', import.meta.url), 'utf8');
   assert.ok(!/store\.(get|set)\(`cov:/.test(app), 'coverage is never stored or read from storage');
 });
+
+test('rationals: answering the first scene correctly leaves density standing; the room says it has no finite scene, not that a reading is missing', () => {
+  const c = JSON.parse(fs.readFileSync(new URL('../examples/rationals-dense.json', import.meta.url), 'utf8'));
+  c.verdicts = [];
+  const r0 = runClaim(c);
+  c.verdicts.push({ id: 'v0', scene: r0.question.scene, answer: r0.question.scene.answers.Strict === false ? 'not' : 'counts' });
+  const r = runClaim(c);
+  assert.equal(r.residual.missing, false);
+  assert.deepEqual(r.residual.beyondFinite, ['Strict']);
+  assert.equal(r.question.kind, 'beyond');
+  assert.match(r.question.why, /infinitely many things/);
+  assert.match(r.question.why, /up to 5 Q/);
+});
+
+test('"If there are four things, every thing is red" over things bounded at 3: not called vacuous, because its condition holds at 4', () => {
+  const claim = { format: 'ufm/1', id: 'vac', text: 'If there are four things, every thing is red.', words: ['If', 'there', 'are', 'four', 'things', 'every', 'thing', 'is', 'red'],
+    vocabulary: { sorts: [{ name: 'T', gloss: 'thing', size: [1, 3] }], constants: [], functions: [], predicates: [{ name: 'red', args: ['T'] }] },
+    readings: [{ id: 'A', formula: '(atleast@1+2+3 4 x:T@4. x = x) ->@0 (forall@5 y:T@6. red@7+8(y))', gloss: 'if four, all red' }], choices: [], context: [] };
+  const r = runClaim(claim);
+  const A = r.readings[0];
+  assert.ok(A.fails.beyondBound);
+  assert.ok(!(A.flags || []).some((f) => f.kind === 'vacuous' || f.kind === 'always'), JSON.stringify(A.flags));
+});
+
+test('when every planned question has an answer, the room asks a further scene, new and at a size not yet shown', () => {
+  const c = load('every-student');
+  c.verdicts = [];
+  let more = null;
+  for (let k = 0; k < 15 && !more; k++) {
+    const r = runClaim(c);
+    if (!r.question || !r.question.scene) break;
+    if (r.question.kind === 'more') { more = r.question; break; }
+    c.verdicts.push({ id: `v${k}`, scene: r.question.scene, answer: r.question.scene.answers.A ? 'counts' : 'not' });
+  }
+  assert.ok(more, 'a further scene is asked');
+  const seen = new Set(c.verdicts.map((v) => JSON.stringify(v.scene.world)));
+  assert.ok(!seen.has(JSON.stringify(more.scene.world)), 'different from every judged scene');
+  const sizes = new Set(c.verdicts.map((v) => JSON.stringify(v.scene.sizes)));
+  assert.ok(!sizes.has(JSON.stringify(more.scene.sizes)), 'at a size not yet shown');
+});

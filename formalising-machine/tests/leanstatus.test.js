@@ -52,3 +52,24 @@ test('every exported world carries one theorem per reading it answers', async ()
     });
   }
 });
+
+import { escapeHatches } from '../core/leanstatus.js';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
+import path from 'node:path';
+
+test('a file Lean accepts with "sorry" or a new axiom is not recorded as checked', () => {
+  assert.deepEqual(escapeHatches('theorem t : 1 = 1 := by\n  sorry'), ['sorry']);
+  assert.deepEqual(escapeHatches('axiom cheat : False'), ['axiom']);
+  assert.deepEqual(escapeHatches('example : True := by native_decide'), ['native_decide']);
+  assert.deepEqual(escapeHatches('-- no sorry here\n/- nor axiom -/\ntheorem t : True := trivial'), []);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ufm-hatch-'));
+  fs.writeFileSync(path.join(dir, 'Good.lean'), 'theorem g : True := trivial\n');
+  fs.writeFileSync(path.join(dir, 'Bad.lean'), 'theorem b : 1 = 2 := by sorry\n');
+  fs.writeFileSync(path.join(dir, 'manifest.json'), JSON.stringify({ Good: { sha256: 'a', theorems: ['g'] }, Bad: { sha256: 'b', theorems: ['b'] } }));
+  fs.writeFileSync(path.join(dir, 'results.txt'), 'Good ok\nBad ok\n');
+  const s = JSON.parse(execFileSync('node', ['cli.js', 'lean-status', dir, path.join(dir, 'results.txt')], { cwd: new URL('..', import.meta.url), encoding: 'utf8' }));
+  assert.equal(s.files.Good.ok, true);
+  assert.equal(s.files.Bad.ok, false, 'Lean exited 0, but the file contains sorry');
+  assert.match(s.files.Bad.rejected, /sorry/);
+});

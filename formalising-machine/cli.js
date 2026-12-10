@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileClaim, runClaim } from './core/claim.js';
 import { exportLean } from './core/lean.js';
-import { sha256, theoremsIn } from './core/leanstatus.js';
+import { sha256, theoremsIn, escapeHatches } from './core/leanstatus.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [cmd, file, extra] = process.argv.slice(2);
@@ -36,10 +36,10 @@ function printRoom(claim, r) {
   for (const x of r.readings) {
     out.push(`Reading ${x.id} [${x.route}] ${x.anchored}`);
     out.push(`  coverage ${(x.coverage.value * 100).toFixed(0)}%${x.coverage.gaps.length ? `, unthreaded: ${x.coverage.gaps.map((i) => claim.words[i]).join(', ')}` : ''}`);
-    out.push(`  holds: ${x.holds.none ? 'never' : (x.holds.beyondBound ? '(only above the bound, an artefact of the cut-off) ' : '') + x.holds.description.text}`);
-    out.push(`  fails: ${x.fails.none ? 'never' : (x.fails.beyondBound ? '(only above the bound, an artefact of the cut-off) ' : '') + x.fails.description.text}`);
+    out.push(`  holds: ${x.holds.open ? 'not settled (search cut short)' : x.holds.none ? 'never' : (x.holds.beyondBound ? '(only above the bound, an artefact of the cut-off) ' : '') + x.holds.description.text}`);
+    out.push(`  fails: ${x.fails.open ? 'not settled (search cut short)' : x.fails.none ? 'never' : (x.fails.beyondBound ? '(only above the bound, an artefact of the cut-off) ' : '') + x.fails.description.text}`);
   }
-  for (const c of r.choices) for (const s of c.splits) out.push(`Split ${s.a} / ${s.b}: ${s.scene ? s.scene.description.text + ' ' + JSON.stringify(s.scene.answers) : 'same within the bound'}`);
+  for (const c of r.choices) for (const s of c.splits) out.push(`Split ${s.a} / ${s.b}: ${s.scene ? s.scene.description.text + ' ' + JSON.stringify(s.scene.answers) : s.open ? 'not settled (search cut short)' : 'same within the bound'}`);
   if (r.question) out.push(`Next question (${r.question.kind}): ${r.question.scene.description?.text || ''}\n  ${r.question.why}`);
   out.push('Trail:');
   for (const t of r.trail) out.push(`  [${t.mark}] ${t.title}${t.flagged ? '  ⚑ a stated reason contradicts a checked fact' : ''}`);
@@ -78,7 +78,13 @@ if (cmd === 'check') {
   const manifest = load(path.join(file, 'manifest.json'));
   const results = Object.fromEntries(fs.readFileSync(extra, 'utf8').trim().split('\n').map((l) => l.trim().split(/\s+/)));
   const files = {};
-  for (const [name, m] of Object.entries(manifest)) files[name] = { ...m, ok: results[name] === 'ok' };
+  for (const [name, m] of Object.entries(manifest)) {
+    // Lean accepts a file with "sorry" (a warning) or a new axiom, so "lean exits 0" is not "proved".
+    // A file that contains any escape hatch is recorded as not checked, with the reason.
+    const text = fs.existsSync(path.join(file, `${name}.lean`)) ? fs.readFileSync(path.join(file, `${name}.lean`), 'utf8') : '';
+    const hatch = escapeHatches(text);
+    files[name] = { ...m, ok: results[name] === 'ok' && !hatch.length, ...(hatch.length ? { rejected: `contains ${hatch.join(', ')}` } : {}) };
+  }
   const status = { toolchain: process.env.LEAN_TOOLCHAIN || 'unknown', commit: process.env.GITHUB_SHA || 'local', run: process.env.GITHUB_RUN_ID || 'local', files };
   process.stdout.write(JSON.stringify(status, null, 2) + '\n');
 } else {

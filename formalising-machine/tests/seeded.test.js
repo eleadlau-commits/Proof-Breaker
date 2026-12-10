@@ -14,6 +14,7 @@ import fs from 'node:fs';
 import { parse, print, walk } from '../core/syntax.js';
 import { runClaim } from '../core/claim.js';
 import { compileClaim } from '../core/claim.js';
+import { DEFAULT_BOUND } from '../core/worlds.js';
 import { findWorld, not, and } from '../core/worlds.js';
 
 const load = (p) => JSON.parse(fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
@@ -55,7 +56,7 @@ function differs(claim, intended, seeded) {
   const [a, b] = c.readings.map((r) => r.ast);
   if (!a || !b) return false; // an ill-sorted seed (arguments of different sorts swapped) is not a plausible error
   const ctx = c.context.map((x) => x.ast).filter(Boolean);
-  const bound = claim.bound ?? 4;
+  const bound = claim.bound ?? DEFAULT_BOUND; // the room's own bound
   return findWorld(c.vocab, [...ctx, and(a, not(b))], { bound }).found || findWorld(c.vocab, [...ctx, and(b, not(a))], { bound }).found;
 }
 
@@ -73,7 +74,7 @@ test('a single seeded error in the reading is caught through questions alone (at
   let tried = 0, caught = 0;
   const fam = {};
   const asked = [];
-  let flagged = 0;
+  let flagged = 0, byMore = 0;
   const misses = [];
   for (const [file, rid] of CASES) {
     const claim = load(file);
@@ -87,7 +88,7 @@ test('a single seeded error in the reading is caught through questions alone (at
       tried++;
       const c = { ...structuredClone(claim), choices: [], readings: [{ ...intended, id: 'Seed', formula: seeded, choices: {} }], verdicts: [] };
       const truth = compileClaim({ ...claim, readings: [intended] });
-      let ok = false;
+      let ok = false; let usedMore = false;
       // A seed that makes the reading true in no world is flagged before any question (the room shows
       // "no finite world"); it is counted apart, since no question is needed to catch it.
       const first = runClaim(c);
@@ -100,13 +101,14 @@ test('a single seeded error in the reading is caught through questions alone (at
         if (want === null) { c.verdicts.push({ id: `v${q}`, scene, answer: 'cant' }); continue; }
         c.verdicts.push({ id: `v${q}`, scene, answer: want ? 'counts' : 'not' });
         if (process.env.SEED_TRACE && file.includes(process.env.SEED_TRACE)) console.log(s.label, q, r.question.kind, JSON.stringify(scene.answers), 'intended', want, (scene.description?.text || '').slice(0, 160));
+        if (r.question.kind === 'more') usedMore = true;
         ok = runClaim(c).verdictStatus.Seed.contradicted.length > 0;
       }
-      if (ok) { caught++; asked.push(c.verdicts.length); } else misses.push(`${file}: ${s.label}`);
+      if (ok) { caught++; asked.push(c.verdicts.length); if (usedMore) byMore++; } else misses.push(`${file}: ${s.label}`);
       fam[s.label.split(' at ')[0].replace(/ as .*/, '')] = (fam[s.label.split(' at ')[0].replace(/ as .*/, '')] || 0) + 1;
     }
   }
-  console.log('seeded errors by kind:', JSON.stringify(fam), `flagged with no question ${flagged}; caught by questions ${caught} of ${tried - flagged}; questions needed:`, JSON.stringify(asked.sort((a, b) => a - b)));
+  console.log('seeded errors by kind:', JSON.stringify(fam), `flagged with no question ${flagged}; caught by questions ${caught} of ${tried - flagged}; caught only after the planned questions, by further scenes: ${byMore}; questions needed:`, JSON.stringify(asked.sort((a, b) => a - b)));
   assert.ok(tried >= 10, `only ${tried} seeded errors were inequivalent`);
   assert.equal(caught + flagged, tried, `missed: ${misses.join('; ')}`);
 });

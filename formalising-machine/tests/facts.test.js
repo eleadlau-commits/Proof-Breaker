@@ -88,3 +88,52 @@ test('soft elimination: weights follow the verdicts, and a missing reading is fl
   assert.equal(r.question.kind, 'missing');
   assert.equal(r.verdictScenes.length, 2);
 });
+
+// A search cut short has settled nothing, wherever its result is used.
+import { FACTS_LIMITS } from '../core/facts.js';
+const NEVER_ETC = /never (true|false)|are the same|; \d+ idle|is not load-bearing/;
+
+test('with the known-facts view cut to almost nothing, no "never", "same", "idle" or "not load-bearing" appears anywhere', () => {
+  const saved = { ...FACTS_LIMITS };
+  Object.assign(FACTS_LIMITS, { worlds: 1, factSets: 1, enumerate: 4 });
+  try {
+    for (const f of ['examples/birds-fly.json', 'eval/claims/s08.json', 'eval/claims/s12.json']) {
+      const c = JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'));
+      const r = runClaim(c);
+      assert.equal(r.semantics, 'facts', f);
+      const bad = r.trail.filter((s) => s.mark === 'checked' && NEVER_ETC.test(s.title)).map((s) => s.title);
+      assert.deepEqual(bad, [], `${f}: a cut-short search read as a finding`);
+      for (const x of r.readings) for (const k of ['holds', 'fails']) assert.ok(!x[k].none, `${f} reading ${x.id} ${k}: "none" from a cut-short search`);
+      for (const ch of r.choices) for (const s of ch.splits) assert.ok(!s.same, `${f}: split "same" from a cut-short search`);
+      for (const cx of r.context) assert.notEqual(cx.loadBearing, false, `${f}: context ${cx.id} "not load-bearing" from a cut-short search`);
+    }
+  } finally { Object.assign(FACTS_LIMITS, saved); }
+});
+
+test('"at most two birds" beside a default reading: size 3 is too large to enumerate, so the room says "not settled", not "never false"', () => {
+  const claim = { format: 'ufm/1', id: 'kf', text: 'There are at most two birds, and birds normally like each other.', words: ['at', 'most', 'two', 'birds', 'normally', 'like'],
+    vocabulary: { sorts: [{ name: 'Bird', gloss: 'bird', size: [1, 3] }], constants: [], functions: [], predicates: [{ name: 'likes', args: ['Bird', 'Bird'] }, { name: 'sees', args: ['Bird', 'Bird'] }, { name: 'ab', args: ['Bird'] }] },
+    choices: [{ id: 'n', title: 'how many', star: 'two', options: [{ id: 'two', label: 'two' }, { id: 'three', label: 'three' }] }],
+    readings: [
+      { id: 'X', choices: { n: 'two' }, formula: 'atmost@0+1+2 2 x:Bird@3. x = x', gloss: 'at most two birds' },
+      { id: 'Y', choices: { n: 'three' }, formula: 'atmost@0+1+2 3 x:Bird@3. x = x', gloss: 'at most three birds' },
+      { id: 'D', route: 'default', formula: 'forall@4 x:Bird. forall y:Bird. ~ab(x) -> likes@5(x, y)', gloss: 'normally', minimise: ['ab'] }],
+    context: [] };
+  const r = runClaim(claim);
+  const X = r.readings.find((x) => x.id === 'X');
+  assert.ok(!X.fails.none, 'never "never false"');
+  assert.ok(X.fails.open, '"not settled": 2^18 worlds at size 3 is more than the view enumerates');
+  assert.ok(r.trail.some((t) => /Reading X: can be true, not settled whether it can be false/.test(t.title)));
+  assert.ok(r.choices[0].splits.every((s) => !s.same), '"two" and "three" are never called the same');
+});
+
+test('a reading the known-facts view cannot ask about (a hidden exception, nothing known) has its pieces marked "cannot be asked about here", not idle', () => {
+  const claim = { format: 'ufm/1', id: 'ua', text: 'Birds normally sing.', words: ['Birds', 'normally', 'sing'],
+    vocabulary: { sorts: [{ name: 'B', gloss: 'bird', size: [1, 2] }], constants: [], functions: [], predicates: [{ name: 'sings', args: ['B'] }, { name: 'ab', args: ['B'] }] },
+    readings: [{ id: 'N', route: 'default', formula: 'forall@0 x:B@0. ~ab@1(x) -> sings@2(x)', gloss: 'normally', minimise: ['ab'] }], choices: [], context: [] };
+  const r = runClaim(claim);
+  const ps = r.pieces.N;
+  assert.ok(ps.length && ps.every((p) => !p.idle));
+  assert.ok(ps.some((p) => p.unaskable));
+  assert.ok(r.trail.some((t) => /cannot be asked about here/.test(t.title)));
+});

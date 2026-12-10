@@ -121,6 +121,10 @@ function abnormal(g, model, vocab, sizes, minimise) {
   return out;
 }
 
+// How far the known-facts view enumerates before it stops and says "not settled". Exported so a test
+// can shrink them and check that a cut-short search never reads as "none".
+export const FACTS_LIMITS = { worlds: 4096, factSets: 512, enumerate: 1 << 14 };
+
 export const factsSemantics = {
   id: 'facts',
   answer(reading, scene, vocab, meta = {}, context = []) {
@@ -145,7 +149,7 @@ export const factsSemantics = {
       // Complete situations: "can this happen?" First pass: only scenes whose exceptions the facts
       // explain (minimal worlds for every minimising reading that says yes), so a question shows a
       // penguin rather than a bird that fails to fly for no reason. Unexplained scenes come last.
-      const worlds = kinds.includes('world') ? [...limited(safeWorlds(visVocab, sizes, cut), 4096, cut)] : [];
+      const worlds = kinds.includes('world') ? [...limited(safeWorlds(visVocab, sizes, cut), FACTS_LIMITS.worlds, cut)] : [];
       const TRUE = { t: 'true' };
       const fits = (w) => consistent(TRUE, context, vocab, w, hidden) && targets.every((t) => consistent(t.reading, context, vocab, w, hidden) === t.want);
       const explainedAll = (w) => targets.every((t) => !t.want || !(t.minimise || []).length || explained(t, context, vocab, w, hidden));
@@ -161,7 +165,7 @@ export const factsSemantics = {
       const fixedVocab = { ...vocab, constants: [], functions: [], predicates: fixedPreds };
       let n2 = 0;
       if (fixed.size && kinds.includes('facts')) for (const fw of safeWorlds(fixedVocab, sizes, cut)) {
-        if (++n2 > 512) { cut.facts++; break; }
+        if (++n2 > FACTS_LIMITS.factSets) { cut.facts++; break; }
         // The known facts must be possible on every reading; otherwise the question is unfair
         // (from impossible facts everything follows).
         if (!targets.every((t) => factsPossible(t.reading, context, vocab, sizes, fixed, fw.preds))) continue;
@@ -225,7 +229,7 @@ function shrink(g, vocab, sizes, minimise, ab) {
 }
 
 function* safeWorlds(vocab, sizes, cut) {
-  try { yield* allWorlds(vocab, sizes, { limit: 1 << 14 }); } catch { if (cut) cut.skipped++; /* too many: this size is skipped, and the search says so */ }
+  try { yield* allWorlds(vocab, sizes, { limit: FACTS_LIMITS.enumerate }); } catch { if (cut) cut.skipped++; /* too many: this size is skipped, and the search says so */ }
 }
 
 function normWorld(w) {

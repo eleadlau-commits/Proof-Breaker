@@ -3,8 +3,8 @@
 // CI exports every example and eval claim, runs `lean` on each file, and records the result with the
 // SHA-256 of the exact exported text (`lean-status.json`). The app exports the claim it is showing,
 // hashes that text, and looks the hash up. A match means: this very file was checked by Lean's kernel in
-// that CI run. No match (the claim was edited, or CI has not run on this version) means: not yet
-// checked. Verdicts do not change the export, so answering questions keeps a match. So no claim about Lean is made from the code alone.
+// that CI run. No match (the claim was edited, CI has not run on this version, or a judged scene is new:
+// judged scenes are exported as worlds) means: not yet checked. So no claim about Lean is made from the code alone.
 
 export async function sha256(text) {
   const buf = await globalThis.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -33,4 +33,10 @@ export function proofNote(hit, name) {
 
 export function theoremsIn(text) {
   return [...text.matchAll(/^theorem\s+([^\s:]+)/gm)].map((m) => m[1]);
+}
+
+// Ways a Lean file can pass without proving what it states. Comments and strings are stripped first.
+export function escapeHatches(text) {
+  const code = text.replace(/\/-[\s\S]*?-\//g, '').replace(/--.*$/gm, '').replace(/"(?:[^"\\]|\\.)*"/g, '""');
+  return ['sorry', 'admit', 'axiom', 'native_decide', 'implemented_by', '@[extern', 'unsafe', 'opaque'].filter((w) => new RegExp(`(^|[^A-Za-z0-9_.])${w.replace(/[[@]/g, '\\$&')}($|[^A-Za-z0-9_])`, 'm').test(code));
 }

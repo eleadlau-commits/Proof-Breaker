@@ -376,13 +376,19 @@ function renderQuestion() {
   if (!q) { box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, 'No open questions'), el('div', { class: 'why' }, 'Every choice point is settled, and every scene and piece of the reading your answers now support has an answer. Use "Why not mine?" in the Properties panel to challenge it.'))); return; }
   if (q.kind === 'missing') {
     box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, 'No reading fits all your answers'),
-      el('div', { class: 'why' }, 'Each proposed reading contradicts at least one verdict. Either one answer was a slip (change it in the Scene panel), or the reading you mean was never proposed.'),
+      el('div', { class: 'why' }, `${q.why} Either one answer was a slip (change it in the Scene panel), or the reading you mean was never proposed.`),
       el('div', { class: 'answers' }, el('button', { class: 'primary', onclick: () => { S.tab = 'Properties'; renderTabs(); renderPanel(); } }, 'Why not mine? Add the reading you mean'))));
     return;
   }
-  const view = viewOf(reading);
-  const outcomesNoRank = reading?.view === 'outcomes' && !S.report.vocab.sorts.some((x) => x.role === 'outcomes' && x.rank);
-  const title = q.scene.kind === 'facts' ? VIEW_TEXT.facts.complete : (reading?.view === 'facts' ? VIEW_TEXT.situation.complete : outcomesNoRank ? 'Do these outcomes fit the rules?' : view.complete);
+  if (q.kind === 'beyond') {
+    box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, `Reading ${q.reading}: no finite scene left to ask`), el('div', { class: 'why' }, q.why)));
+    return;
+  }
+  // The question is about the reading it names, not the one selected in the panel.
+  const qReading = S.report.readings.find((r) => r.id === q.reading) || reading;
+  const view = viewOf(qReading);
+  const outcomesNoRank = qReading?.view === 'outcomes' && !S.report.vocab.sorts.some((x) => x.role === 'outcomes' && x.rank);
+  const title = q.scene.kind === 'facts' ? VIEW_TEXT.facts.complete : (qReading?.view === 'facts' ? VIEW_TEXT.situation.complete : outcomesNoRank ? 'Do these outcomes fit the rules?' : view.complete);
   box.append(el('div', { class: 'ask glass' },
     el('div', { class: 'q' }, title),
     el('div', { class: 'why' }, q.why),
@@ -430,9 +436,11 @@ function renderScenes() {
   for (const k of reading?.conflict?.collisions || []) if (k.scene) cards.push({ label: `Collision: where the other rule holds, "${k.text}" fails`, scene: k.scene, conflict: true });
   for (const c of r.choices) for (const s of c.splits) if (s.scene) cards.push({ label: `Splits "${s.a}" from "${s.b}"`, scene: s.scene });
   if (reading) {
-    if (!reading.holds.none) cards.push({ label: reading.holds.beyondBound ? `Reading ${reading.id} holds only above the bound (an artefact of the cut-off)` : `Reading ${reading.id} holds`, scene: reading.holds });
+    if (reading.holds.open) cards.push({ label: `Reading ${reading.id}: not settled whether it can be true (the search was cut short)`, none: true });
+    else if (!reading.holds.none) cards.push({ label: reading.holds.beyondBound ? `Reading ${reading.id} holds only above the bound (an artefact of the cut-off)` : `Reading ${reading.id} holds`, scene: reading.holds });
     else cards.push({ label: `Reading ${reading.id} never holds ${boundStr(reading.holds.bound)}${cutNote(reading.holds)}`, none: true, certified: reading.holds.certified });
-    if (!reading.fails.none) cards.push({ label: reading.fails.beyondBound ? `Reading ${reading.id} fails only above the bound (an artefact of the cut-off)` : `Reading ${reading.id} fails`, scene: reading.fails });
+    if (reading.fails.open) cards.push({ label: `Reading ${reading.id}: not settled whether it can be false (the search was cut short)`, none: true });
+    else if (!reading.fails.none) cards.push({ label: reading.fails.beyondBound ? `Reading ${reading.id} fails only above the bound (an artefact of the cut-off)` : `Reading ${reading.id} fails`, scene: reading.fails });
     else cards.push({ label: `Reading ${reading.id} never fails ${boundStr(reading.fails.bound)}${cutNote(reading.fails)}`, none: true, certified: reading.fails.certified });
     for (const p of r.pieces[reading.id] || []) {
       const words = p.at?.length ? p.at.map((i) => r.words[i]).join(' ') : p.name;
@@ -440,7 +448,8 @@ function renderScenes() {
         if (p.needed) cards.push({ label: `The theorem needs "${words}": without it, this is a counterexample`, scene: p.scene });
         else if (p.unsettled) cards.push({ label: `Without "${words}": not settled ${boundStr(p.bound)}`, none: true, neutral: true });
         else cards.push({ label: `"${words}" is not needed ${boundStr(p.bound)}: the other conditions already give the conclusion`, none: true, certified: p.certified, neutral: true });
-      } else if (p.unsettled) cards.push({ label: `"${words}": not settled ${boundStr(p.bound)} (the search ran out of budget, so nothing is concluded)`, none: true, neutral: true });
+      } else if (p.unaskable) cards.push({ label: `"${words}": cannot be asked about here (${p.whyUnaskable})`, none: true, neutral: true });
+      else if (p.unsettled) cards.push({ label: `"${words}": not settled ${boundStr(p.bound)} (${p.whyUnsettled || 'the search was cut short'}; nothing is concluded)`, none: true, neutral: true });
       else if (p.idle) cards.push({ label: `"${words}" is idle: no scene needs it ${boundStr(p.bound)}`, none: true, idle: true });
       else cards.push({ label: `Without "${words}", the sentence would ${p.readingSays ? 'rule out' : 'allow'} this scene (it says ${p.readingSays ? 'yes' : 'no'} here)`, scene: p.scene, pair: p.pair });
     }
@@ -531,7 +540,7 @@ function renderPanel() {
     p.append(H('Worlds'));
     for (const x of r.readings) {
       const cert = (c) => c ? el('div', { class: 'alt' }, `${c.searched} size${c.searched === 1 ? '' : 's'} searched, ${c.checked} refutation${c.checked === 1 ? '' : 's'} checked by the independent DRUP checker${c.overBudget ? `, ${c.overBudget} too large to search` : ''}; ${c.clauses.toLocaleString()} clauses in all${c.largest ? `, the largest ${c.largest.vars.toLocaleString()} variables and ${c.largest.clauses.toLocaleString()} clauses (${Object.entries(c.largest.sizes).map(([k, v]) => `${v} ${k}`).join(', ')})` : ''}.`) : null;
-      const line = (lbl, s) => el('div', {}, `${lbl}: `, s.beyondBound ? el('span', { class: 'err' }, `never up to the bound, but found at ${Object.entries(s.sizes || {}).map(([k, v]) => `${v} ${k}`).join(', ')}: the "never" was an artefact of the cut-off`) : s.none ? el('span', {}, `none ${boundStr(s.bound)} `, s.certified ? el('span', { class: 'ok' }, '(certified by the independent proof checker)') : '(not certified)', cert(s.certificate)) : el('span', { class: 'ok' }, `found (${Object.entries(s.sizes || {}).map(([k, v]) => `${v} ${k}`).join(', ')}), re-checked by direct evaluation`));
+      const line = (lbl, s) => el('div', {}, `${lbl}: `, s.open ? el('span', { class: 'alt' }, `not settled ${boundStr(s.bound)}: ${s.why}`) : s.beyondBound ? el('span', { class: 'err' }, `never up to the bound, but found at ${Object.entries(s.sizes || {}).map(([k, v]) => `${v} ${k}`).join(', ')}: the "never" was an artefact of the cut-off`) : s.none ? el('span', {}, `none ${boundStr(s.bound)} `, s.certified ? el('span', { class: 'ok' }, '(certified by the independent proof checker)') : s.certificate ? '(not certified)' : '(not certified: every scene of the known-facts view up to the bound was enumerated; no refutation is written)', cert(s.certificate)) : el('span', { class: 'ok' }, `found (${Object.entries(s.sizes || {}).map(([k, v]) => `${v} ${k}`).join(', ')}), re-checked by direct evaluation`));
       p.append(el('div', { class: 'box' }, el('b', {}, `Reading ${x.id}`), line('holds', x.holds), line('fails', x.fails)));
     }
     p.append(H('Routes considered'), el('div', {}, ...r.routesRanked.map((x) => el('div', { class: 'alt' }, `${x.cued ? '●' : '○'} ${x.name}${(S.claim.routes?.skipped || []).find((s) => s.route === x.id) ? ' — skipped: ' + S.claim.routes.skipped.find((s) => s.route === x.id).why : ''}`))));
@@ -544,7 +553,7 @@ function renderPanel() {
   } else if (S.tab === 'Context') {
     p.append(H('Context items'));
     for (const c of r.context) p.append(el('div', { class: 'box' }, el('b', {}, `${c.id} `), el('span', { class: 'alt' }, `${c.slot || ''} · ${c.status}`), el('div', {}, c.text), c.formula ? el('code', {}, c.formula) : null,
-      el('div', { class: c.loadBearing ? 'ok' : 'alt' }, c.loadBearing === undefined ? '' : c.loadBearing ? `Load-bearing: ${c.changes.join('; ')}` : 'Not load-bearing: dropping it changes nothing the room shows.'),
+      el('div', { class: c.loadBearing ? 'ok' : 'alt' }, c.loadBearing === undefined ? '' : c.loadBearing === null ? 'Not settled: a search was cut short, so whether dropping it changes anything is open.' : c.loadBearing ? `Load-bearing: ${c.changes.join('; ')}` : 'Not load-bearing: dropping it changes nothing the room shows.'),
       c.why ? el('div', { class: 'alt' }, c.why) : null, c.scene ? drawScene(c.scene, r.vocab, { small: true }) : null));
   } else if (S.tab === 'Lean') {
     if (!S.lean) { p.append(el('button', { class: 'primary', onclick: loadLean }, 'Export to Lean 4')); return; }

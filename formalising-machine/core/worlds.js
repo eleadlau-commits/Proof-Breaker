@@ -99,22 +99,27 @@ export function boundText(bound) {
 // search over the grounding or conflict budget makes the check unsettled for that size and stops the
 // doubling. Nothing beyond these sizes is claimed.
 export const ARTEFACT_FACTORS = [2, 4];
+export const ARTEFACT_COMBOS = 27;
 export function artefactCheck(vocab, formulas, { bound = DEFAULT_BOUND, budget = 150_000, maxConflicts = 20_000 } = {}) {
   const range = (s) => s.size ?? [1, bound];
   const growable = vocab.sorts.filter((s) => { const r = range(s); return r[0] !== r[1]; });
   const out = { tried: [], artefact: null, unsettled: false, covers: [] };
   const plan = [];
   // 1. one sort one size up, the others at every size up to their bound
+  // With many sorts, every combination of the others is costly (k sorts of bound b give k × b^(k−1)
+  // searches); past ARTEFACT_COMBOS the other sorts take only their smallest and largest sizes, and the
+  // step says so.
+  const full = growable.length && growable.every((g) => vocab.sorts.filter((s) => s !== g).reduce((a, s) => a * (range(s)[1] - range(s)[0] + 1), 1) <= ARTEFACT_COMBOS);
   for (const g of growable) {
     let combos = [{}];
     for (const s of vocab.sorts) {
       const r = range(s);
-      const vals = s === g ? [r[1] + 1] : Array.from({ length: r[1] - r[0] + 1 }, (_, k) => r[0] + k);
+      const vals = s === g ? [r[1] + 1] : full ? Array.from({ length: r[1] - r[0] + 1 }, (_, k) => r[0] + k) : [...new Set([r[0], r[1]])];
       combos = combos.flatMap((c) => vals.map((v) => ({ ...c, [s.name]: v })));
     }
     for (const sizes of combos) plan.push({ label: `one more ${g.name}`, sizes });
   }
-  if (growable.length) out.covers.push(`each of ${growable.map((s) => s.name).join(', ')} one above its bound, with the others at every size up to theirs`);
+  if (growable.length) out.covers.push(`each of ${growable.map((s) => s.name).join(', ')} one above its bound, with the others ${full ? 'at every size up to theirs' : 'at their smallest and largest sizes only (too many combinations to try them all)'}`);
   // 2. all together, doubled
   for (const k of ARTEFACT_FACTORS) {
     const sizes = Object.fromEntries(vocab.sorts.map((s) => { const r = range(s); return [s.name, r[0] === r[1] ? r[0] : k * r[1]]; }));

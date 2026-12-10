@@ -276,12 +276,11 @@ formalising-machine/            self-contained; one CI workflow outside it, path
     routes.js context.js        route records and context slots with cues
     lean.js                     Lean export (core and Mathlib)
     claim.js                    run a claim end to end; the checked trail
-    bench.js                    seeded-error benchmark
   app/                          the room (index.html, app.js, style.css; no build step)
   examples/                     worked claims
   prompts/formalise.md          the contract the proposer fills
   tests/                        node --test: modules, every example, delete-a-route
-  cli.js                        node cli.js run | check | lean | bench | study
+  cli.js                        node cli.js check | run | lean | lean-all | lean-status
 .github/workflows/formalising-machine.yml
 ```
 
@@ -373,8 +372,8 @@ machine's own finite engine, and every found world, judged scene and known-facts
 confirmed by Lean's kernel (`decide`, in CI). Lean stays the checker of record for everything the
 engine claims to have found; "none found" claims are checked by the independent DRUP checker instead.
 The report's other Lean traps are handled as it suggests: beliefs and the liar go through a deep
-embedding route (M5), presupposition gets a gap value (three-valued route), and junk values are
-linted (M5).
+embedding route (M5). (As built: the three-valued route was cut, and the junk-value lint is redo-plan
+row 6; see 4.12.)
 
 **The report's eleven tests.** Test 1 (separating worlds found fast and confirmed in Lean) runs on every
 example in CI. Test 5 (missing reading) is a unit test. Test 2 (questions needed) is reported by the
@@ -396,18 +395,18 @@ what exists. Each line names the test that holds it. Referee reports: `docs/refe
 | Grounding, own CDCL SAT, counting encoding | `core/ground.js`, `core/sat.js` | `tests/core.test.js`: grounding agrees with `core/naive.js` on every query |
 | DRUP certificates and an independent checker (two watched literals, plus the plain checker as a reference) | `core/drup.js` | `tests/drup.test.js`: both checkers agree on 300 random formulas and on corrupted proofs |
 | A reading's "never true" or "never false" is certified; the room lists sizes, refutations and clause counts | `core/worlds.js`, `certificateOf` in `core/claim.js` | `tests/question.test.js` |
-| The cut-off re-check of a reading's "never": each sort one size up with the others at every size up to theirs, then all sorts at double and four times. An artefact becomes the reading's scene, marked "only above the bound"; its flags and pieces follow it | `artefactCheck`, `core/claim.js` | `tests/question.test.js`: "at most 3 things" (no "always" flag, no idle piece) and "at most 3 apples or at least 2 boxes" (fails at 4 apples and 1 box) |
-| Known-facts view: minimisation with fixed facts; an enumeration that reports when it is cut short | `core/facts.js` | `tests/facts.test.js`; s12's pieces read "not settled", not "idle" |
+| The cut-off re-check of a reading's "never" (situation view only): each sort one size up with the others at every size up to theirs (past 27 combinations, their smallest and largest only), then all sorts at double and four times. An artefact becomes the reading's scene, marked "only above the bound"; its flags and pieces follow it; the "vacuous" and "one-element" flags are re-checked the same way | `artefactCheck`, `core/claim.js` | `tests/question.test.js`: "at most 3 things" (no "always" flag, no idle piece); "at most 3 apples or at least 2 boxes" (fails at 4 apples and 1 box); "if there are four things, every thing is red" (not vacuous) |
+| Known-facts view: minimisation with fixed facts; an enumeration that reports when it is cut short, and every consumer (a reading's "never", splits, load-bearing, stated reasons, pieces) treats a cut-short search as "not settled"; a reading the view cannot ask about has its pieces marked "cannot be asked about here" | `core/facts.js`, `cutShort` in `core/claim.js` | `tests/facts.test.js`: birds-fly, s08 and s12 run with the enumeration cut to almost nothing show no "never", "same", "idle" or "not load-bearing"; "at most two birds" beside a default reading says "not settled"; the unaskable case |
 | 22 routes, each with a claim that runs end to end; deleting a route record changes nothing for claims that do not use it and is reported for claims that do | `core/routes.js`, `compileClaim(claim, { routes })` | `tests/routes.test.js` |
 | Pieces searched over the whole bound; unsettled shown as unsettled; scope and relation direction are pieces; operators with no mutant are counted as "not analysed" | `core/pieces.js`, `core/claim.js` | `tests/question.test.js` |
 | Hypotheses of a theorem with two or more conditions: each dropped, and a counterexample shows it is needed | `hypotheses` in `core/pieces.js` | the group example: the 6-element split comes first |
-| Questions follow the leading reading; an option or reading true in no scene is not asked about; when the planned questions are answered, further scenes at sizes not yet shown | `nextQuestion`, `runClaim` | `tests/question.test.js` (every student; pets for three rounds) |
-| Soft elimination with a slip rate; a missing reading when every reading is contradicted or only impossible ones stand | `makeResidual` | `tests/facts.test.js`, `tests/question.test.js` |
-| A seeded single error is caught by questions alone | `tests/seeded.test.js` | every reading of every example and eval claim, except those with hidden exceptions, those made of several rules, the abelian misreading and the two slowest rooms: 74 seeds (49 converses of an "if", 23 restrictions joined with the wrong connective, 2 negations over the wrong scope); 6 make the reading true in no scene and are flagged before any question; the other 68 are caught within 12 questions each (median 2). Seeding operators are kept apart from the pieces' operators |
+| Questions follow the leading reading; an option or reading true in no scene is not asked about; when the planned questions are answered, further scenes, new and at sizes not yet shown | `nextQuestion`, `runClaim` | `tests/question.test.js` (every student; pets for three rounds; a further scene on every-student) |
+| Soft elimination with a slip rate; a missing reading when every reading is contradicted, or when the only readings standing have rules that collide; when the only reading standing has no finite scene (density), "no finite scene left to ask", pointing to a proof, not "missing" | `makeResidual`, `runClaim` | `tests/facts.test.js`, `tests/question.test.js` (pets; rationals) |
+| A seeded single error is caught by questions alone | `tests/seeded.test.js` | every reading of every example and eval claim, except those with hidden exceptions, those made of several rules, the abelian misreading and the two slowest rooms: 74 seeds (49 converses of an "if", 23 restrictions joined with the wrong connective, 2 negations over the wrong scope); 6 make the reading true in no scene and are flagged before any question; the other 68 are caught within 12 questions each (median 2), 2 of them only by the further scenes asked after the planned questions. The seeded readings are compared at the room's own bound. Seeding operators are kept apart from the pieces' operators |
 | Lean 4 export; worlds and known-facts questions as `decide` theorems; in finite mode, the one CI checks, Bool-valued vocabulary; known exceptions fix the hidden mask | `core/lean.js` | CI, Lean v4.36.0, every example and eval claim |
-| `lean-status.json` from CI, matched by hash; no Lean result stated in the app or in any claim file without it | `core/leanstatus.js`, `cli.js`, `tools/pull-lean-status.sh` | `tests/leanstatus.test.js` |
+| `lean-status.json` from CI, matched by hash; a file with `sorry`, `admit`, `axiom`, `native_decide`, `implemented_by`, `@[extern`, `unsafe` or `opaque` is recorded as not checked even when Lean accepts it; no Lean result stated in the app or in any claim file without it | `core/leanstatus.js`, `cli.js`, `tools/pull-lean-status.sh` | `tests/leanstatus.test.js` (including a seeded `sorry` proof) |
 | Every CLI command | `cli.js` | `tests/cli.test.js` |
-| Home coverage computed from the claim each time, never stored | `claimCoverage` in `core/claim.js` | `tests/question.test.js` |
+| Home coverage computed from the claim each time, never stored | `claimCoverage` in `core/claim.js` | `tests/question.test.js` (every example but group-own-inverse, whose full run takes about 50 s) |
 
 **Cut, with the reason**
 
@@ -429,6 +428,8 @@ what exists. Each line names the test that holds it. Referee reports: `docs/refe
   about the other, and says a reading is missing if only the impossible one is left standing.
 - Self-reference and the maths idiom were described as built when they were not. The route records
   now say what runs, and say that routes translate nothing: the proposer writes the core formula.
+- The artefact check does not keep doubling: it tries each sort one size up, then double and four times
+  the bound, and stops there. Doubling further made two rooms take a minute for no finding.
 - The seeded-error test found that a preference written the wrong way round (`better(v, u)` for
   `better(u, v)`) escaped every question in the obligation examples. Relation direction became a
   piece, and seeded argument swaps left the test, since the test must not use the pieces' operators.

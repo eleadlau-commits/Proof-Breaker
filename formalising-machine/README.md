@@ -49,14 +49,19 @@ The app (the "room"): serve this folder over HTTP and open `app/`, for example
    machine's own CDCL SAT solver (`core/sat.js`). A world found is re-checked by direct evaluation. A
    reading's "never true" or "never false" is certified: the solver writes a DRUP refutation for every
    size and an independent checker (`core/drup.js`) accepts it. The Checks panel lists, for each, the
-   sizes searched, how many refutations were checked, and the size of the largest problem. Readings with
-   hidden exceptions (the default route) use the known-facts view instead: an enumeration of scenes,
-   capped, and not certified. When it is cut short it says "not settled", never "none".
+   sizes searched, how many refutations were checked, and the size of the largest problem. A claim with
+   any reading that has hidden exceptions (the default route) runs every one of its readings in the
+   known-facts view instead: an enumeration of scenes, capped, and not certified. A search there that
+   is cut short is "not settled" wherever its result is used (a reading's "never", a split, "load-
+   bearing", a stated reason, a piece), never "none" or "the same"; `tests/facts.test.js` runs those
+   claims with the enumeration cut to almost nothing and checks that no such finding appears.
 4. **The cut-off.** A reading's "never true" or "never false" up to the bound is re-checked: each sort
-   one size above its bound with the other sorts at every size up to theirs, then all sorts at double
-   and at four times the bound. If a world appears, the "never" was an artefact of the cut-off: the larger
-   world becomes the reading's scene, marked "only above the bound", and its flags and pieces follow
-   it. Splits, idle pieces and hypotheses are not re-checked above the bound, and nothing beyond the
+   one size above its bound with the other sorts at every size up to theirs (past 27 combinations, at
+   their smallest and largest only), then all sorts at double and at four times the bound. If a world
+   appears, the "never" was an artefact of the cut-off: the larger world becomes the reading's scene,
+   marked "only above the bound", and its flags and pieces follow it. The "vacuous" and "one-element"
+   flags are re-checked the same way before they are raised. Splits, idle pieces and hypotheses are not
+   re-checked above the bound, the known-facts view is not re-checked at all, and nothing beyond the
    sizes listed is claimed.
 5. **Questions.** Choice points are split by the most even scene that exists; an option whose reading
    is true in no scene is not asked about. After that, questions follow the reading your answers now
@@ -88,7 +93,8 @@ core/       the machine: syntax, vocab, ground, sat, drup, worlds, world, naive 
             semantics (situation, facts, outcomes), facts (minimisation), pieces, describe (scene text),
             routes, context, claim (runs a claim end to end and writes the trail), lean, leanstatus
 app/        the room: index.html, app.js, draw.js, worker.js, propose.js, style.css
-examples/   21 worked claims, every route covered
+examples/   21 worked claims; with the eval claims, every route has a claim (time and single-case
+            cause appear only in eval claims)
 eval/       20 held-out sentences and claims written by fresh proposers from the prompt alone
 prompts/    formalise.md, the contract a proposer fills
 tests/      node --test
@@ -99,8 +105,9 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
 ## What is checked, and what is trusted
 
 - **Checked:** every world found (direct evaluation); a reading never true or never false, two options
-  the same up to the bound, a hypothesis not needed (independent DRUP checker); every Lean theorem
-  (Lean, in CI, matched by hash).
+  the same up to the bound, a hypothesis not needed (independent DRUP checker); every Lean file (Lean,
+  in CI, matched by hash; a file that contains `sorry`, `admit`, `axiom`, `native_decide`,
+  `implemented_by`, `@[extern`, `unsafe` or `opaque` is recorded as not checked, even if Lean accepts it).
 - **Trusted, and cross-checked in the tests against a naive evaluator:** grounding, the Tseitin step,
   the counting encoding.
 - **Not certified:** idle pieces, the cut-off re-check, context and conflict searches, every search in
@@ -111,10 +118,14 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
 ## Honest limits (as built)
 
 - Search is bounded. Every "none" states its bound. A reading true in no finite world is flagged
-  "either inconsistent, or it needs an infinite domain"; a finite search cannot tell which.
-- Two rooms are slow: group-own-inverse takes about 52 s and eval claim s12 about 24 s for a full run.
-  tenants-rent takes about 3 s, s05, s06 and s08 between 0.5 and 1 s, and every other room under 0.3 s
-  (measured 2026-12-10 on the build container). The first question under 2 s is milestone 2.
+  "either inconsistent, or it needs an infinite domain"; a finite search cannot tell which. When the
+  answers leave only such a reading standing, the room says it has no finite scene left to ask (and
+  points to a proof), rather than that a reading is missing; "missing" is kept for readings whose own
+  rules collide.
+- Two rooms are slow: a full run of group-own-inverse takes 45 to 55 s and of eval claim s12 20 to
+  25 s. tenants-rent takes 2 to 3 s; s05, s06, s08 and everything-invertible 0.4 to 1.1 s; every
+  other room under 0.5 s (measured several times on 2026-12-10 on the build container; times vary by
+  about 10%). The first question under 2 s is milestone 2.
 - Three of the nine route views are drawn (dots and arrows, known facts, outcomes). Time, tickets,
   scale, valuation and branches fall back to dots: milestone 2.
 - Self-reference is classical only. The three-valued (Kleene) engine was dropped.
