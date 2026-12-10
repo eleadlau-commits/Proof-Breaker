@@ -17,7 +17,7 @@ for the rest is `docs/5-redo-plan.md`.
 Everything is plain ES modules with no dependencies and no build step. Node 22 or later.
 
 ```
-npm test                                   # the test suite (about a minute and a half; 107 tests)
+npm test                                   # the test suite (about a minute and a half; 106 tests)
 node cli.js check examples/every-student.json
 node cli.js run   examples/every-student.json          # the room as text
 node cli.js run   examples/every-student.json --json   # the room as JSON

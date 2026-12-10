@@ -1,16 +1,18 @@
 {
   "toolchain": "Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)",
-  "commit": "eedc986c28672e7178cf5702afff631f2909d226",
-  "run": "48607785564",
+  "commit": "d1647eddcf21f68cb3a8adbffed2585ad128ff02",
+  "run": "48618873242",
   "files": {
     "AnaKnows": {
       "source": "examples/ana-knows.json",
-      "sha256": "cf44df6862164d52c4586f073adaba0657604ac8eecc11e9ec49981b62af337c",
+      "sha256": "496efe150edd94fa0e88fe9e0d9dcffaa39df78ebebc2f195235debfa0923876",
       "theorems": [
         "UFM.countFin",
         "Claim_AnaKnows.context",
         "Claim_AnaKnows.readingKnows",
         "Claim_AnaKnows.readingSure",
+        "Claim_AnaKnows.goal_Knows",
+        "Claim_AnaKnows.goal_Sure",
         "Claim_AnaKnows.w1",
         "Claim_AnaKnows.w1_context",
         "Claim_AnaKnows.w1_Knows",
@@ -61,12 +63,14 @@
     },
     "BeautifulPainting": {
       "source": "examples/beautiful-painting.json",
-      "sha256": "748b3eefe41c379da96e9037f80771f8f8cee486d886ff7d6895cf3e25fd219d",
+      "sha256": "9b75f37ba0dcd82da21bb30f340d3f4663b552305dcc8a85365fe79fc17a04dd",
       "theorems": [
         "UFM.countFin",
         "Claim_BeautifulPainting.context",
         "Claim_BeautifulPainting.readingSpeaker",
         "Claim_BeautifulPainting.readingMost",
+        "Claim_BeautifulPainting.goal_Speaker",
+        "Claim_BeautifulPainting.goal_Most",
         "Claim_BeautifulPainting.w1",
         "Claim_BeautifulPainting.w1_context",
         "Claim_BeautifulPainting.w1_Speaker",
@@ -89,7 +93,7 @@
     },
     "BirdsFly": {
       "source": "examples/birds-fly.json",
-      "sha256": "4881deec312e52c5eaea51c295907b3b5a55c4bce1654e97ad6e7406e97ad5fe",
+      "sha256": "499b4fc296c7f20f24398bd3f12a7398cfd8693f584080deedc9f46c0056676f",
       "theorems": [
         "UFM.countFin",
         "Claim_BirdsFly.context",
@@ -97,6 +101,9 @@
         "Claim_BirdsFly.readingMost",
         "Claim_BirdsFly.readingNormallyAt",
         "Claim_BirdsFly.readingNormally",
+        "Claim_BirdsFly.goal_All",
+        "Claim_BirdsFly.goal_Most",
+        "Claim_BirdsFly.goal_Normally",
         "Claim_BirdsFly.w1",
         "Claim_BirdsFly.w1_context",
         "Claim_BirdsFly.w1_All",
@@ -143,7 +150,7 @@
     },
     "CloseTheDoor": {
       "source": "examples/close-the-door.json",
-      "sha256": "2cc1d523e25661957433e468b8f6959cf08f6f04fb2748dfe62c937dcacd8891",
+      "sha256": "ce3ee9b0d8567d811fd9f65e90165b1710c379a7cde773cbc4bae4dafdfadda9",
       "theorems": [
         "UFM.countFin",
         "Claim_CloseTheDoor.closedEarlier",
@@ -151,6 +158,8 @@
         "Claim_CloseTheDoor.context",
         "Claim_CloseTheDoor.readingShut",
         "Claim_CloseTheDoor.readingEarlier",
+        "Claim_CloseTheDoor.goal_Shut",
+        "Claim_CloseTheDoor.goal_Earlier",
         "Claim_CloseTheDoor.w1",
         "Claim_CloseTheDoor.w1_context",
         "Claim_CloseTheDoor.w1_Shut",
@@ -181,12 +190,14 @@
     },
     "EveryStudent": {
       "source": "examples/every-student.json",
-      "sha256": "17532c2a32be5988867fd65c7f1408b6d885c27b93d22c88075baadaba351410",
+      "sha256": "f320ecbda988e8684ff6ab270694bb1ad92587d09ecfa7ed46bb8ebe67f129fe",
       "theorems": [
         "UFM.countFin",
         "Claim_EveryStudent.context",
         "Claim_EveryStudent.readingA",
         "Claim_EveryStudent.readingB",
+        "Claim_EveryStudent.goal_A",
+        "Claim_EveryStudent.goal_B",
         "Claim_EveryStudent.w1",
         "Claim_EveryStudent.w1_context",
         "Claim_EveryStudent.w1_A",
@@ -229,12 +240,14 @@
     },
     "EverythingInvertible": {
       "source": "examples/everything-invertible.json",
-      "sha256": "fb1e21a836219cf7c2de55bc3ef3d965bf2858fcec265645b50119bc1f0f8267",
+      "sha256": "639e63bc8a7b7ff7bd343ddcbf0e7a35454929391b8b2e524369e0ee53094cbf",
       "theorems": [
         "UFM.countFin",
         "Claim_EverythingInvertible.context",
         "Claim_EverythingInvertible.readingAll",
         "Claim_EverythingInvertible.readingNonZero",
+        "Claim_EverythingInvertible.goal_All",
+        "Claim_EverythingInvertible.goal_NonZero",
         "Claim_EverythingInvertible.w1",
         "Claim_EverythingInvertible.w1_context",
         "Claim_EverythingInvertible.w1_All",
@@ -265,13 +278,16 @@
     },
     "GroupOwnInverse": {
       "source": "examples/group-own-inverse.json",
-      "sha256": "c03a03a57079e6ca953db0fc471507179832b186854d968123cac4925d8e6bac",
+      "sha256": "1b40cf101184c8d853090a22507bc764e61a407babb94b0e06134e6c9781e7b2",
       "theorems": [
         "UFM.countFin",
         "Claim_GroupOwnInverse.context",
         "Claim_GroupOwnInverse.readingSq",
         "Claim_GroupOwnInverse.readingInv",
         "Claim_GroupOwnInverse.readingAb",
+        "Claim_GroupOwnInverse.goal_Sq",
+        "Claim_GroupOwnInverse.goal_Inv",
+        "Claim_GroupOwnInverse.goal_Ab",
         "Claim_GroupOwnInverse.w1",
         "Claim_GroupOwnInverse.w1_context",
         "Claim_GroupOwnInverse.w1_Sq",
@@ -346,21 +362,23 @@
         "Claim_GroupOwnInverse.w15_context",
         "Claim_GroupOwnInverse.w15_Sq",
         "Claim_GroupOwnInverse.w15_Inv",
-        "Claim_GroupOwnInverse.w15_Ab",
-        "Claim_GroupOwnInverse.Sq_holds"
+        "Claim_GroupOwnInverse.w15_Ab"
       ],
       "ok": true,
       "axioms": "standard only"
     },
     "JulietSun": {
       "source": "examples/juliet-sun.json",
-      "sha256": "230a1fdee13fcf4570b5b02f79005423212c9c1a76d513f3d9d8dd3be8837758",
+      "sha256": "3ab65490b4abdfe3cf8b65ae65033d1946544634fe5096e57a2b7f4d2c20d5bd",
       "theorems": [
         "UFM.countFin",
         "Claim_JulietSun.context",
         "Claim_JulietSun.readingLiteral",
         "Claim_JulietSun.readingMapped",
         "Claim_JulietSun.readingSomeFeature",
+        "Claim_JulietSun.goal_Literal",
+        "Claim_JulietSun.goal_Mapped",
+        "Claim_JulietSun.goal_SomeFeature",
         "Claim_JulietSun.w1",
         "Claim_JulietSun.w1_context",
         "Claim_JulietSun.w1_Literal",
@@ -392,13 +410,16 @@
     },
     "LateCancelFee": {
       "source": "examples/late-cancel-fee.json",
-      "sha256": "5b3709fcaa4de4288a3cc8d200e7a48455d384b134ad2d64b0438f1caa84724d",
+      "sha256": "df608b7df04f33ecd9a9dbc356ac99b69d7677163939a84ac68eb25da0b478a5",
       "theorems": [
         "UFM.countFin",
         "Claim_LateCancelFee.context",
         "Claim_LateCancelFee.readingGiven",
         "Claim_LateCancelFee.readingWide",
         "Claim_LateCancelFee.readingPenalty",
+        "Claim_LateCancelFee.goal_Given",
+        "Claim_LateCancelFee.goal_Wide",
+        "Claim_LateCancelFee.goal_Penalty",
         "Claim_LateCancelFee.w1",
         "Claim_LateCancelFee.w1_context",
         "Claim_LateCancelFee.w1_Given",
@@ -475,12 +496,14 @@
     },
     "Liar": {
       "source": "examples/liar.json",
-      "sha256": "a8e046b5f6401fa974586b0ce76dc2889c380eef2a3a4ccbafc55f06f9bf23b9",
+      "sha256": "e48a8438bdf3eb76aa9c7e733f4c52bfaeb3f120e65b2fbff883ae74f93d8560",
       "theorems": [
         "UFM.countFin",
         "Claim_Liar.context",
         "Claim_Liar.readingTwo",
         "Claim_Liar.readingGap",
+        "Claim_Liar.goal_Two",
+        "Claim_Liar.goal_Gap",
         "Claim_Liar.w1",
         "Claim_Liar.w1_context",
         "Claim_Liar.w1_Two",
@@ -507,12 +530,14 @@
     },
     "MissedTrain": {
       "source": "examples/missed-train.json",
-      "sha256": "9f9bbc7ddddaa7f6bbcb3fe192be51bcda1ad8543e10633c6735fedbf1b73ab5",
+      "sha256": "6e82d17bf0c13f6622c2eeeaa25f24f8e51ca580d29e4a7595c7e326037b6060",
       "theorems": [
         "UFM.countFin",
         "Claim_MissedTrain.context",
         "Claim_MissedTrain.readingClosest",
         "Claim_MissedTrain.readingMaterial",
+        "Claim_MissedTrain.goal_Closest",
+        "Claim_MissedTrain.goal_Material",
         "Claim_MissedTrain.w1",
         "Claim_MissedTrain.w1_context",
         "Claim_MissedTrain.w1_Closest",
@@ -555,12 +580,14 @@
     },
     "PetsAnimals": {
       "source": "examples/pets-animals.json",
-      "sha256": "840937f3371911107d89a8b6870f2b2512d292a83ae29d665cd5c6862084300e",
+      "sha256": "fc6f4b4682957ad7b2e79a7e71cc6f9e5dd00739c8cb9fbf2997183c4b2f16cf",
       "theorems": [
         "UFM.countFin",
         "Claim_PetsAnimals.context",
         "Claim_PetsAnimals.readingP",
         "Claim_PetsAnimals.readingQ",
+        "Claim_PetsAnimals.goal_P",
+        "Claim_PetsAnimals.goal_Q",
         "Claim_PetsAnimals.w1",
         "Claim_PetsAnimals.w1_context",
         "Claim_PetsAnimals.w1_P",
@@ -635,12 +662,14 @@
     },
     "ProbablyRain": {
       "source": "examples/probably-rain.json",
-      "sha256": "fea10d5955c2a75519a15740691740e8f7d2d3944c3fccffbe3c06ce46745424",
+      "sha256": "a717d99f3c694b68c3760d1893986199951c2850c04d5cf268209eea14279dd9",
       "theorems": [
         "UFM.countFin",
         "Claim_ProbablyRain.context",
         "Claim_ProbablyRain.readingHalf",
         "Claim_ProbablyRain.readingSeventy",
+        "Claim_ProbablyRain.goal_Half",
+        "Claim_ProbablyRain.goal_Seventy",
         "Claim_ProbablyRain.w1",
         "Claim_ProbablyRain.w1_context",
         "Claim_ProbablyRain.w1_Half",
@@ -659,13 +688,16 @@
     },
     "PromiseBook": {
       "source": "examples/promise-book.json",
-      "sha256": "46aed49da86376bb6a1ba1a8ac3286f13a67103c676664cf6d99f2f3188603c0",
+      "sha256": "9ade8f271190cebd0f31f64c37b79bc406545db04c02bdb11bdf66afcd0368ba",
       "theorems": [
         "UFM.countFin",
         "Claim_PromiseBook.context",
         "Claim_PromiseBook.readingCommit",
         "Claim_PromiseBook.readingStrict",
         "Claim_PromiseBook.readingPredict",
+        "Claim_PromiseBook.goal_Commit",
+        "Claim_PromiseBook.goal_Strict",
+        "Claim_PromiseBook.goal_Predict",
         "Claim_PromiseBook.w1",
         "Claim_PromiseBook.w1_context",
         "Claim_PromiseBook.w1_Commit",
@@ -772,30 +804,33 @@
     },
     "RationalsDense": {
       "source": "examples/rationals-dense.json",
-      "sha256": "f485d80326da5e28dfe3c99b1468866a8361bc7ad46f061a7eaaf7f9a077833c",
+      "sha256": "4ab917d8db26baaf662741877250df67c47c3933f7348388789fb97a221a303f",
       "theorems": [
         "UFM.countFin",
         "Claim_RationalsDense.context",
         "Claim_RationalsDense.readingStrict",
         "Claim_RationalsDense.readingLoose",
+        "Claim_RationalsDense.goal_Strict",
+        "Claim_RationalsDense.goal_Loose",
         "Claim_RationalsDense.w1",
         "Claim_RationalsDense.w1_context",
         "Claim_RationalsDense.w1_Strict",
-        "Claim_RationalsDense.w1_Loose",
-        "Claim_RationalsDense.dense_of_midpoint"
+        "Claim_RationalsDense.w1_Loose"
       ],
       "ok": true,
       "axioms": "standard only"
     },
     "SeeYouTomorrow": {
       "source": "examples/see-you-tomorrow.json",
-      "sha256": "12156991857a1484fc6f1c749403da3e659d942b005a2efd4169c5c430375853",
+      "sha256": "15a688ad26166f869f2af65c94f47a38141cf3f649e815d711513a8b7003473a",
       "theorems": [
         "UFM.countFin",
         "Claim_SeeYouTomorrow.nextDay",
         "Claim_SeeYouTomorrow.context",
         "Claim_SeeYouTomorrow.readingSpeakerHere",
         "Claim_SeeYouTomorrow.readingListenerHere",
+        "Claim_SeeYouTomorrow.goal_SpeakerHere",
+        "Claim_SeeYouTomorrow.goal_ListenerHere",
         "Claim_SeeYouTomorrow.w1",
         "Claim_SeeYouTomorrow.w1_context",
         "Claim_SeeYouTomorrow.w1_SpeakerHere",
@@ -838,13 +873,16 @@
     },
     "SmokingCancer": {
       "source": "examples/smoking-cancer.json",
-      "sha256": "560532735d8f43519ae62d9cd8bf147d596293fe07c1b5a58e1d6206074ab01f",
+      "sha256": "25a4802f0dac23e7654da8f8f44a46c36f40c8c4e7929fef7ad090460a00930d",
       "theorems": [
         "UFM.countFin",
         "Claim_SmokingCancer.context",
         "Claim_SmokingCancer.readingEvery",
         "Claim_SmokingCancer.readingMost",
         "Claim_SmokingCancer.readingRaises",
+        "Claim_SmokingCancer.goal_Every",
+        "Claim_SmokingCancer.goal_Most",
+        "Claim_SmokingCancer.goal_Raises",
         "Claim_SmokingCancer.w1",
         "Claim_SmokingCancer.w1_context",
         "Claim_SmokingCancer.w1_Every",
@@ -886,13 +924,16 @@
     },
     "StudentsPiano": {
       "source": "examples/students-piano.json",
-      "sha256": "d7518bf6003fe7fe9e5cb9daf16e2a3000056d4311060e799fa8b8e9fa629329",
+      "sha256": "de6cf1ad253f27b7f14841dd05b8105c5e2b8387c2ef3db323b01fb8d9eb97f3",
       "theorems": [
         "UFM.countFin",
         "Claim_StudentsPiano.context",
         "Claim_StudentsPiano.readingEach",
         "Claim_StudentsPiano.readingAll",
         "Claim_StudentsPiano.readingSome",
+        "Claim_StudentsPiano.goal_Each",
+        "Claim_StudentsPiano.goal_All",
+        "Claim_StudentsPiano.goal_Some",
         "Claim_StudentsPiano.w1",
         "Claim_StudentsPiano.w1_context",
         "Claim_StudentsPiano.w1_Each",
@@ -959,7 +1000,7 @@
     },
     "TenantsRent": {
       "source": "examples/tenants-rent.json",
-      "sha256": "d68ceb8fc1f711a50cb9d62af47eab3409462d3c2f95d339e7c0fafeeb713a77",
+      "sha256": "03af1ac828ac56faae9f52dc8adfe38a0446cfdef905a6dc3855448906a41011",
       "theorems": [
         "UFM.countFin",
         "Claim_TenantsRent.onTime",
@@ -970,6 +1011,10 @@
         "Claim_TenantsRent.readingB",
         "Claim_TenantsRent.readingC",
         "Claim_TenantsRent.readingD",
+        "Claim_TenantsRent.goal_A",
+        "Claim_TenantsRent.goal_B",
+        "Claim_TenantsRent.goal_C",
+        "Claim_TenantsRent.goal_D",
         "Claim_TenantsRent.w1",
         "Claim_TenantsRent.w1_context",
         "Claim_TenantsRent.w1_A",
@@ -1174,12 +1219,14 @@
     },
     "TomTall": {
       "source": "examples/tom-tall.json",
-      "sha256": "80f4bbdca7e18ab8b4f2206e45e01c0cafcfadb0cddd7f1be33aa3b989268cdc",
+      "sha256": "5a66311e4d54b58232513ebad55e0914c290ea8cbfc231631871fe19cbe3c1c7",
       "theorems": [
         "UFM.countFin",
         "Claim_TomTall.context",
         "Claim_TomTall.readingCutoff",
         "Claim_TomTall.readingClass",
+        "Claim_TomTall.goal_Cutoff",
+        "Claim_TomTall.goal_Class",
         "Claim_TomTall.w1",
         "Claim_TomTall.w1_context",
         "Claim_TomTall.w1_Cutoff",
@@ -1218,12 +1265,14 @@
     },
     "WhichPassed": {
       "source": "examples/which-passed.json",
-      "sha256": "b577b05f3717dc8cdfd63609216c157e5d87b48f3f099dbd7cccc90003d060b5",
+      "sha256": "c7b9fcb782aba038a36fea0fd93d2303d2d6f07df3a589cdd98a18db9686a24b",
       "theorems": [
         "UFM.countFin",
         "Claim_WhichPassed.context",
         "Claim_WhichPassed.readingAll",
         "Claim_WhichPassed.readingSome",
+        "Claim_WhichPassed.goal_All",
+        "Claim_WhichPassed.goal_Some",
         "Claim_WhichPassed.w1",
         "Claim_WhichPassed.w1_context",
         "Claim_WhichPassed.w1_All",
@@ -1262,12 +1311,14 @@
     },
     "EvalS01": {
       "source": "eval/claims/s01.json",
-      "sha256": "fb8fe9db1e21499c5fe52db353ef6d4c978a6fb9b8fe2c1763ceeee90174bff5",
+      "sha256": "9ba0869c3b1bc883d36833c30ae97f9246810b821620b079695cdc320d8b15c4",
       "theorems": [
         "UFM.countFin",
         "Claim_S01.context",
         "Claim_S01.readingA",
         "Claim_S01.readingB",
+        "Claim_S01.goal_A",
+        "Claim_S01.goal_B",
         "Claim_S01.w1",
         "Claim_S01.w1_context",
         "Claim_S01.w1_A",
@@ -1310,7 +1361,7 @@
     },
     "EvalS02": {
       "source": "eval/claims/s02.json",
-      "sha256": "0e122254262b9e66cef777327390b37d5867f703563742a5cd64494e01907ffd",
+      "sha256": "29c4759c32cceaee5b1eb539480bb126abcb7df632e8aaacd25aed523c9db0c1",
       "theorems": [
         "UFM.countFin",
         "Claim_S02.context",
@@ -1322,6 +1373,14 @@
         "Claim_S02.readingF",
         "Claim_S02.readingG",
         "Claim_S02.readingH",
+        "Claim_S02.goal_A",
+        "Claim_S02.goal_B",
+        "Claim_S02.goal_C",
+        "Claim_S02.goal_D",
+        "Claim_S02.goal_E",
+        "Claim_S02.goal_F",
+        "Claim_S02.goal_G",
+        "Claim_S02.goal_H",
         "Claim_S02.w1",
         "Claim_S02.w1_context",
         "Claim_S02.w1_A",
@@ -1458,7 +1517,7 @@
     },
     "EvalS03": {
       "source": "eval/claims/s03.json",
-      "sha256": "fca89ee5ac6777e58bf841927dee85db57527b623540ab641baaa3de3785589c",
+      "sha256": "9f14dce046e8b9587f2b5f2978dabb7d7c5f366cb5031233aabfbf3c1b1595da",
       "theorems": [
         "UFM.countFin",
         "Claim_S03.context",
@@ -1466,6 +1525,10 @@
         "Claim_S03.readingB",
         "Claim_S03.readingC",
         "Claim_S03.readingD",
+        "Claim_S03.goal_A",
+        "Claim_S03.goal_B",
+        "Claim_S03.goal_C",
+        "Claim_S03.goal_D",
         "Claim_S03.w1",
         "Claim_S03.w1_context",
         "Claim_S03.w1_A",
@@ -1544,7 +1607,7 @@
     },
     "EvalS04": {
       "source": "eval/claims/s04.json",
-      "sha256": "24890ea938744a8288d51e466c4c5024f51680aeb9723bc6e1a537013ac1a31f",
+      "sha256": "e81b300343aa7d6ca11cbae5d25cba9af7014a5ff8b7a5c90d68064fadb85fa5",
       "theorems": [
         "UFM.countFin",
         "Claim_S04.context",
@@ -1556,6 +1619,14 @@
         "Claim_S04.readingF",
         "Claim_S04.readingG",
         "Claim_S04.readingH",
+        "Claim_S04.goal_A",
+        "Claim_S04.goal_B",
+        "Claim_S04.goal_C",
+        "Claim_S04.goal_D",
+        "Claim_S04.goal_E",
+        "Claim_S04.goal_F",
+        "Claim_S04.goal_G",
+        "Claim_S04.goal_H",
         "Claim_S04.w1",
         "Claim_S04.w1_context",
         "Claim_S04.w1_A",
@@ -1782,7 +1853,7 @@
     },
     "EvalS05": {
       "source": "eval/claims/s05.json",
-      "sha256": "d44da5de631240b316c8a4a6e5f4930acdb3760bec9ae286bd515ccc2efba784",
+      "sha256": "35ee9c5e42b70ab28d87ce054a26af157f7ce5e1617993d51440533b3dad42e7",
       "theorems": [
         "UFM.countFin",
         "Claim_S05.context",
@@ -1792,6 +1863,12 @@
         "Claim_S05.readingD",
         "Claim_S05.readingE",
         "Claim_S05.readingF",
+        "Claim_S05.goal_A",
+        "Claim_S05.goal_B",
+        "Claim_S05.goal_C",
+        "Claim_S05.goal_D",
+        "Claim_S05.goal_E",
+        "Claim_S05.goal_F",
         "Claim_S05.w1",
         "Claim_S05.w1_context",
         "Claim_S05.w1_A",
@@ -2118,7 +2195,7 @@
     },
     "EvalS06": {
       "source": "eval/claims/s06.json",
-      "sha256": "f387ee785d48bb89b966f78c2fa1c68bc40c7e20f002f7fec05fe0791bad5e8d",
+      "sha256": "18569370f1e0b5a44466871c3647ec2f3de1b884d128c6d5f5b22079f5686e35",
       "theorems": [
         "UFM.countFin",
         "Claim_S06.context",
@@ -2126,6 +2203,10 @@
         "Claim_S06.readingB",
         "Claim_S06.readingC",
         "Claim_S06.readingD",
+        "Claim_S06.goal_A",
+        "Claim_S06.goal_B",
+        "Claim_S06.goal_C",
+        "Claim_S06.goal_D",
         "Claim_S06.w1",
         "Claim_S06.w1_context",
         "Claim_S06.w1_A",
@@ -2174,12 +2255,14 @@
     },
     "EvalS07": {
       "source": "eval/claims/s07.json",
-      "sha256": "0fbabe24ffb3368c53bcf595ff9d628e868806a30318fe47ef93e86fbfd93b5e",
+      "sha256": "a0c15cee589413d8437d693e10101e67609990e63a338f9a1c12ee38767dd469",
       "theorems": [
         "UFM.countFin",
         "Claim_S07.context",
         "Claim_S07.readingA",
         "Claim_S07.readingB",
+        "Claim_S07.goal_A",
+        "Claim_S07.goal_B",
         "Claim_S07.w1",
         "Claim_S07.w1_context",
         "Claim_S07.w1_A",
@@ -2210,7 +2293,7 @@
     },
     "EvalS08": {
       "source": "eval/claims/s08.json",
-      "sha256": "345c942a1a5a0fb94e518371160e102a17d04fc897a256084fb3d4b3cd5401cb",
+      "sha256": "b20f4d257c1fb0afb4cbbe8df24e704ceefd39e980e951c5c40bd9f0a8f70a99",
       "theorems": [
         "UFM.countFin",
         "Claim_S08.context",
@@ -2222,6 +2305,12 @@
         "Claim_S08.readingD",
         "Claim_S08.readingE",
         "Claim_S08.readingF",
+        "Claim_S08.goal_A",
+        "Claim_S08.goal_B",
+        "Claim_S08.goal_C",
+        "Claim_S08.goal_D",
+        "Claim_S08.goal_E",
+        "Claim_S08.goal_F",
         "Claim_S08.w1",
         "Claim_S08.w1_context",
         "Claim_S08.w1_A",
@@ -2319,7 +2408,7 @@
     },
     "EvalS09": {
       "source": "eval/claims/s09.json",
-      "sha256": "7b52d0187a6d84f3e3b24e2afdc593141721a3a34b514b74149cd7524131912b",
+      "sha256": "9d2cb5c7bba1f197a4278c3925edbab6ff76822510f99e1aad86c189d7d05767",
       "theorems": [
         "UFM.countFin",
         "Claim_S09.context",
@@ -2327,6 +2416,10 @@
         "Claim_S09.readingB",
         "Claim_S09.readingC",
         "Claim_S09.readingD",
+        "Claim_S09.goal_A",
+        "Claim_S09.goal_B",
+        "Claim_S09.goal_C",
+        "Claim_S09.goal_D",
         "Claim_S09.w1",
         "Claim_S09.w1_context",
         "Claim_S09.w1_A",
@@ -2369,12 +2462,14 @@
     },
     "EvalS10": {
       "source": "eval/claims/s10.json",
-      "sha256": "a05fa15c5e4bfc84ec53c919a3c51e0dc410259b333580704acceaab7e7f6532",
+      "sha256": "29839356c0035dcb7502e3ba112293ba07531c94c304d5260825b493879412ba",
       "theorems": [
         "UFM.countFin",
         "Claim_S10.context",
         "Claim_S10.readingA",
         "Claim_S10.readingB",
+        "Claim_S10.goal_A",
+        "Claim_S10.goal_B",
         "Claim_S10.w1",
         "Claim_S10.w1_context",
         "Claim_S10.w1_A",
@@ -2405,12 +2500,14 @@
     },
     "EvalS11": {
       "source": "eval/claims/s11.json",
-      "sha256": "b6a4c64c4fcf08603c03dd2d401d7d12870da7843db176c39188d443add458d8",
+      "sha256": "0918993a1a9e39b1d7a0e17c147287398d10c1671e6036543967a367904c78d4",
       "theorems": [
         "UFM.countFin",
         "Claim_S11.context",
         "Claim_S11.readingA",
         "Claim_S11.readingB",
+        "Claim_S11.goal_A",
+        "Claim_S11.goal_B",
         "Claim_S11.w1",
         "Claim_S11.w1_context",
         "Claim_S11.w1_A",
@@ -2449,7 +2546,7 @@
     },
     "EvalS12": {
       "source": "eval/claims/s12.json",
-      "sha256": "90261f3a354a9c7317013116e8b2ef8d2376e7f45c65f920f6020c473194708c",
+      "sha256": "bda35bda1179bf3f31f95acad7e6069a25d1690f4aa49fdce7e63d1f05b3c88a",
       "theorems": [
         "UFM.countFin",
         "Claim_S12.context",
@@ -2458,6 +2555,10 @@
         "Claim_S12.readingCAt",
         "Claim_S12.readingC",
         "Claim_S12.readingD",
+        "Claim_S12.goal_A",
+        "Claim_S12.goal_B",
+        "Claim_S12.goal_C",
+        "Claim_S12.goal_D",
         "Claim_S12.w1",
         "Claim_S12.w1_context",
         "Claim_S12.w1_A",
@@ -2524,13 +2625,16 @@
     },
     "EvalS13": {
       "source": "eval/claims/s13.json",
-      "sha256": "292a5937cf9fd9b696d6a3506404b600b2a2627a80382ac12ade0f519de5390e",
+      "sha256": "da74e49e36344520f1b2ba0d240edf626029d8d6828ba6849bf0dcbaac3044f6",
       "theorems": [
         "UFM.countFin",
         "Claim_S13.context",
         "Claim_S13.readingA",
         "Claim_S13.readingB",
         "Claim_S13.readingC",
+        "Claim_S13.goal_A",
+        "Claim_S13.goal_B",
+        "Claim_S13.goal_C",
         "Claim_S13.w1",
         "Claim_S13.w1_context",
         "Claim_S13.w1_A",
@@ -2627,12 +2731,14 @@
     },
     "EvalS14": {
       "source": "eval/claims/s14.json",
-      "sha256": "519cd1fbcc947d70d11b1a20285a4b971c12c8c61fcc77817db3f197bb2ad34a",
+      "sha256": "dea1d28646bdceb3afe898e06ab41739bc1b00d24a4a64d463bdc061f6d13e07",
       "theorems": [
         "UFM.countFin",
         "Claim_S14.context",
         "Claim_S14.readingA",
         "Claim_S14.readingB",
+        "Claim_S14.goal_A",
+        "Claim_S14.goal_B",
         "Claim_S14.w1",
         "Claim_S14.w1_context",
         "Claim_S14.w1_A",
@@ -2667,13 +2773,16 @@
     },
     "EvalS15": {
       "source": "eval/claims/s15.json",
-      "sha256": "a55b98e849a2385677186ea3e242f71f7ed08109b55534c079b8b9538d84f861",
+      "sha256": "caca79dbe7fe53638aa369cb0f3bdd207fa76c94a84a18f714c520b403719a7a",
       "theorems": [
         "UFM.countFin",
         "Claim_S15.context",
         "Claim_S15.readingA",
         "Claim_S15.readingB",
         "Claim_S15.readingC",
+        "Claim_S15.goal_A",
+        "Claim_S15.goal_B",
+        "Claim_S15.goal_C",
         "Claim_S15.w1",
         "Claim_S15.w1_context",
         "Claim_S15.w1_A",
@@ -2785,12 +2894,14 @@
     },
     "EvalS16": {
       "source": "eval/claims/s16.json",
-      "sha256": "1333530689a0cf032e9526abc2a2a2c3de8a9fdd20b64d557d7f3b224784e47f",
+      "sha256": "6bd07e50996fc0bf882024388d8d2cc7859a8c833164ffeddc0b8a541fc95f88",
       "theorems": [
         "UFM.countFin",
         "Claim_S16.context",
         "Claim_S16.readingA",
         "Claim_S16.readingB",
+        "Claim_S16.goal_A",
+        "Claim_S16.goal_B",
         "Claim_S16.w1",
         "Claim_S16.w1_context",
         "Claim_S16.w1_A",
@@ -2893,13 +3004,16 @@
     },
     "EvalS17": {
       "source": "eval/claims/s17.json",
-      "sha256": "549e23eb60da52ad999f671f9867d36452e9f5469854a9f74e03d299bc3475c5",
+      "sha256": "d8eac65abfde927db08ab6ef0d6bee094941a86fee18ec4c30e77e5d65d151d0",
       "theorems": [
         "UFM.countFin",
         "Claim_S17.context",
         "Claim_S17.readingA",
         "Claim_S17.readingB",
         "Claim_S17.readingC",
+        "Claim_S17.goal_A",
+        "Claim_S17.goal_B",
+        "Claim_S17.goal_C",
         "Claim_S17.w1",
         "Claim_S17.w1_context",
         "Claim_S17.w1_A",
@@ -2931,13 +3045,16 @@
     },
     "EvalS18": {
       "source": "eval/claims/s18.json",
-      "sha256": "fef59a4bcd81e3748b3b1196cc8f75bc54113381872fe135ff6a425a26900dd4",
+      "sha256": "9fba279da5ab06e73adeb2c78a4022857f1fdfb76b1961157cc9773d0db1fa87",
       "theorems": [
         "UFM.countFin",
         "Claim_S18.context",
         "Claim_S18.readingA",
         "Claim_S18.readingB",
         "Claim_S18.readingC",
+        "Claim_S18.goal_A",
+        "Claim_S18.goal_B",
+        "Claim_S18.goal_C",
         "Claim_S18.w1",
         "Claim_S18.w1_context",
         "Claim_S18.w1_A",
@@ -3104,13 +3221,16 @@
     },
     "EvalS19": {
       "source": "eval/claims/s19.json",
-      "sha256": "dc89d48693f4eded04c717668e3ce7f40690b23bba6120fe14417d8ed26d2910",
+      "sha256": "f7f056c2cbc3efb948c951ee853911d7719b019d55fe287048dfb6d032560917",
       "theorems": [
         "UFM.countFin",
         "Claim_S19.context",
         "Claim_S19.readingA",
         "Claim_S19.readingB",
         "Claim_S19.readingC",
+        "Claim_S19.goal_A",
+        "Claim_S19.goal_B",
+        "Claim_S19.goal_C",
         "Claim_S19.w1",
         "Claim_S19.w1_context",
         "Claim_S19.w1_A",
@@ -3227,13 +3347,16 @@
     },
     "EvalS20": {
       "source": "eval/claims/s20.json",
-      "sha256": "8dacccf563c7e04be609bc5833d90119fa33a3f478fddecc0ad4b9ebaf397e83",
+      "sha256": "8be8bb1c4ad29f31e11fc77fae76ae7caca8f62e68daaf474f566bbd8a710a84",
       "theorems": [
         "UFM.countFin",
         "Claim_S20.context",
         "Claim_S20.readingA",
         "Claim_S20.readingB",
         "Claim_S20.readingC",
+        "Claim_S20.goal_A",
+        "Claim_S20.goal_B",
+        "Claim_S20.goal_C",
         "Claim_S20.w1",
         "Claim_S20.w1_context",
         "Claim_S20.w1_A",
@@ -3312,6 +3435,35 @@
       ],
       "ok": true,
       "axioms": "standard only"
+    },
+    "GroupOwnInverseProofs": {
+      "source": "examples/group-own-inverse.json",
+      "sha256": "3f1db57585994b4431cd05075a5f3cfa5c4f70c344e99772191a77f97d7423b6",
+      "theorems": [
+        "Claim_GroupOwnInverse.Sq_holds"
+      ],
+      "proofsFor": "GroupOwnInverse",
+      "exportSha": "1b40cf101184c8d853090a22507bc764e61a407babb94b0e06134e6c9781e7b2",
+      "ok": true,
+      "axioms": "standard only",
+      "proves": [
+        {
+          "reading": "Sq",
+          "theorem": "Claim_GroupOwnInverse.Sq_holds"
+        }
+      ]
+    },
+    "RationalsDenseProofs": {
+      "source": "examples/rationals-dense.json",
+      "sha256": "19958855d0e93061f538073a5bc321581d157da9ec2e9fffaa4b48c9bed657e5",
+      "theorems": [
+        "Claim_RationalsDense.dense_of_midpoint"
+      ],
+      "proofsFor": "RationalsDense",
+      "exportSha": "4ab917d8db26baaf662741877250df67c47c3933f7348388789fb97a221a303f",
+      "ok": true,
+      "axioms": "standard only",
+      "proves": []
     }
   }
 }
