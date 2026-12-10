@@ -17,7 +17,7 @@ for the rest is `docs/5-redo-plan.md`.
 Everything is plain ES modules with no dependencies and no build step. Node 22 or later.
 
 ```
-npm test                                   # the test suite (about a minute; 81 tests)
+npm test                                   # the test suite (about a minute; 87 tests)
 node cli.js check examples/every-student.json
 node cli.js run   examples/every-student.json          # the room as text
 node cli.js run   examples/every-student.json --json   # the room as JSON
@@ -86,8 +86,9 @@ The app (the "room"): serve this folder over HTTP and open `app/`, for example
 7. **Lean.** The export writes the vocabulary as a structure (in finite mode, the one CI checks, with
    Bool-valued predicates), each reading as a definition, and every world and every known-facts question
    as a theorem checked by `decide`. CI runs Lean v4.36.0 on every example and eval claim, with a
-   marker line carrying a fresh random number and then a `#print axioms` line for every theorem and
-   named definition appended to the file. CI writes `lean-status.json` with each file's
+   separate report: Lean compiles the export to an `.olean`, and a second file imports it and asks
+   `#print axioms` of every theorem and named definition, after a marker line carrying a fresh random
+   number. CI writes `lean-status.json` with each file's
    hash, and the app shows "checked by Lean" only for an export whose hash CI checked and whose every
    theorem depends on no axiom beyond `propext`, `Quot.sound` and `Classical.choice`.
 
@@ -111,17 +112,19 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
 
 - **Checked:** every world found (direct evaluation); a reading never true or never false, two options
   the same up to the bound, a hypothesis not needed (independent DRUP checker); a reading proved
-  inconsistent (the small-model argument below, with a certified search up to its bound); every Lean
-  file (Lean, in CI, matched by hash). A Lean file counts as checked only if Lean's own `#print axioms`
-  shows that every theorem and named definition in it depends on nothing beyond `propext`,
-  `Quot.sound` and `Classical.choice` (so `sorry`, a new `axiom` or `native_decide` is refused), and CI
-  fails when a file is refused. Only Lean's output after the marker is read, one answer per
-  declaration in order, so text in the file cannot print a fake answer ahead of the real one; to learn
-  the random number it would have to read the file while Lean runs it, which needs `#eval`, `IO`,
-  `run_cmd`, `elab` or a macro, and the textual screen refuses all of those. That screen (also `sorry`,
-  `axiom`, `native_decide` and the like) scans the file once, left to right, so strings, nested
-  comments and character literals cannot hide one another. It is still a screen over text, not a
-  parser of Lean.
+  inconsistent (the small-model argument below, with a certified search of every size from 1 up to
+  its computed size); every Lean file (Lean, in CI, matched by hash). A Lean file counts as checked
+  only if Lean's own `#print axioms` shows that every theorem and named definition in it depends on
+  nothing beyond `propext`, `Quot.sound` and `Classical.choice` (so `sorry`, a new `axiom` or
+  `native_decide` is refused), and CI fails when a file is refused. The report comes from a separate
+  file that imports the compiled export, so nothing in the export runs while it is written: the export
+  can neither print a fake answer nor cut the report short. Only output after the report's marker is
+  read, one answer per declaration, in order. Declarations are found per command (any indentation,
+  attributes, modifiers, several on a line). A textual screen also refuses `sorry`, `axiom`,
+  `native_decide`, `+native`, `#eval`, `IO`, `run_cmd`, `run_meta`, `elab`, macros and the like; it
+  scans the file once, recursively, so strings (including those nested in an interpolated string),
+  nested comments and character literals cannot hide one another. It is a screen over text, not a
+  parser of Lean, and the axiom report does not depend on it.
 - **Trusted, and cross-checked in the tests against a naive evaluator:** grounding, the Tseitin step,
   the counting encoding.
 - **Not certified:** idle pieces, the cut-off re-check, context and conflict searches, every search in
@@ -135,11 +138,14 @@ docs/       DAW analysis, obstacles, dissolutions, design, redo plan; referee re
   called inconsistent only when that is proved: the reading has the Bernays–Schönfinkel shape (no
   functions, no "some" under an "every" once negations are pushed in, an outer "at least" allowed), so
   any model has one no larger than a bound computed from the formula, and the certified search
-  covered that bound (`core/smallmodel.js`). Otherwise it is flagged "either inconsistent, or it needs
-  infinitely many things"; a finite search cannot tell which, and the room says so, naming both, and
+  covered every size from 1 up to that bound, including sizes below a sort's smallest size as the
+  claim sets it (`core/smallmodel.js`, `belowFloor` in `core/claim.js`). A reading that holds only
+  below that smallest size is reported as ruled out by the size setting, not by its meaning. Otherwise
+  it is flagged "either inconsistent, or it needs more things than were searched, perhaps infinitely
+  many"; a finite search cannot tell which, and the room says so, naming both, and
   points to a proof if the claim carries one. Searches that run out of budget are "not settled".
 - Two rooms are slow: a full run of group-own-inverse takes 45 to 55 s and of eval claim s12 20 to
-  25 s. tenants-rent takes 2 to 3 s; s05, s06, s08 and everything-invertible 0.4 to 1.1 s; every
+  25 s. tenants-rent takes 2 to 3 s; s05, s06, s08 and everything-invertible 0.4 to 1.4 s; every
   other room under 0.5 s (measured several times on 2026-12-10 on the build container; times vary by
   about 10%). The first question under 2 s is milestone 2.
 - Three of the nine route views are drawn (dots and arrows, known facts, outcomes). Time, tickets,

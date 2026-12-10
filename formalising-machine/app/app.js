@@ -5,7 +5,7 @@
 import { drawWorld, drawScene, sortColours } from './draw.js';
 const sceneId = (sc) => JSON.stringify([sc?.world || null, sc?.facts || null, sc?.conclusion || null]);
 import { proposeClaim, proposerAvailable } from './propose.js';
-import { sha256, lookup, leanNote, proofNote, theoremsIn } from '../core/leanstatus.js';
+import { sha256, lookup, leanNote, proofNote, qualifiedTheorems } from '../core/leanstatus.js';
 import { claimCoverage } from '../core/claim.js';
 import { boundText } from '../core/worlds.js';
 
@@ -167,7 +167,7 @@ function renderSummary() {
   const agree = st ? r.verdictStatus[st.id]?.agrees.length || 0 : 0;
   const idle = st ? (r.pieces[st.id] || []).filter((p) => p.idle).length : 0;
   const proof = (S.claim.proofs || []).find((p) => p.reading === st?.id && p.lean);
-  const evidence = proof ? (S.leanHit === undefined ? 'proof written; checking its Lean status…' : proofNote(S.leanHit, theoremsIn(proof.lean)[0])) : st && st.fails.none ? `no counter-world ${boundStr(st.fails.bound)}` : `${agree} verdict${agree === 1 ? '' : 's'} agree`;
+  const evidence = proof ? (S.leanHit === undefined ? 'proof written; checking its Lean status…' : proofNote(S.leanHit, qualifiedTheorems(proof.lean))) : st && st.fails.none ? `no counter-world ${boundStr(st.fails.bound)}` : `${agree} verdict${agree === 1 ? '' : 's'} agree`;
   $('#summary').replaceChildren(...[
     el('span', { class: 'chip', title: 'Words of the sentence with a thread, in the starred reading' }, `Coverage ${Math.round((st?.coverage.value ?? 0) * 100)}%`, el('span', { class: 'bar' }, el('i', { style: `width:${Math.round((st?.coverage.value ?? 0) * 100)}%` }))),
     el('span', { class: 'chip' }, `${live} of ${r.readings.length} readings live`),
@@ -545,7 +545,7 @@ function renderPanel() {
       p.append(el('div', { class: 'box' }, el('b', {}, `Reading ${x.id}`), line('holds', x.holds), line('fails', x.fails)));
     }
     p.append(H('Routes considered'), el('div', {}, ...r.routesRanked.map((x) => el('div', { class: 'alt' }, `${x.cued ? '●' : '○'} ${x.name}${(S.claim.routes?.skipped || []).find((s) => s.route === x.id) ? ' — skipped: ' + S.claim.routes.skipped.find((s) => s.route === x.id).why : ''}`))));
-    p.append(H('Trusted base'), el('div', { class: 'alt' }, 'Checked: every world found (direct evaluation). Certified by the independent DRUP checker: a reading never true or never false up to the bound, two options the same up to the bound, a hypothesis not needed. Trusted, cross-checked by a naive evaluator in the tests: grounding, the Tseitin step, the counting encoding. Not certified: idle pieces, the cut-off re-check, context and conflict searches, and every search in the known-facts view (an enumeration; when it is cut short it says "not settled"), minimality on the default route, and the choice of the best split.'), el('div', { class: 'alt' }, `Lean: ${leanSays('the Lean export of this room')}.`));
+    p.append(H('Trusted base'), el('div', { class: 'alt' }, 'Checked: every world found (direct evaluation). Certified by the independent DRUP checker: a reading never true or never false up to the bound, two options the same up to the bound, a hypothesis not needed. Proved: a reading inconsistent at every size, only when its shape (no "some" inside an "every", no functions) lets any world be cut down to a computed size and every size from 1 up to it was searched, each "none" certified. Trusted, cross-checked by a naive evaluator in the tests: grounding, the Tseitin step, the counting encoding. Not certified: idle pieces, the cut-off re-check, context and conflict searches, and every search in the known-facts view (an enumeration; when it is cut short it says "not settled"), minimality on the default route, and the choice of the best split.'), el('div', { class: 'alt' }, `Lean: ${leanSays('the Lean export of this room')}.`));
   } else if (S.tab === 'Scene') {
     const c = S.scene;
     if (!c) { p.append(el('div', { class: 'alt' }, 'Click a scene below the spine.')); return; }

@@ -35,12 +35,19 @@ jobs:
           for f in lean-out/*.lean; do
             n=$(basename "$f" .lean)
             echo "== $f"
-            # The file, a marker line with a fresh random nonce, and a "#print axioms" line per declaration
-            # (<n>.axioms.lean). Lean's output goes to <n>.axioms.txt; lean-status reads only what follows
-            # the marker and refuses anything that leans on more than propext, Quot.sound, Classical.choice.
-            node cli.js lean-axioms "$f" "lean-out/$n.axioms.lean"
-            if lean "lean-out/$n.axioms.lean" > "lean-out/$n.axioms.txt" 2>&1; then echo "$n ok" >> lean-out/results.txt; else echo "$n fail" >> lean-out/results.txt; status=1; fi
-            cat "lean-out/$n.axioms.txt"
+            # 1. Lean checks the export and compiles it to <n>.olean (module <n>, rooted at lean-out).
+            # 2. A separate report file imports it: a marker with a fresh random nonce, then "#print axioms"
+            #    per declaration. Nothing in the export runs during step 2, so it cannot forge the report.
+            #    lean-status reads only what follows the marker and refuses anything beyond propext,
+            #    Quot.sound and Classical.choice.
+            if (cd lean-out && lean -o "$n.olean" "$n.lean") \
+               && node cli.js lean-axioms "$f" "lean-out/$n.axioms.lean" \
+               && LEAN_PATH="$PWD/lean-out:$(lean --print-libdir)" lean "lean-out/$n.axioms.lean" > "lean-out/$n.axioms.txt" 2>&1; then
+              echo "$n ok" >> lean-out/results.txt
+            else
+              echo "$n fail" >> lean-out/results.txt; status=1
+            fi
+            cat "lean-out/$n.axioms.txt" 2>/dev/null || true
           done
           LEAN_TOOLCHAIN="$(lean --version | head -1)" node cli.js lean-status lean-out lean-out/results.txt > lean-out/lean-status.json || status=1
           # Also into the log, base64 on one line: tools/pull-lean-status.sh reads it from there when

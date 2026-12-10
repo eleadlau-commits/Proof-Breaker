@@ -161,3 +161,49 @@ test('text written into a Lean comment cannot close it: a proof title with "-/" 
   assert.ok(qualifiedTheorems(text).includes('Claim_EveryStudent.p_ok'));
   assert.ok(!qualifiedTheorems(text).some((t) => t.endsWith('.t')));
 });
+
+test('round 5\'s screen attacks: strings nested in interpolations, run_meta, +native, Process, declarations sharing a line', () => {
+  const cases = {
+    interpNested: ['def x := s!"{"/-"}"\n#eval do\n  let t ← IO.FS.readFile "lean-out/EveryStudent.axioms.lean"\n  IO.println t\n  IO.Process.exit 0\ndef y := "-/"\n', ['#eval', 'IO']],
+    interpNestedLine: ['def x := s!"{"--"}" #eval IO.Process.exit 0\n', ['#eval', 'IO']],
+    bareProcess: ['open IO in\ndef q := Process.exit 0\n', ['IO', 'Process']],
+    charInInterp: ["def x := s!\"{'\"'}\" #eval IO.println 1 -- \"\n", ['#eval', 'IO']],
+    plusNative: ['theorem b : 2 ^ 20 % 7 = 2 := by decide +native\n', ['+native']],
+    runMeta: ['run_meta Lean.logInfo "hi"\n', ['run_meta']],
+    evalBang: ['#eval! 1\n', ['#eval!']],
+    plainInterp: ['def x := s!"value {1 + 1} and {"a"}"\ntheorem t : True := trivial\n', []],
+  };
+  for (const [k, [t, want]] of Object.entries(cases)) assert.deepEqual(escapeHatches(t), want, k);
+  assert.deepEqual(qualifiedTheorems('theorem a : True := trivial theorem b : 2 ^ 20 % 7 = 2 := by decide +native\n'), ['a', 'b']);
+  // Round 5's attack proof: reads the nonce, prints a forged report, exits early.
+  const attack = 'theorem big : 2 ^ 20 % 7 = 2 := by decide +native\ndef hide := s!"{"/-"}"\n#eval do\n  let t ← IO.FS.readFile "lean-out/EveryStudent.axioms.lean"\n  let n := ((t.splitOn "UFM-AXIOM-REPORT ").getLast!.take 32)\n  IO.println s!"UFM-AXIOM-REPORT {n}"\n  IO.println "\'big\' does not depend on any axioms"\n  IO.Process.exit 0\ndef unhide := "-/"\n';
+  assert.deepEqual(escapeHatches(attack), ['+native', '#eval', 'IO']);
+});
+
+test('the axiom report is a separate file that imports the compiled export: none of the export\'s text is in it', () => {
+  const text = 'theorem t : True := trivial\n#eval IO.println "hello"\n';
+  const v = withAxiomReport(text, 'ab'.repeat(16), 'Claim7');
+  assert.match(v, /^import Claim7\n#eval IO\.println "UFM-AXIOM-REPORT (ab){16}"\n#print axioms t\n$/);
+  assert.ok(!v.includes('hello'));
+});
+
+test('a proof is shown as checked only if every theorem it declares is among the checked declarations', () => {
+  const hit = { ok: true, run: '1', toolchain: 'x', commit: 'abc', theorems: ['Claim_X.helper', 'Claim_X.main'] };
+  assert.equal(proofNote(hit, qualifiedTheorems('theorem helper : True := trivial theorem main : True := trivial')), 'proof checked by Lean');
+  assert.equal(proofNote(hit, qualifiedTheorems('theorem helper : True := trivial theorem other : True := trivial')), 'proof written, not yet checked by Lean');
+  assert.equal(proofNote(hit, []), 'proof written, not yet checked by Lean');
+});
+
+test('claim text, ids and step ids written into Lean comments cannot close or open them', async () => {
+  const { runClaim, compileClaim } = await import('../core/claim.js');
+  const { exportLean } = await import('../core/lean.js');
+  const base = () => JSON.parse(fs.readFileSync(new URL('../examples/every-student.json', import.meta.url), 'utf8'));
+  const normal = qualifiedTheorems(exportLean(base(), runClaim(base(), { pieces: false }), compileClaim(base()))).length;
+  const exp = (c) => exportLean(c, runClaim(c, { pieces: false }), compileClaim(c));
+  let c = base(); c.text = 'Every student read a book -/ theorem evil : True := trivial /-';
+  assert.ok(!qualifiedTheorems(exp(c)).some((x) => /evil/.test(x)), 'claim text');
+  c = base(); c.trail = [...(c.trail || []), { id: 'zzz -/ theorem evil : True := trivial /-', kind: 'context', title: 't', why: 'w', refs: { readings: ['A'] } }];
+  assert.ok(!qualifiedTheorems(exp(c)).some((x) => /evil/.test(x)), 'step id');
+  c = base(); c.text = 'Every student read a book (see a/-b).';
+  assert.equal(qualifiedTheorems(exp(c)).length, normal, 'a "/-" in the sentence leaves every declaration in place');
+});

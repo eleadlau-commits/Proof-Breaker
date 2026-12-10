@@ -30,68 +30,87 @@ export function proofNote(hit, name) {
   if (!hit) return 'proof written, not yet checked by Lean';
   if (!hit.ok && hit.rejected) return `proof written, not counted as checked (${hit.rejected})`;
   if (!hit.ok) return 'proof written, rejected by Lean';
-  return hit.theorems.includes(name) ? 'proof checked by Lean' : 'proof written, not yet checked by Lean';
+  // Every theorem the proof text declares must be among the file's checked declarations.
+  const names = [].concat(name || []);
+  const has = (t) => (hit.theorems || []).some((x) => x === t || x.endsWith(`.${t}`) || t.endsWith(`.${x}`));
+  return names.length && names.every(has) ? 'proof checked by Lean' : 'proof written, not yet checked by Lean';
 }
 
 export function theoremsIn(text) {
   return [...text.matchAll(/^theorem\s+([^\s:]+)/gm)].map((m) => m[1]);
 }
 
-// Lean source with comments, strings and character literals blanked (newlines kept), by one left-to-right
-// scan, so a string cannot hide a comment opener and a comment cannot hide a string. Interpolated
-// strings (s!"…", m!"…", f!"…") are kept as code, since their braces hold code.
+// Lean source with comments, strings and character literals blanked (newlines kept), by one recursive
+// left-to-right scan, so a string cannot hide a comment opener and a comment cannot hide a string. The
+// braces of an interpolated string (s!"…{code}…", m!, f!) hold code: they are scanned as code, with
+// any strings, comments and braces nested inside them, and the literal parts are blanked.
 export function leanCode(text) {
-  let out = ''; let i = 0; const n = text.length;
+  const n = text.length;
   const idChar = (c) => /[A-Za-z0-9_'!?.À-￿]/.test(c || '');
   const blank = (str) => str.replace(/[^\n]/g, ' ');
-  while (i < n) {
-    const c = text[i], d = text[i + 1];
-    if (c === '-' && d === '-') { const j = text.indexOf('\n', i); const e = j < 0 ? n : j; out += blank(text.slice(i, e)); i = e; continue; }
-    if (c === '/' && d === '-') { let depth = 1; let j = i + 2; while (j < n && depth) { if (text[j] === '/' && text[j + 1] === '-') { depth++; j += 2; } else if (text[j] === '-' && text[j + 1] === '/') { depth--; j += 2; } else j++; } out += blank(text.slice(i, j)); i = j; continue; }
-    if (c === 'r' && !idChar(text[i - 1]) && /^r#*"/.test(text.slice(i, i + 40))) { const hashes = /^r(#*)"/.exec(text.slice(i))[1]; const close = `"${hashes}`; const j = text.indexOf(close, i + 2 + hashes.length); const e = j < 0 ? n : j + close.length; out += 'r""' + blank(text.slice(i + 3, e)); i = e; continue; }
-    if (c === '"') {
-      const interp = /[smf]!$/.test(text.slice(Math.max(0, i - 2), i));
-      let j = i + 1; while (j < n && text[j] !== '"') j += text[j] === '\\' ? 2 : 1;
-      const e = Math.min(n, j + 1);
-      out += interp ? text.slice(i, e) : '"' + blank(text.slice(i + 1, e - 1)) + (e - 1 > i ? '"' : ''); i = e; continue;
+  // Scan code from i; inside interpolation braces, stop at the brace that closes them.
+  const code = (i, inBraces) => {
+    let out = ''; let depth = 0;
+    while (i < n) {
+      const c = text[i], d = text[i + 1];
+      if (inBraces && c === '}' && depth === 0) return [out, i];
+      if (c === '{') depth++;
+      if (c === '}') depth--;
+      if (c === '-' && d === '-') { const j = text.indexOf('\n', i); const e = j < 0 ? n : j; out += blank(text.slice(i, e)); i = e; continue; }
+      if (c === '/' && d === '-') { let dd = 1; let j = i + 2; while (j < n && dd) { if (text[j] === '/' && text[j + 1] === '-') { dd++; j += 2; } else if (text[j] === '-' && text[j + 1] === '/') { dd--; j += 2; } else j++; } out += blank(text.slice(i, j)); i = j; continue; }
+      if (c === 'r' && !idChar(text[i - 1]) && /^r#*"/.test(text.slice(i, i + 40))) { const hashes = /^r(#*)"/.exec(text.slice(i))[1]; const close = `"${hashes}`; const j = text.indexOf(close, i + 2 + hashes.length); const e = j < 0 ? n : j + close.length; out += blank(text.slice(i, e)); i = e; continue; }
+      if (c === '"') { const [o, e] = str(i, /[smf]!$/.test(text.slice(Math.max(0, i - 2), i))); out += o; i = e; continue; }
+      if (c === "'" && !idChar(text[i - 1])) { const m = /^'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'/.exec(text.slice(i, i + 12)); if (m) { out += blank(m[0]); i += m[0].length; continue; } }
+      out += c; i++;
     }
-    if (c === "'" && !idChar(text[i - 1])) { const m = /^'(?:\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|.)|[^'\\\n])'/.exec(text.slice(i, i + 12)); if (m) { out += "' '".padEnd(m[0].length, ' '); i += m[0].length; continue; } }
-    out += c; i++;
-  }
-  return out;
+    return [out, i];
+  };
+  // A string from its opening quote; returns [blanked text, index after the closing quote].
+  const str = (i, interp) => {
+    let out = ' '; let j = i + 1;
+    while (j < n && text[j] !== '"') {
+      if (text[j] === '\\') { out += blank(text.slice(j, j + 2)); j += 2; continue; }
+      if (interp && text[j] === '{') { const [o, e] = code(j + 1, true); out += ' ' + o; j = e; if (text[j] === '}') { out += ' '; j++; } continue; }
+      out += text[j] === '\n' ? '\n' : ' '; j++;
+    }
+    return [out + (j < n ? ' ' : ''), Math.min(n, j + 1)];
+  };
+  return code(0, false)[0];
 }
 
-// Ways a Lean file can pass without proving what it states, or can talk to the checker: a first,
-// textual screen over leanCode(text). The decisive check is the axiom report (axiomReport).
-export const HATCHES = ['sorry', 'admit', 'axiom', 'axiomDecl', 'addDecl', 'run_cmd', 'run_tac', 'run_elab', 'native_decide', 'implemented_by', '@[extern', 'unsafe', 'opaque', 'elab', 'elab_rules', 'macro', 'macro_rules', 'syntax', 'initialize', 'builtin_initialize', '#eval', '#print', '#exit', 'IO'];
+// Ways a Lean file can pass without proving what it states, or can act while Lean runs it: a first,
+// textual screen over leanCode(text). The decisive check is the axiom report (axiomReport), which runs
+// in a separate file that imports the compiled export.
+export const HATCHES = ['sorry', 'admit', 'axiom', 'axiomDecl', 'addDecl', 'run_cmd', 'run_tac', 'run_elab', 'run_meta', 'native_decide', '+native', 'implemented_by', 'extern', 'unsafe', 'opaque', 'elab', 'elab_rules', 'macro', 'macro_rules', 'syntax', 'initialize', 'builtin_initialize', '#eval', '#eval!', '#print', '#exit', 'IO', 'Process'];
 export function escapeHatches(text) {
   const code = leanCode(text);
-  return HATCHES.filter((w) => new RegExp(`(^|[^A-Za-z0-9_.])${w.replace(/[[@#]/g, '\\$&')}($|[^A-Za-z0-9_])`, 'm').test(code));
+  return HATCHES.filter((w) => new RegExp(`(^|[^A-Za-z0-9_.])${w.replace(/[[@#+!]/g, '\\$&')}($|[^A-Za-z0-9_!])`, 'm').test(code));
 }
 
-// Every theorem and named definition in an export, with its namespace, so "#print axioms" can name it:
-// at any indentation, after attributes (@[…]) and modifiers (private, protected, noncomputable, …).
+// Every theorem and named definition in a file, with its namespace, so "#print axioms" can name it:
+// found per command, not per line, so attributes, modifiers, indentation and several declarations on
+// one line do not hide one.
 export function qualifiedTheorems(text) {
   const out = []; const stack = [];
-  const decl = /^\s*(?:@\[[^\]]*\]\s*)*(?:(?:private|protected|noncomputable|partial|nonrec|scoped)\s+)*(theorem|lemma|def|abbrev)\s+([^\s:({[]+)/;
-  for (const line of leanCode(text).split('\n')) {
-    let m;
-    if ((m = /^\s*namespace\s+(\S+)/.exec(line))) stack.push({ ns: m[1] });
-    else if ((m = /^\s*section\b\s*(\S*)/.exec(line))) stack.push({ section: m[1] });
-    else if ((m = /^\s*end\b\s*(\S*)/.exec(line)) && stack.length) stack.pop();
-    else if ((m = decl.exec(line))) out.push([...stack.filter((x) => x.ns).map((x) => x.ns), m[2]].join('.'));
+  for (const m of leanCode(text).matchAll(/(?:^|[\s;)\]])(namespace|section|end|theorem|lemma|def|abbrev)\b[ \t]*([^\s:({[\]]*)/g)) {
+    const [, kw, name] = m;
+    if (kw === 'namespace') stack.push({ ns: name });
+    else if (kw === 'section') stack.push({ section: name });
+    else if (kw === 'end') { if (stack.length) stack.pop(); }
+    else if (name) out.push([...stack.filter((x) => x.ns).map((x) => x.ns), name].join('.'));
   }
   return out;
 }
 
-// The export with a marker and then a "#print axioms" line for each declaration, for CI to run instead
-// of the bare file. The marker carries a fresh random nonce, so text in the export cannot print a fake
-// report ahead of the real one: only output after the marker is read, one answer per line, in order.
-export function withAxiomReport(text, nonce) {
-  return `${text}\n#eval IO.println "UFM-AXIOM-REPORT ${nonce}"\n${qualifiedTheorems(text).map((t) => `#print axioms ${t}`).join('\n')}\n`;
+// The report file CI runs after compiling the export to an .olean: it imports the export and asks
+// "#print axioms" of each declaration. Nothing in the export runs while this file runs, so the export
+// cannot print a fake answer or cut the report short; a marker with a fresh random nonce opens the
+// report, and only output after it is read, one answer per declaration, in order.
+export function withAxiomReport(text, nonce, module) {
+  return `import ${module}\n#eval IO.println "UFM-AXIOM-REPORT ${nonce}"\n${qualifiedTheorems(text).map((t) => `#print axioms ${t}`).join('\n')}\n`;
 }
 export function nonceOf(variant) {
-  const m = /#eval IO\.println "UFM-AXIOM-REPORT ([0-9a-f]{32})"\n[^]*$/.exec(variant);
+  const m = /#eval IO\.println "UFM-AXIOM-REPORT ([0-9a-f]{32})"/.exec(variant);
   return m ? m[1] : null;
 }
 

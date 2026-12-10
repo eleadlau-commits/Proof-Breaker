@@ -7,15 +7,16 @@
 //   node cli.js lean-all <dir>               export every example and eval claim into <dir>, with manifest.json
 //   node cli.js lean-status <dir> <results>  combine manifest.json with CI results (lines "Name ok|fail") and each
 //                                            <Name>.axioms.txt into lean-status.json; exit 2 if any file is not counted
-//   node cli.js lean-axioms <file.lean> [out] the file, a marker with a random nonce, and a "#print axioms"
-//                                            line for each declaration (CI writes <Name>.axioms.lean)
+//   node cli.js lean-axioms <file.lean> [out] a report file: "import <Name>", a marker with a random nonce,
+//                                            and "#print axioms" for each declaration (CI: <Name>.axioms.lean,
+//                                            run after <Name>.lean is compiled to <Name>.olean)
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileClaim, runClaim } from './core/claim.js';
 import { exportLean } from './core/lean.js';
-import { sha256, theoremsIn, escapeHatches, axiomReport, withAxiomReport, nonceOf } from './core/leanstatus.js';
+import { sha256, escapeHatches, axiomReport, withAxiomReport, nonceOf, qualifiedTheorems } from './core/leanstatus.js';
 import crypto from 'node:crypto';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -74,7 +75,7 @@ if (cmd === 'check') {
     const name = leanName(f);
     const text = exportLean(claim, r, compileClaim(claim));
     fs.writeFileSync(path.join(file, `${name}.lean`), text);
-    manifest[name] = { source: path.relative(here, f), sha256: await sha256(text), theorems: theoremsIn(text) };
+    manifest[name] = { source: path.relative(here, f), sha256: await sha256(text), theorems: qualifiedTheorems(text) };
     console.log(`wrote ${name}.lean`);
   }
   fs.writeFileSync(path.join(file, 'manifest.json'), JSON.stringify(manifest, null, 2));
@@ -100,7 +101,7 @@ if (cmd === 'check') {
   process.stdout.write(JSON.stringify(status, null, 2) + '\n');
   if (rejectedAny) process.exitCode = 2; // CI fails when any file is not counted
 } else if (cmd === 'lean-axioms') {
-  const variant = withAxiomReport(fs.readFileSync(file, 'utf8'), crypto.randomBytes(16).toString('hex'));
+  const variant = withAxiomReport(fs.readFileSync(file, 'utf8'), crypto.randomBytes(16).toString('hex'), path.basename(file, '.lean'));
   if (extra) fs.writeFileSync(extra, variant); else process.stdout.write(variant);
 } else {
   console.log('usage: node cli.js check|run|lean|lean-all|lean-status|lean-axioms ...');

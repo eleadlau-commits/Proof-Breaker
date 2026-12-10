@@ -311,3 +311,32 @@ test('"at most three things": further scenes stop once every size is judged, and
   assert.doesNotMatch(r.question.why, /cut short|budget/);
   assert.match(r.question.why, /changes its answer above it/);
 });
+
+test('"proved inconsistent" searches below a sort\'s smallest size: "exactly one sun" with suns sized 2 to 3 is not proved, and not missing', () => {
+  const claim = { format: 'ufm/1', id: 'onething', text: 'There is exactly one sun, and it shines.', words: ['There', 'is', 'exactly', 'one', 'sun', 'and', 'it', 'shines'],
+    vocabulary: { sorts: [{ name: 'Thing', gloss: 'thing', size: [2, 3] }], constants: [], functions: [], predicates: [{ name: 'shines', args: ['Thing'] }] },
+    context: [], choices: [],
+    readings: [{ id: 'A', formula: 'exists x:Thing. shines(x) & (forall y:Thing. y = x)', gloss: 'exactly one' }, { id: 'B', formula: 'exists x:Thing. shines(x)', gloss: 'some' }] };
+  const r = runClaim(claim, { pieces: false });
+  const A = r.readings.find((x) => x.id === 'A');
+  assert.ok(A.holds.none);
+  assert.ok(!A.flags.some((f) => f.kind === 'inconsistent'), JSON.stringify(A.flags));
+  assert.match(A.inconsistency.why, /world with 1 Thing, below the size the claim sets/);
+  claim.verdicts = [{ id: 'v0', scene: r.readings.find((x) => x.id === 'B').holds, answer: 'not' }];
+  const r2 = runClaim(claim, { pieces: false });
+  assert.equal(r2.residual.missing, false);
+  assert.equal(r2.question.kind, 'beyond');
+  assert.match(r2.question.why, /holds with 1 Thing, below the smallest size the claim allows/);
+});
+
+test('readings left standing, one proved inconsistent and one only without a scene, are named apart', () => {
+  const claim = { format: 'ufm/1', id: 'mixed', text: 'Every number has a bigger one.', words: ['Every', 'number', 'has', 'a', 'bigger', 'one'],
+    vocabulary: { sorts: [{ name: 'N', gloss: 'number', ordered: true }], constants: [], functions: [], predicates: [{ name: 'P', args: ['N'] }] }, context: [], choices: [],
+    readings: [{ id: 'A', formula: 'exists x:N. P(x) & ~P(x)', gloss: 'contradiction' }, { id: 'C', formula: 'forall@0 x:N@1. exists@2 y:N. x <@4 y', gloss: 'no largest' }, { id: 'B', formula: 'exists x:N. P(x)', gloss: 'some p' }] };
+  const r = runClaim(claim, { pieces: false });
+  claim.verdicts = [{ id: 'v0', scene: r.readings.find((x) => x.id === 'B').holds, answer: 'not' }];
+  const r2 = runClaim(claim, { pieces: false });
+  assert.deepEqual(r2.residual.beyondFinite, ['C']);
+  assert.match(r2.residual.beyondWhy, /^reading C, which has no scene/);
+  assert.match(r2.residual.beyondWhy, /Reading A, also left standing, is proved inconsistent$/);
+});

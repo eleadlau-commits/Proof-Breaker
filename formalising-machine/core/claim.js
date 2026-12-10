@@ -206,10 +206,10 @@ export function runClaim(claim, opts = {}) {
     ro.flags = [];
     // No world at all, with the context: bounded search cannot tell an inconsistent reading from one that
     // needs an infinite domain (density, "every number has a successor"), so it says exactly that.
-    if (ro.holds.none) ro.inconsistency = noneProvesInconsistent([...ctx, r.ast], vocab, ro.holds.bound);
+    if (ro.holds.none) ro.inconsistency = belowFloor(noneProvesInconsistent([...ctx, r.ast], vocab, ro.holds.bound), [...ctx, r.ast], vocab);
     if (ro.holds.none && ro.inconsistency.proved && ro.holds.certified) {
       ro.flags.push({ kind: 'inconsistent', text: `inconsistent with the context: no world at all. Proved, not just searched: in this sentence's shape any world could be cut down to ${sizesText(ro.inconsistency.need)}, and every size up to that was searched, with each "none" certified`, certified: true });
-      step({ kind: 'vacuity', title: `Reading ${r.id} is inconsistent with the context (proved)`, why: `No "some" sits inside an "every" and there are no functions, so a world, if there were one, could be cut down to its named things and outer witnesses: ${sizesText(ro.inconsistency.need)}. Every size up to that was searched and each "none" certified.`, refs: { readings: [r.id] } });
+      step({ kind: 'vacuity', title: `Reading ${r.id} is inconsistent with the context (proved)`, why: `No "some" sits inside an "every" and there are no functions, so a world, if there were one, could be cut down to its named things and outer witnesses (a "some" inside an outer "at least n" counts n times): ${sizesText(ro.inconsistency.need)}. Every size from 1 up to that was searched, including any below the smallest size the claim sets, and each "none" certified.`, refs: { readings: [r.id] } });
     } else if (ro.holds.none) {
       ro.flags.push({ kind: 'noFiniteWorld', text: `no world ${boundText(ro.holds.bound)} where it holds with the context: either it is inconsistent, or it needs more things than were searched, perhaps infinitely many (bounded search cannot tell which)`, certified: ro.holds.certified });
       step({ kind: 'vacuity', title: `Reading ${r.id}: no world ${boundText(ro.holds.bound)}`, why: `With the context, no world up to the bound makes it true${ro.holds.certified ? ' (certified)' : ''}. This is what an inconsistent reading looks like, and also what a reading that needs more things than were searched (perhaps infinitely many) looks like; a finite search cannot tell the two apart. Not proved inconsistent: ${ro.inconsistency.why}.`, refs: { readings: [r.id] } });
@@ -307,7 +307,7 @@ export function runClaim(claim, opts = {}) {
     walk(r.ast, (n) => { if (((n.t === 'q' && !['forall', 'exists', 'most'].includes(n.q)) || n.t === 'imp' || n.t === 'iff') && !reached.has(n.id)) unanalysed.push(n.t === 'q' ? `"${n.q}"` : n.t === 'imp' ? '"->"' : '"<->"'); });
     step({ kind: 'pieces', title: `Reading ${r.id}: ${rs.length - idle.length - open.length - unaskable.length} of ${rs.length} pieces have a reason${idle.length ? `; ${idle.length} idle` : ''}${open.length ? `; ${open.length} not settled` : ''}${unaskable.length ? `; ${unaskable.length} cannot be asked about here` : ''}${unanalysed.length ? `; ${unanalysed.length} not analysed` : ''}`,
       why: [idle.length ? `Idle (no scene tells the reading from "${idle.map((x) => x.label).join('", "')}" ${boundText(idle[0].bound)}, every size up to the bound searched in full): a sign the piece does nothing.` : '',
-        open.length ? `Not settled ("${open.map((x) => x.label).join('", "')}"): ${open[0].whyUnsettled || 'the search was cut short before the bound (out of budget, or too many worlds at some size)'}, so nothing is concluded.` : '',
+        ...[...new Set(open.map((x) => x.whyUnsettled || ''))].map((w) => { const xs = open.filter((x) => (x.whyUnsettled || '') === w); return `Not settled ("${xs.map((x) => x.label).join('", "')}"): ${w || 'the search was cut short before the bound (out of budget, or too many worlds at some size)'}, so nothing is concluded.`; }),
         unaskable.length ? `Cannot be asked about here: ${unaskable[0].whyUnaskable}.` : '',
         !idle.length && !open.length && !unaskable.length ? 'Every piece analysed changes what the reading says in some scene.' : '',
         unanalysed.length ? `Not analysed: ${[...new Set(unanalysed)].join(', ')} (no mutation operator for these yet, so their reason is not shown).` : ''].filter(Boolean).join(' '), refs: { readings: [r.id] } });
@@ -528,6 +528,22 @@ export function loadBearing(compiled, id, readings, vocab, sem, opts) {
   return { changes, scene, bound, open: open && !changes.length };
 }
 
+// The cut-down argument gives a world of at most `need` things of each sort, which can be smaller than
+// a sort's floor (its `size` minimum), and the room's search starts at the floor. So before "proved"
+// stands, every size from 1 up to `need` that lies below a floor is searched too, each "none" certified.
+function belowFloor(inc, formulas, vocab) {
+  if (!inc.proved) return inc;
+  const floor = (s) => (s.size ? s.size[0] : 1);
+  const ranges = Object.fromEntries(vocab.sorts.map((s) => [s.name, [1, Math.max(1, inc.need[s.name])]]));
+  const small = sizeVectors(vocab, 1, ranges).filter((v) => vocab.sorts.some((s) => v[s.name] < floor(s)));
+  for (const v of small) {
+    const w = findWorld(vocab, formulas, { sizes: v, certify: true, budget: LIMITS.pieceGround, maxConflicts: LIMITS.pieceConflicts });
+    if (w.found) return { proved: false, below: v, why: `there is a world with ${sizesText(v)}, below the size the claim sets as its smallest; the claim's sizes leave it out` };
+    if (!w.certified) return { proved: false, why: `the search below the claim's smallest sizes (${sizesText(v)}) was cut short or not certified` };
+  }
+  return { ...inc, floorChecked: small.length };
+}
+
 function checkClaim(cl, compiled, readings, vocab, ctx, sem0, opts, contextOut) {
   const R = (id) => readings.find((r) => r.id === id);
   // A stated claim whose check was cut short is neither backed nor contradicted.
@@ -655,6 +671,9 @@ export function makeResidual(claim, compiled, verdictStatus, choiceOut, statedOu
         const proved = standing.filter((x) => ro(x.id)?.flags?.some((f) => f.kind === 'inconsistent')).map((x) => x.id);
         const open = standing.filter((x) => !proved.includes(x.id)).map((x) => x.id);
         const oneO = open.length === 1;
+        // A reading that holds only below the claim's smallest sizes: the size setting rules it out.
+        const low = open.filter((id) => ro(id)?.inconsistency?.below);
+        if (low.length === open.length && !proved.length) return { missing: false, beyondFinite: open, beyondWhy: `${oneO ? 'reading' : 'readings'} ${open.join(', ')}, which ${oneO ? 'has' : 'have'} no scene with the sizes the claim sets, but ${oneO ? 'holds' : 'hold'} with ${sizesText(ro(open[0]).inconsistency.below)}, below the smallest size the claim allows. The size setting, not the reading, rules ${oneO ? 'it' : 'them'} out: widen the sizes to see ${oneO ? 'its' : 'their'} scenes` };
         const bo = boundText(ro(open[0]).holds.bound);
         return { missing: false, beyondFinite: open, beyondWhy: `${oneO ? 'reading' : 'readings'} ${open.join(', ')}, which ${oneO ? 'has' : 'have'} no scene ${bo}. Either ${oneO ? 'it is' : 'they are'} inconsistent (then the reading you mean may be missing, or an answer was a slip), or ${oneO ? 'it needs' : 'they need'} more things than were searched, perhaps infinitely many things (then a proof, not a scene, settles it); a finite search cannot tell which${proved.length ? `. Reading${proved.length === 1 ? '' : 's'} ${proved.join(', ')}, also left standing, ${proved.length === 1 ? 'is' : 'are'} proved inconsistent` : ''}` };
       }
