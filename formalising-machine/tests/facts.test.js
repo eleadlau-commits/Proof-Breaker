@@ -70,3 +70,21 @@ test('known facts: knowing nothing against Tweety, only the default reading conc
   assert.equal(s.scene.kind, 'facts');
   assert.ok(!s.scene.facts.penguin.has(String(s.scene.conclusion.args[0])), 'the conclusion is about a bird not known to be a penguin');
 });
+
+test('soft elimination: weights follow the verdicts, and a missing reading is flagged', () => {
+  const c = structuredClone(claim); c.verdicts = [];
+  let r = runClaim(c);
+  const q1 = r.question.scene;
+  c.verdicts.push({ id: 'v1', scene: q1, answer: 'counts' }); // only Normally says yes
+  r = runClaim(c);
+  assert.equal(r.residual.leading, 'Normally');
+  assert.ok(r.residual.surviving[0].weight > 0.9);
+  assert.equal(r.residual.missing, false);
+  // Now judge a scene Normally counts as not counting: every reading contradicts a verdict.
+  const s = r.readings.find((x) => x.id === 'Normally').holds;
+  c.verdicts.push({ id: 'v2', scene: s, answer: 'doesnt' });
+  r = runClaim(c);
+  assert.equal(r.residual.missing, true);
+  assert.equal(r.question.kind, 'missing');
+  assert.equal(r.verdictScenes.length, 2);
+});

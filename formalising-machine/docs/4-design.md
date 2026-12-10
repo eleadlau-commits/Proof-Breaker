@@ -330,3 +330,55 @@ person's bar; anything short of outstanding is redone. Reports in `docs/referee/
 - Probability uses equal weights over listed possibilities; other priors are recorded, not computed.
 - The people study is designed and shipped, not yet run. Abstract scenes are an untested premise for
   lay judges, so the outcomes and closest-versions views are piloted first.
+
+## 4.11 How the design answers the obstacles report
+
+The obstacles thread's refereed report (file 2) reached the same core from the obstacle side: meaning
+by verdicts on worlds (its D1), parametrise, don't resolve (D2), context first (D3), a visible
+derivation (D5). Its ten requirements and eleven tests are met as follows. "Built" means it is in the
+prototype with a test or a CI check; "planned" names the milestone.
+
+| Report requirement | Where it lives here | Status |
+|---|---|---|
+| 1 Loop: harvest, propose, separate, judge | 4.1 loop; context catalogue (4.4); best split (4.5); verdicts | Built, except harvesting from a pasted document, which is the proposer's job (M6) |
+| 2 One world per question, judged absolutely, beside its contrast | Question card; a piece question shows its minimal-pair partner side by side | Built |
+| 3 A family with choice points and starred defaults; nothing blocks | Readings on spans, stars, "Can't tell" | Built |
+| 4 Typed steps threaded to words; loose words visible | Trail (stated and checked steps), spine threads, coverage | Built |
+| 5 Interfaces with a built instance, mutation marks, junk lint, probes | `Sig` with concrete worlds; mutants (Idea C); `valid` and `possible` claims as probes; junk lint with the maths stand-ins | Partly built; junk lint in M5 |
+| 6 Lean as the single source of truth; logics as libraries; deletable modules | See the divergence below; routes and semantics are registries, each a deletable module | Built, with the divergence |
+| 7 One glossary entry per concept, with versions | Concepts carried across claims (Idea G) | Planned (M6) |
+| 8 Evidence shown as intensity, computed, never stored | Summary bar chips are computed from each run | Built |
+| 9 The residual as a typed object | `report.residual`: judged, cant-tell count, surviving readings with weights, bound searched, unresolved choice points with stars, evidence counts | Built (in the engine; shown in the summary bar) |
+| 10 Several projections of one model | Spine, formula, scenes, trail, residual, Lean panel | Built |
+
+**Adopted from the report in this round, each for a named obstacle.**
+
+- **Soft elimination** (O47, verdict noise). A reading's weight falls by the odds ratio
+  `fn: r = frac(epsilon, 1 - epsilon)` per contradicted verdict, from a uniform prior, with
+  `fn: epsilon = 0.05` unless the claim sets it. One slip no longer removes the right reading; the
+  summary bar shows the leading reading and its weight.
+- **"True but misleading"** (O23, implicature). A fourth answer: the scene makes the sentence true, but
+  it is an odd thing to say. It counts as true for every reading and is logged, so pragmatics never
+  rewrites truth conditions.
+- **Missing reading** (O24, test 5). When every proposed reading contradicts a verdict, the machine
+  stops asking and says so, and offers "Why not mine?" to add the reading.
+- **Judged scenes as a regression suite of meaning** (O28). Every run re-answers every judged scene
+  with every reading, and the Lean export re-proves each judged scene's answers with `decide`, so a
+  changed definition that changes a verdict is reported, not just a broken build.
+
+**One divergence, and why.** The report asks for Lean as the single source of truth with other logics
+as libraries inside it. Its own Lean traps say why the prototype does not: Lean has no mature model
+finder, and the machine's core move is finding separating worlds. So worlds are found by the
+machine's own finite engine, and every found world, judged scene and known-facts question is then
+confirmed by Lean's kernel (`decide`, in CI). Lean stays the checker of record for everything the
+engine claims to have found; "none found" claims are checked by the independent DRUP checker instead.
+The report's other Lean traps are handled as it suggests: beliefs and the liar go through a deep
+embedding route (M5), presupposition gets a gap value (three-valued route), and junk values are
+linted (M5).
+
+**The report's eleven tests.** Test 1 (separating worlds found fast and confirmed in Lean) runs on every
+example in CI. Test 5 (missing reading) is a unit test. Test 2 (questions needed) is reported by the
+benchmark (M6); the "Birds fly" test already checks at most two questions for each intended reading.
+Tests 6 and 7 (known failures; breadth of "every") are the M4 and M5 examples. Tests 3, 4, 8, 9, 10
+and 11 need people, large corpora or a Mathlib upgrade; they are designed in 4.8 and shipped as study
+mode, not run in the prototype.

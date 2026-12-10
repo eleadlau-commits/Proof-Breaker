@@ -156,6 +156,8 @@ function renderSummary() {
   $('#summary').replaceChildren(...[
     el('span', { class: 'chip', title: 'Words of the sentence with a thread, in the starred reading' }, `Coverage ${Math.round((st?.coverage.value ?? 0) * 100)}%`, el('span', { class: 'bar' }, el('i', { style: `width:${Math.round((st?.coverage.value ?? 0) * 100)}%` }))),
     el('span', { class: 'chip' }, `${live} of ${r.readings.length} readings live`),
+    r.residual && r.residual.judged ? el('span', { class: 'chip', title: `Soft weights from your ${r.residual.judged} verdict(s), allowing a slip rate of ${Math.round(r.residual.epsilon * 100)}% per verdict` },
+      r.residual.missing ? 'a reading may be missing' : `leading ${r.residual.leading} ${Math.round(r.residual.surviving[0].weight * 100)}%`) : null,
     el('span', { class: 'chip', title: 'How strong the evidence for the starred reading is' }, evidence),
     idle ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${idle} idle piece${idle === 1 ? '' : 's'}`) : null,
     r.errors.length ? el('span', { class: 'chip', style: 'color:var(--bad)' }, `${r.errors.length} compile problem${r.errors.length === 1 ? '' : 's'}`) : null].filter(Boolean));
@@ -333,6 +335,12 @@ function renderQuestion() {
   const q = S.report.question;
   const reading = S.report.readings.find((r) => r.id === S.reading);
   if (!q) { box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, 'No open questions'), el('div', { class: 'why' }, 'Every choice point is settled and every scene for the starred reading has a verdict. Use "Why not mine?" in the Properties panel to challenge it.'))); return; }
+  if (q.kind === 'missing') {
+    box.append(el('div', { class: 'ask glass' }, el('div', { class: 'q' }, 'No reading fits all your answers'),
+      el('div', { class: 'why' }, 'Each proposed reading contradicts at least one verdict. Either one answer was a slip (change it in the Scene panel), or the reading you mean was never proposed.'),
+      el('div', { class: 'answers' }, el('button', { class: 'primary', onclick: () => { S.tab = 'Properties'; renderTabs(); renderPanel(); } }, 'Why not mine? Add the reading you mean'))));
+    return;
+  }
   const view = viewOf(reading);
   const title = q.scene.kind === 'facts' ? VIEW_TEXT.facts.complete : (reading?.view === 'facts' ? VIEW_TEXT.situation.complete : view.complete);
   box.append(el('div', { class: 'ask glass' },
@@ -361,6 +369,7 @@ function answerButtons(scene) {
   return el('div', { class: 'answers' },
     el('button', { class: judged?.answer === 'counts' ? 'primary' : '', onclick: () => judge(scene, 'counts') }, yes),
     el('button', { class: judged?.answer === 'doesnt' ? 'primary' : '', onclick: () => judge(scene, 'doesnt') }, no),
+    scene.kind === 'facts' ? null : el('button', { class: judged?.answer === 'misleading' ? 'primary' : '', title: 'True, but an odd way to put it (counts for the truth of the sentence)', onclick: () => judge(scene, 'misleading') }, 'True but misleading'),
     el('button', { class: judged?.answer === 'cant' ? 'primary' : '', onclick: () => judge(scene, 'cant') }, "Can't tell"),
     judged ? el('span', { class: 'judged' }, `judged by ${judged.by}`) : null);
 }

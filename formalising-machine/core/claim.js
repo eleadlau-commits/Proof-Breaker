@@ -11,7 +11,7 @@ import { reasons, pieceName } from './pieces.js';
 import { ROUTES, rankRoutes, routeById, VIEWS } from './routes.js';
 import { proposeSlots } from './context.js';
 import { semanticsFor } from './semantics.js';
-import './facts.js';
+import { describeFacts } from './facts.js';
 
 export const FORMAT = 'ufm/1';
 export const STOP_WORDS = new Set(['the', 'a', 'an', ',', '.', ';', ':', '!', '?']);
@@ -82,7 +82,7 @@ function sceneOut(scene, vocab, readings, sem, ctx = []) {
   for (const r of readings) if (r.ast) answers[r.id] = sem.answer(r.ast, scene, vocab, r, ctx);
   const out = { kind: scene.kind, sizes: scene.sizes, answers };
   if (scene.world) { out.world = worldToJSON(scene.world); out.description = describe(scene.world, vocab); }
-  if (scene.kind === 'facts') { out.facts = serialisePreds(scene.facts); out.fixed = scene.fixed; out.conclusion = scene.conclusion; out.description = scene.description; }
+  if (scene.kind === 'facts') { out.facts = serialisePreds(scene.facts); out.fixed = scene.fixed; out.conclusion = scene.conclusion; out.description = scene.description || describeFacts(scene, vocab); }
   return out;
 }
 
@@ -113,7 +113,8 @@ export function applyVerdicts(compiled, verdicts, sem, ctx = []) {
       if (!r.ast) continue;
       const a = sem.answer(r.ast, scene, compiled.vocab, r, ctx);
       if (a === null || a === undefined) continue;
-      const want = v.answer === 'counts';
+      // "Misleading" means true but an odd thing to say (an implicature, not the truth condition).
+      const want = v.answer === 'counts' || v.answer === 'misleading';
       (a === want ? status[r.id].agrees : status[r.id].contradicted).push(v.id);
     }
   }
@@ -220,8 +221,17 @@ export function runClaim(claim, opts = {}) {
     return { ...s, by: s.by || 'proposer', mark: checks.length && checks.every((x) => x.ok) ? 'checked' : 'stated', checks, flagged };
   });
 
+  // Judged scenes, re-answered by every reading on every run (the regression suite of meaning).
+  const verdictScenes = (claim.verdicts || []).map((v) => ({ id: v.id, by: v.by, answer: v.answer,
+    scene: sceneOut(v.scene.world ? { ...v.scene, world: worldFromJSON(v.scene.world) } : v.scene, vocab, readings, sem, ctx) }));
+
+  // The residual: what the verdicts leave standing, with soft weights, and what is still open.
+  const residual = makeResidual(claim, compiled, verdictStatus, choiceOut, statedOut, bound);
+  if (residual.missing) step({ kind: 'missing', title: 'No proposed reading fits every verdict', why: `Each reading contradicts at least one of your ${residual.judged} verdicts. Either a verdict was a slip, or the reading you mean was never proposed: use "Why not mine?" to add it.` });
+
   // Next question.
-  const question = nextQuestion(choiceOut, readingOut, pieceOut, claim.verdicts || [], claim, compiled);
+  const question = residual.missing ? { kind: 'missing', why: 'Each proposed reading contradicts at least one of your answers.', scene: null }
+    : nextQuestion(choiceOut, readingOut, pieceOut, claim.verdicts || [], claim, compiled);
 
   step({ kind: 'time', title: `Run took ${Date.now() - t0} ms`, why: `Bound: ${bound} of each sort unless the claim fixes a size.` });
 
@@ -229,7 +239,7 @@ export function runClaim(claim, opts = {}) {
     format: FORMAT, id: claim.id, text: claim.text, words: claim.words || [], errors: compiled.errors,
     vocab, routesRanked: ranked, semantics: sem.id,
     readings: readingOut, pieces: pieceOut, choices: choiceOut, context: contextOut,
-    verdicts: (claim.verdicts || []).map((v) => ({ ...v })), verdictStatus,
+    verdicts: (claim.verdicts || []).map((v) => ({ ...v })), verdictStatus, residual, verdictScenes,
     trail: [...statedOut, ...trail], question, bound,
   };
 }
@@ -350,6 +360,27 @@ export function nextQuestion(choices, readingsOut, pieces, verdicts, claim, comp
     if (p.scene && fresh(p.scene)) return { kind: 'piece', reading: starred.id, piece: p.piece, scene: p.scene, why: `The scene that shows why "${p.name}" is there.` };
   }
   return null;
+}
+
+// Soft elimination: a verdict can be a slip (rate epsilon), so a reading's weight falls by the odds
+// ratio r = epsilon / (1 - epsilon) for each verdict it contradicts, from a uniform prior.
+export function makeResidual(claim, compiled, verdictStatus, choiceOut, statedOut, bound) {
+  const eps = claim.epsilon ?? 0.05;
+  const r = eps / (1 - eps);
+  const rs = compiled.readings.filter((x) => x.ast);
+  const raw = rs.map((x) => r ** verdictStatus[x.id].contradicted.length);
+  const total = raw.reduce((a, b) => a + b, 0) || 1;
+  const surviving = rs.map((x, i) => ({ id: x.id, weight: raw[i] / total, contradicts: verdictStatus[x.id].contradicted.length, agrees: verdictStatus[x.id].agrees.length }))
+    .sort((a, b) => b.weight - a.weight);
+  const judged = (claim.verdicts || []).filter((v) => v.answer !== 'cant').length;
+  return {
+    epsilon: eps, judged, cantTell: (claim.verdicts || []).length - judged,
+    surviving, leading: surviving[0]?.id ?? null,
+    missing: judged > 0 && surviving.every((x) => x.contradicts > 0),
+    searched: { bound },
+    unresolved: choiceOut.filter((c) => !c.settled).map((c) => ({ id: c.id, star: c.star })),
+    evidence: { checked: statedOut.filter((x) => x.mark === 'checked').length, stated: statedOut.filter((x) => x.mark !== 'checked').length, flagged: statedOut.filter((x) => x.flagged).length },
+  };
 }
 
 export function starredReading(claim, readingsOut) {

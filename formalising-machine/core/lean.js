@@ -291,7 +291,7 @@ export function exportLean(claim, report, compiled) {
       const cp = vocab.predicates.find((p) => p.name === sc.conclusion.pred);
       const aArgs = varying.map((p) => `a_${ident(p.name)}.val`).join(' ');
       const aBind = varying.map((p) => `∀ a_${ident(p.name)} : Fin ${2 ** bitsOf(p)},`).join(' ');
-      const conc = (M) => `${sc.conclusion.value === false ? '¬ ' : ''}(${M}).${ident(cp.name)} ${sc.conclusion.args.map((e, i) => `⟨${e}, by decide⟩`).join(' ')}`;
+      const conc = (M) => `${sc.conclusion.value === false ? '¬ ' : ''}(${M}).${ident(cp.name)} ${sc.conclusion.args.map((e, i) => `(⟨${e}, by decide⟩ : Fin ${sizes[cp.args[i]]})`).join(' ')}`;
       for (const r of compiled.readings) {
         if (!r.ast || !(r.id in (sc.answers || {}))) continue;
         const ans = sc.answers[r.id];
@@ -348,6 +348,7 @@ export function collectFacts(report) {
   for (const r of report.readings) { add(r.holds); add(r.fails); }
   for (const c of report.choices) { for (const s of c.splits) add(s.scene); if (c.best) add(c.best.scene); }
   for (const ps of Object.values(report.pieces || {})) for (const p of ps) add(p.scene);
+  for (const v of report.verdictScenes || []) add(v.scene);
   return [...seen.values()];
 }
 
@@ -362,5 +363,7 @@ export function collectWorlds(report) {
   for (const r of report.readings) { add(r.holds, `a world where reading ${r.id} holds`); add(r.fails, `a world where reading ${r.id} fails`); }
   for (const c of report.choices) { for (const s of c.splits) add(s.scene, `splits ${s.a} from ${s.b}`); if (c.best) add(c.best.scene, `the best question for ${c.id}`); }
   for (const [rid, ps] of Object.entries(report.pieces || {})) for (const p of ps) { add(p.scene, `reason for "${p.name}" in reading ${rid}`); if (p.pair) add(p.pair.scene, `minimal-pair partner for "${p.name}" in reading ${rid}`); }
+  // Judged scenes are the regression suite of meaning: re-checked in Lean on every export.
+  for (const v of report.verdictScenes || []) add(v.scene, `judged by ${v.by || 'you'}: ${v.answer}`);
   return [...seen.values()];
 }
