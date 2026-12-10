@@ -1,0 +1,442 @@
+{
+  "format": "ufm/1",
+  "id": "s08",
+  "text": "Dogs bark at strangers.",
+  "domain": "everyday",
+  "words": [
+    "Dogs",
+    "bark",
+    "at",
+    "strangers",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "default",
+      "counting",
+      "classical"
+    ],
+    "skipped": [
+      {
+        "route": "temporal",
+        "why": "Generic present (a habit), not a comparison between times; the habit is captured by quantifying over the strangers a dog meets."
+      },
+      {
+        "route": "modal",
+        "why": "No modal word; a pure 'dogs can bark at strangers' capacity reading would make the sentence nearly empty (any dog can bark), so it is folded into the weakest habit reading rather than given its own route."
+      },
+      {
+        "route": "deontic",
+        "why": "Not a rule about what dogs should do."
+      },
+      {
+        "route": "deontic-dyadic",
+        "why": "No obligation or breach."
+      },
+      {
+        "route": "degree",
+        "why": "No gradable adjective."
+      },
+      {
+        "route": "probability",
+        "why": "No likelihood word; 'most' already covers the 'usually' strength."
+      },
+      {
+        "route": "counterfactual",
+        "why": "No 'if ... had'."
+      },
+      {
+        "route": "causal",
+        "why": "No cause word."
+      },
+      {
+        "route": "causal-population",
+        "why": "Not 'X causes Y'; being a stranger is not claimed to cause barking, only to be met with it."
+      },
+      {
+        "route": "epistemic",
+        "why": "No knowledge or belief verb."
+      },
+      {
+        "route": "taste",
+        "why": "No evaluative word."
+      },
+      {
+        "route": "plural",
+        "why": "Each dog barks on its own; no collective action of dogs."
+      },
+      {
+        "route": "indexical",
+        "why": "No I/you/here/now."
+      },
+      {
+        "route": "imperative",
+        "why": "A statement, not 'Bark at strangers!'."
+      },
+      {
+        "route": "question",
+        "why": "Ends with a full stop."
+      },
+      {
+        "route": "performative",
+        "why": "Describes, does not perform."
+      },
+      {
+        "route": "metaphor",
+        "why": "Literal."
+      },
+      {
+        "route": "self-reference",
+        "why": "Does not mention itself."
+      },
+      {
+        "route": "maths",
+        "why": "No numbers or sets."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Dog",
+        "gloss": "dog",
+        "names": [
+          "Rex",
+          "Fido",
+          "Bella"
+        ],
+        "size": [
+          1,
+          3
+        ]
+      },
+      {
+        "name": "Stranger",
+        "gloss": "stranger",
+        "names": [
+          "Sam",
+          "Tess",
+          "Uma"
+        ],
+        "size": [
+          1,
+          3
+        ]
+      }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "barksAt",
+        "args": [
+          "Dog",
+          "Stranger"
+        ],
+        "say": "{0} barks at {1}",
+        "sayNot": "{0} does not bark at {1}",
+        "gloss": "dog d barks at person p",
+        "short": "barks at"
+      },
+      {
+        "name": "ab",
+        "args": [
+          "Dog"
+        ],
+        "say": "{0} is an exception among dogs",
+        "sayNot": "{0} is an ordinary dog",
+        "gloss": "d is abnormal for the generic",
+        "short": "exception",
+        "hidden": true
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "comparison-class",
+      "text": "'strangers' are the people the dogs do not know who come their way; the Stranger sort is those people, taken as strangers to every dog in the scene.",
+      "status": "assumed",
+      "why": "A stranger is always a stranger to someone; letting the same people be strangers to all the dogs keeps scenes small (a per-dog 'is a stranger to' relation made runs take over a minute) and changes no verdict about how many strangers a dog barks at. No formula: it fixes what the sort means."
+    }
+  ],
+  "bridges": [],
+  "choices": [
+    {
+      "id": "subject",
+      "at": [
+        0
+      ],
+      "title": "If a few dogs never bark at strangers, is the sentence still true?",
+      "options": [
+        {
+          "id": "default",
+          "label": "Yes, it says what dogs normally do; quiet dogs are exceptions"
+        },
+        {
+          "id": "most",
+          "label": "Yes, as long as most dogs do"
+        },
+        {
+          "id": "all",
+          "label": "No, every dog must do it"
+        }
+      ],
+      "star": "default",
+      "why": "A bare plural subject with a present-tense verb is a generic, which tolerates exceptions ('Dogs bark at strangers' is not refuted by one quiet dog); the 'most' and 'every' strengths are kept since the person may hold the claim to a count."
+    },
+    {
+      "id": "habit",
+      "at": [
+        1,
+        2,
+        3
+      ],
+      "title": "Does a dog that lets an occasional stranger pass in silence still 'bark at strangers'?",
+      "options": [
+        {
+          "id": "usually",
+          "label": "Yes, it is enough that it barks at most strangers"
+        },
+        {
+          "id": "always",
+          "label": "No, it barks at every stranger"
+        }
+      ],
+      "star": "usually",
+      "why": "A habitual 'barks at strangers' describes what the dog usually does, which allows exceptions; the strict 'every stranger' is kept."
+    }
+  ],
+  "readings": [
+    {
+      "id": "A",
+      "choices": {
+        "subject": "default",
+        "habit": "usually"
+      },
+      "route": "default",
+      "formula": "forall@0 d:Dog@0. ~ab(d) -> most@1 s:Stranger@3. barksAt@1-2(d, s)",
+      "gloss": "Normally a dog (one that is not an exception) barks at most strangers.",
+      "minimise": [
+        "ab"
+      ],
+      "fixed": [
+        "ab"
+      ]
+    },
+    {
+      "id": "B",
+      "choices": {
+        "subject": "default",
+        "habit": "always"
+      },
+      "route": "default",
+      "formula": "forall@0 d:Dog@0. ~ab(d) -> forall@1 s:Stranger@3. barksAt@1-2(d, s)",
+      "gloss": "Normally a dog (one that is not an exception) barks at every stranger.",
+      "minimise": [
+        "ab"
+      ],
+      "fixed": [
+        "ab"
+      ]
+    },
+    {
+      "id": "C",
+      "choices": {
+        "subject": "most",
+        "habit": "usually"
+      },
+      "route": "counting",
+      "formula": "most@0 d:Dog@0. most@1 s:Stranger@3. barksAt@1-2(d, s)",
+      "gloss": "Most dogs barks at most strangers."
+    },
+    {
+      "id": "D",
+      "choices": {
+        "subject": "most",
+        "habit": "always"
+      },
+      "route": "counting",
+      "formula": "most@0 d:Dog@0. forall@1 s:Stranger@3. barksAt@1-2(d, s)",
+      "gloss": "Most dogs barks at every stranger."
+    },
+    {
+      "id": "E",
+      "choices": {
+        "subject": "all",
+        "habit": "usually"
+      },
+      "route": "classical",
+      "formula": "forall@0 d:Dog@0. most@1 s:Stranger@3. barksAt@1-2(d, s)",
+      "gloss": "Every dog barks at most strangers."
+    },
+    {
+      "id": "F",
+      "choices": {
+        "subject": "all",
+        "habit": "always"
+      },
+      "route": "classical",
+      "formula": "forall@0 d:Dog@0. forall@1 s:Stranger@3. barksAt@1-2(d, s)",
+      "gloss": "Every dog barks at every stranger."
+    }
+  ],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The generic as one proposition",
+      "why": "At depth 0 it is 'barking at strangers is typical of dogs'. The bare plurals 'Dogs' and 'strangers' give it structure over dogs and people.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "'bark at' and 'stranger' as relations",
+      "why": "'bark at' relates a dog and a person; 'stranger' is relative to the dog (c1).",
+      "alternatives": [
+        {
+          "option": "a two-place 'p is a stranger to d' over all people",
+          "whyNot": "More faithful to the relativity of 'stranger' but made scenes too large to search in time; c1 records the simplification."
+        }
+      ],
+      "refs": {
+        "words": [
+          1,
+          2,
+          3
+        ],
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "ambiguity",
+      "title": "How many dogs",
+      "why": "Default, most and every differ on scenes with quiet dogs; every implies most.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "C",
+          "b": "E"
+        },
+        {
+          "type": "implies",
+          "a": "E",
+          "b": "C"
+        },
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "E"
+        }
+      ],
+      "refs": {
+        "words": [
+          0
+        ],
+        "readings": [
+          "A",
+          "C",
+          "E"
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "How many strangers",
+      "why": "Barking at every stranger implies barking at most of them; they differ on a dog that lets one stranger pass.",
+      "claims": [
+        {
+          "type": "implies",
+          "a": "F",
+          "b": "E"
+        },
+        {
+          "type": "differs",
+          "a": "E",
+          "b": "F"
+        }
+      ],
+      "refs": {
+        "words": [
+          1,
+          2,
+          3
+        ],
+        "readings": [
+          "E",
+          "F"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "star",
+      "title": "Star A",
+      "why": "Generic default over dogs and a habit over strangers, both tolerating exceptions, as bare plurals and habitual present do.",
+      "refs": {
+        "readings": [
+          "A"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "context",
+      "title": "Who the strangers are",
+      "why": "c1 only fixes the Stranger sort (never empty, so no habit holds vacuously).",
+      "refs": {
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t6b",
+      "kind": "concept",
+      "title": "Default readings are refuted only by what they conclude",
+      "why": "In a default reading the exceptions are chosen as few as possible after the facts, so a scene with a silent dog never makes it false (that dog becomes an exception); it shows up in 'nothing else is known' questions (the readings fix only which dogs are exceptions), where it concludes that an ordinary dog barks at strangers. This is why the machine reports A and B as never false in a scene and their pieces as idle there: that is what tolerating exceptions means, not a mistake.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "B"
+        }
+      ],
+      "refs": {
+        "readings": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "t7",
+      "kind": "finiteness",
+      "title": "Three dogs and three strangers",
+      "why": "Three dogs (so that most and all differ) and three strangers (so that most and every differ) are the smallest sizes that separate the readings.",
+      "claims": [
+        {
+          "type": "possible",
+          "reading": "A"
+        },
+        {
+          "type": "possible",
+          "reading": "F"
+        }
+      ]
+    }
+  ],
+  "verdicts": []
+}

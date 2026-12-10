@@ -1,0 +1,433 @@
+{
+  "format": "ufm/1",
+  "id": "s09",
+  "text": "Most of the apples in the basket are ripe.",
+  "domain": "everyday",
+  "words": [
+    "Most",
+    "of",
+    "the",
+    "apples",
+    "in",
+    "the",
+    "basket",
+    "are",
+    "ripe",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "counting",
+      "degree"
+    ],
+    "skipped": [
+      {
+        "route": "classical",
+        "why": "Used underneath; 'most' needs the counting route."
+      },
+      {
+        "route": "temporal",
+        "why": "Present state; no comparison between times (ripening over time is not talked about)."
+      },
+      {
+        "route": "modal",
+        "why": "No modal word."
+      },
+      {
+        "route": "deontic",
+        "why": "Not a rule."
+      },
+      {
+        "route": "deontic-dyadic",
+        "why": "No obligation or breach."
+      },
+      {
+        "route": "default",
+        "why": "'Most' is an explicit quantity, not a bare-plural generic."
+      },
+      {
+        "route": "probability",
+        "why": "No likelihood word; 'most' is about the apples actually in the basket, not chances."
+      },
+      {
+        "route": "counterfactual",
+        "why": "No 'if ... had'."
+      },
+      {
+        "route": "causal",
+        "why": "No cause word."
+      },
+      {
+        "route": "causal-population",
+        "why": "No causal claim."
+      },
+      {
+        "route": "epistemic",
+        "why": "No knowledge or belief verb."
+      },
+      {
+        "route": "taste",
+        "why": "'ripe' is a state of the fruit that can be checked, not a matter of taste."
+      },
+      {
+        "route": "plural",
+        "why": "'are ripe' is true of each apple separately (distributive); there is no collective reading."
+      },
+      {
+        "route": "indexical",
+        "why": "No I/you/here/now; 'the basket' is a definite description of a contextually given basket."
+      },
+      {
+        "route": "imperative",
+        "why": "A statement."
+      },
+      {
+        "route": "question",
+        "why": "Ends with a full stop."
+      },
+      {
+        "route": "performative",
+        "why": "Describes, does not perform."
+      },
+      {
+        "route": "metaphor",
+        "why": "Literal."
+      },
+      {
+        "route": "self-reference",
+        "why": "Does not mention itself."
+      },
+      {
+        "route": "maths",
+        "why": "'most' is a proportion handled by the counting route; no further arithmetic."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Apple",
+        "gloss": "apple",
+        "names": [
+          "apple 1",
+          "apple 2",
+          "apple 3",
+          "apple 4"
+        ],
+        "size": [
+          1,
+          4
+        ]
+      },
+      {
+        "name": "Stage",
+        "gloss": "stage of ripeness",
+        "plural": "stages of ripeness",
+        "ordered": true,
+        "names": [
+          "unripe",
+          "ripe",
+          "overripe"
+        ],
+        "size": [
+          3,
+          3
+        ]
+      }
+    ],
+    "constants": [
+      {
+        "name": "ripeMark",
+        "sort": "Stage",
+        "say": "ripe"
+      },
+      {
+        "name": "unripeMark",
+        "sort": "Stage",
+        "say": "unripe"
+      },
+      {
+        "name": "overMark",
+        "sort": "Stage",
+        "say": "overripe"
+      }
+    ],
+    "functions": [
+      {
+        "name": "stage",
+        "args": [
+          "Apple"
+        ],
+        "result": "Stage",
+        "say": "{0} is at the stage {1}",
+        "short": "stage"
+      }
+    ],
+    "predicates": [
+      {
+        "name": "inBasket",
+        "args": [
+          "Apple"
+        ],
+        "say": "{0} is in the basket",
+        "sayNot": "{0} is not in the basket",
+        "gloss": "apple a is in the basket",
+        "short": "in basket"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "comparison-class",
+      "text": "Ripeness runs from unripe through ripe to overripe; 'ripe' is the middle stage.",
+      "formula": "unripeMark < ripeMark & ripeMark < overMark",
+      "status": "assumed",
+      "why": "The standard for 'ripe' apples is ready to eat; the ordered sort of three stages with the cut at 'ripe' stands for the ripeness scale."
+    },
+    {
+      "id": "c2",
+      "slot": "existential-import",
+      "text": "There are apples in the basket.",
+      "formula": "exists a:Apple. inBasket(a)",
+      "status": "assumed",
+      "why": "'the apples in the basket' presupposes some; with none, 'most' would be decided by a convention, not by the apples."
+    }
+  ],
+  "bridges": [],
+  "choices": [
+    {
+      "id": "most",
+      "at": [
+        0,
+        1
+      ],
+      "title": "If 2 of the 3 apples in the basket are ripe, is that 'most'?",
+      "options": [
+        {
+          "id": "half",
+          "label": "Yes, more than half is enough"
+        },
+        {
+          "id": "large",
+          "label": "No, it takes a clear majority (about three quarters)"
+        }
+      ],
+      "star": "half",
+      "why": "'Most' is standardly 'more than half' (its truth conditions in semantics), but speakers often reserve it for a clear majority; kept so the person can judge the 2-of-3 case."
+    },
+    {
+      "id": "over",
+      "at": [
+        7,
+        8
+      ],
+      "title": "Does an overripe apple count as ripe?",
+      "options": [
+        {
+          "id": "atleast",
+          "label": "Yes, overripe apples are ripe too (riper than needed)"
+        },
+        {
+          "id": "exactly",
+          "label": "No, overripe apples are past being ripe"
+        }
+      ],
+      "star": "atleast",
+      "why": "'ripe' is a minimum-standard adjective (an apple at or past the ripe stage is ripe; 'overripe' means too ripe, not unripe); the bounded reading is kept because in a fruit basket 'ripe' often means 'ready to eat, not gone off'."
+    }
+  ],
+  "readings": [
+    {
+      "id": "A",
+      "choices": {
+        "most": "half",
+        "over": "atleast"
+      },
+      "route": "degree",
+      "formula": "most@0-1 a:Apple@3 [inBasket@4-6(a)]. ripeMark <=@7-8 stage(a)",
+      "gloss": "More than half of the apples in the basket are ripe or riper (overripe apples count)."
+    },
+    {
+      "id": "B",
+      "choices": {
+        "most": "half",
+        "over": "exactly"
+      },
+      "route": "counting",
+      "formula": "most@0-1 a:Apple@3 [inBasket@4-6(a)]. stage(a) =@7-8 ripeMark",
+      "gloss": "More than half of the apples in the basket are ripe and not overripe."
+    },
+    {
+      "id": "C",
+      "choices": {
+        "most": "large",
+        "over": "atleast"
+      },
+      "route": "degree",
+      "formula": "share@0-1 0.75 a:Apple@3 [inBasket@4-6(a)]. ripeMark <=@7-8 stage(a)",
+      "gloss": "At least three quarters of the apples in the basket are ripe or riper (overripe apples count)."
+    },
+    {
+      "id": "D",
+      "choices": {
+        "most": "large",
+        "over": "exactly"
+      },
+      "route": "counting",
+      "formula": "share@0-1 0.75 a:Apple@3 [inBasket@4-6(a)]. stage(a) =@7-8 ripeMark",
+      "gloss": "At least three quarters of the apples in the basket are ripe and not overripe."
+    }
+  ],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The statement as one proposition",
+      "why": "At depth 0 it is 'the basket's apples are mostly ripe'. 'Most', 'in the basket' and 'ripe' give it structure over apples and stages of ripeness.",
+      "refs": {
+        "words": [
+          0,
+          3,
+          6,
+          8
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "'in the basket' restricts the apples",
+      "why": "'of the apples in the basket' is a partitive over the apples that are in the basket; the restrictor keeps apples outside it out of the count.",
+      "refs": {
+        "words": [
+          1,
+          3,
+          4,
+          6
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "concept",
+      "title": "'ripe' as a stage on a scale",
+      "why": "Ripeness is gradable ('riper', 'overripe'); each apple has a stage on an ordered scale and 'ripe' is a cut-off on it (c1).",
+      "alternatives": [
+        {
+          "option": "ripe as a plain yes/no property",
+          "whyNot": "Loses the overripe question, which changes verdicts."
+        }
+      ],
+      "refs": {
+        "words": [
+          7,
+          8
+        ],
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "How many is 'most'",
+      "why": "More than half and three quarters differ on 2 of 3 apples; the large-majority reading implies the more-than-half one.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "C"
+        },
+        {
+          "type": "implies",
+          "a": "C",
+          "b": "A"
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          1
+        ],
+        "readings": [
+          "A",
+          "C"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "ambiguity",
+      "title": "Overripe apples",
+      "why": "Counting overripe apples as ripe changes the count when some apples are overripe; the bounded reading implies the at-least one.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "B"
+        },
+        {
+          "type": "implies",
+          "a": "B",
+          "b": "A"
+        }
+      ],
+      "refs": {
+        "words": [
+          8
+        ],
+        "readings": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "star",
+      "title": "Star A",
+      "why": "More than half, overripe counts as ripe: the standard semantics of 'most' and of a minimum-standard adjective.",
+      "refs": {
+        "readings": [
+          "A"
+        ]
+      }
+    },
+    {
+      "id": "t7",
+      "kind": "context",
+      "title": "Presupposed apples",
+      "why": "c2 states the presupposition of 'the apples in the basket'. Dropping it changes no checked conclusion, because with an empty basket every reading is already false ('most' of nothing fails), so it is not load-bearing; it is kept because it is what the definite 'the apples' presupposes and it keeps empty-basket scenes away from the person.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c2"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c2"
+        ]
+      }
+    },
+    {
+      "id": "t8",
+      "kind": "finiteness",
+      "title": "Four apples",
+      "why": "Three apples in the basket already separate 'more than half' (2 of 3) from 'three quarters'; a fourth allows an apple outside the basket.",
+      "claims": [
+        {
+          "type": "possible",
+          "reading": "A"
+        },
+        {
+          "type": "possible",
+          "reading": "D"
+        }
+      ]
+    }
+  ],
+  "verdicts": []
+}

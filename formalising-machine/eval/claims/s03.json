@@ -1,0 +1,83 @@
+{
+  "format": "ufm/1",
+  "id": "s03",
+  "text": "Employees must not use company cars except for work trips.",
+  "domain": "law",
+  "words": ["Employees", "must", "not", "use", "company", "cars", "except", "for", "work", "trips", "."],
+  "routes": {
+    "filled": ["deontic"],
+    "skipped": [
+      { "route": "classical", "why": "Used underneath: each reading is a classical formula over car uses with an 'allowed' predicate." },
+      { "route": "counting", "why": "No proportion or number." },
+      { "route": "temporal", "why": "A standing rule; no comparison between times." },
+      { "route": "modal", "why": "'must' here is a rule for employees, not a statement about what is necessarily the case." },
+      { "route": "deontic-dyadic", "why": "Nothing is said about what is owed after a breach." },
+      { "route": "default", "why": "The bare plural 'Employees' in a workplace rule addresses every employee; the only exception is the one the rule states with 'except'." },
+      { "route": "degree", "why": "No gradable adjective." },
+      { "route": "probability", "why": "No likelihood word." },
+      { "route": "counterfactual", "why": "No 'if ... had'." },
+      { "route": "causal", "why": "No cause word." },
+      { "route": "causal-population", "why": "No general causal claim." },
+      { "route": "epistemic", "why": "No knowledge or belief verb." },
+      { "route": "taste", "why": "No evaluative word." },
+      { "route": "plural", "why": "Each employee's use of a car is judged on its own; nothing is done together." },
+      { "route": "indexical", "why": "No I/you/here/now." },
+      { "route": "imperative", "why": "Third-person rule, not a bare verb first; its force is captured by the deontic route." },
+      { "route": "question", "why": "Ends with a full stop." },
+      { "route": "performative", "why": "No 'hereby' or first person." },
+      { "route": "metaphor", "why": "Literal." },
+      { "route": "self-reference", "why": "Does not mention itself." },
+      { "route": "maths", "why": "No numbers or sets." }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      { "name": "Trip", "gloss": "trip", "plural": "trips", "names": ["trip 1", "trip 2", "trip 3"], "size": [1, 3] }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": [
+      { "name": "allowed", "args": ["Trip"], "say": "employees may use company cars for {0}", "sayNot": "employees must not use company cars for {0}", "gloss": "employees may use company cars this way", "short": "allowed" },
+      { "name": "workTrip", "args": ["Trip"], "say": "{0} is a work trip", "sayNot": "{0} is not a work trip", "gloss": "the use is a trip made for the job (e.g. to a client or another site)", "short": "work trip" },
+      { "name": "commute", "args": ["Trip"], "say": "{0} is one of the commuting trips between home and work", "sayNot": "{0} is not a commuting trip", "gloss": "the use is the daily commute", "short": "commute" }
+    ]
+  },
+  "context": [
+    { "id": "c1", "slot": "domain", "text": "The rule covers uses of the company's cars by its employees; uses are judged one at a time.", "status": "assumed", "why": "The Trip sort stands for the trips an employee could use a company car for; no formula, kept because it tells the person what the scenes show." }
+  ],
+  "bridges": [],
+  "choices": [
+    { "id": "except", "at": [6, 7], "title": "Is an employee who takes a company car on a work trip thereby allowed to do so?",
+      "options": [ { "id": "grants", "label": "Yes, work trips are allowed" }, { "id": "silent", "label": "The rule only forbids the other uses; whether work trips are allowed is left to other rules" } ],
+      "star": "grants",
+      "why": "'Except' marks the work-trip uses as the ones the ban does not cover, and a workplace rule that carves out an exception is read as allowing it (otherwise naming it would be pointless); the silent reading is the strict logical content and is kept." },
+    { "id": "sense", "at": [8, 9], "title": "Does driving between home and work count as a work trip?",
+      "options": [ { "id": "narrow", "label": "No, only trips made for the job itself" }, { "id": "wide", "label": "Yes, commuting counts too" } ],
+      "star": "narrow",
+      "why": "In workplace usage a 'work trip' is a trip made for the job (business trip); commuting is usually treated separately, but 'trips for work' can loosely include it, so it is kept." }
+  ],
+  "readings": [
+    { "id": "A", "choices": { "except": "grants", "sense": "narrow" }, "route": "deontic",
+      "formula": "forall u:Trip@0+3-5. allowed@0+3-5(u) <->@1+2+6+7 workTrip@8-9(u)",
+      "gloss": "A use of a company car is allowed exactly when it is for a work trip; commuting is not a work trip." },
+    { "id": "B", "choices": { "except": "silent", "sense": "narrow" }, "route": "deontic",
+      "formula": "forall u:Trip@0+3-5. ~@2 workTrip@8-9(u) ->@6+7 ~@1 allowed@0+3-5(u)",
+      "gloss": "Any use of a company car that is not for a work trip is forbidden; the rule does not itself say work trips are allowed." },
+    { "id": "C", "choices": { "except": "grants", "sense": "wide" }, "route": "deontic",
+      "formula": "forall u:Trip@0+3-5. allowed@0+3-5(u) <->@1+2+6+7 (workTrip@8-9(u) | commute@8-9(u))",
+      "gloss": "A use of a company car is allowed exactly when it is for a work trip or for driving between home and work." },
+    { "id": "D", "choices": { "except": "silent", "sense": "wide" }, "route": "deontic",
+      "formula": "forall u:Trip@0+3-5. ~@2 (workTrip@8-9(u) | commute@8-9(u)) ->@6+7 ~@1 allowed@0+3-5(u)",
+      "gloss": "Any use of a company car that is neither a work trip nor commuting is forbidden; whether those are allowed is left open." }
+  ],
+  "trail": [
+    { "id": "t1", "kind": "depth0", "title": "The rule as one proposition", "why": "At depth 0 it is 'the company-car rule holds'. 'must not', 'except' and 'work trips' give it structure over individual uses, so we go deeper.", "refs": { "words": [0, 1, 2, 3, 4, 5] } },
+    { "id": "t2", "kind": "concept", "title": "'must not use' as 'is not allowed' on each use", "why": "A prohibition in a workplace rule says the forbidden uses are not allowed; modelled with an 'allowed' predicate on uses of company cars by employees.", "alternatives": [ { "option": "'must not' as 'not required'", "whyNot": "In English 'must not' always forbids; 'need not' would be the not-required sense." } ], "refs": { "words": [1, 2, 3] } },
+    { "id": "t3", "kind": "ambiguity", "title": "Does the exception give permission?", "why": "'Except' can mark only where the ban stops, or also grant permission there; the two differ on a scene with a forbidden work trip.", "claims": [ { "type": "differs", "a": "A", "b": "B" }, { "type": "implies", "a": "A", "b": "B" }, { "type": "implies", "a": "C", "b": "D" } ], "refs": { "words": [6, 7], "readings": ["A", "B"] } },
+    { "id": "t4", "kind": "ambiguity", "title": "What is a work trip?", "why": "Whether commuting falls under 'work trips' changes what is allowed or forbidden on a commuting scene.", "claims": [ { "type": "differs", "a": "A", "b": "C" }, { "type": "implies", "a": "B", "b": "D" }, { "type": "differs", "a": "B", "b": "D" } ], "refs": { "words": [8, 9], "readings": ["A", "C", "B", "D"] } },
+    { "id": "t5", "kind": "star", "title": "Star A", "why": "Exception read as permission (the point of naming it), work trip in the usual business sense; both alternatives stay as readings.", "refs": { "readings": ["A"] } },
+    { "id": "t6", "kind": "context", "title": "What the scenes show", "why": "c1 only fixes the sort; it has no formula.", "refs": { "context": ["c1"] } },
+    { "id": "t7", "kind": "finiteness", "title": "Three trips are enough", "why": "A work trip, a commute and a private trip are the three kinds of trip that separate the readings.", "claims": [ { "type": "possible", "reading": "A" }, { "type": "possible", "reading": "D" } ] }
+  ],
+  "verdicts": []
+}

@@ -49,7 +49,9 @@ export function exportLean(claim, report, compiled) {
   // uses them takes one bit mask per hidden predicate, and "can this happen" asks for some mask.
   const hidden = new Set(vocab.predicates.filter((p) => p.hidden).map((p) => p.name));
   for (const r of compiled.readings) for (const p of r.minimise || []) hidden.add(p);
-  const finite = usesCounting(asts) || hidden.size > 0;
+  // Finite mode (sizes nS, things Fin nS, a decidability field per predicate) also when there are
+  // definitions or an order: instance search for deeply nested definitions over abstract types fails.
+  const finite = usesCounting(asts) || hidden.size > 0 || vocab.predicates.some((p) => p.def) || vocab.sorts.some((so) => so.ordered);
   const ns = `Claim_${camel(claim.id)}`;
   const words = claim.words || [];
   const wordText = (at) => (at && at.length ? `"${[...new Set(at)].sort((a, b) => a - b).map((w) => words[w]).join(' ')}"` : '(no words: added)');
@@ -70,7 +72,7 @@ export function exportLean(claim, report, compiled) {
   L(`    ${claim.text}`);
   L(`  Core Lean 4 only. Every reading is a Prop over a signature \`Sig\`; every world the machine found`);
   L(`  is a concrete \`Sig\` with theorems proved by \`decide\`, so Lean's kernel re-checks each one.`);
-  if (finite) L(`  The claim ${hidden.size ? 'minimises exceptions' : 'counts'}, so every sort is finite here (things are \`Fin n\`): trail step "finiteness".`);
+  if (finite) L(`  Every sort is finite here (things are \`Fin n\`), because the claim ${usesCounting(asts) ? 'counts' : hidden.size ? 'minimises exceptions' : 'has definitions or an order whose decisions need finite types'}.`);
   if (hidden.size) L(`  Exceptions (${[...hidden].join(', ')}) are bit masks, not fields: "can happen" means some mask works, and
   "follows" quantifies over every completion of the known facts, keeping only the minimal ones.`);
   L(`-/`);

@@ -1,0 +1,356 @@
+{
+ "format": "ufm/1",
+ "id": "s19",
+ "text": "Lunch comes with soup or salad.",
+ "domain": "everyday",
+ "words": [
+  "Lunch",
+  "comes",
+  "with",
+  "soup",
+  "or",
+  "salad",
+  "."
+ ],
+ "routes": {
+  "filled": [
+   "deontic",
+   "classical"
+  ],
+  "skipped": [
+   {
+    "route": "counting",
+    "why": "no quantity word"
+   },
+   {
+    "route": "temporal",
+    "why": "generic present about the menu; no comparison of times"
+   },
+   {
+    "route": "modal",
+    "why": "no can/possible; the options on offer are modelled as the outcomes of the deontic route"
+   },
+   {
+    "route": "deontic-dyadic",
+    "why": "nothing about what follows if the offer is not honoured"
+   },
+   {
+    "route": "default",
+    "why": "'Lunch' is the menu's lunch deal, a single offer; exceptions (e.g. sold-out soup) are not what the sentence is about"
+   },
+   {
+    "route": "degree",
+    "why": "no gradable adjective"
+   },
+   {
+    "route": "probability",
+    "why": "no likely/chance"
+   },
+   {
+    "route": "counterfactual",
+    "why": "no if...had...would"
+   },
+   {
+    "route": "causal",
+    "why": "no because/caused"
+   },
+   {
+    "route": "causal-population",
+    "why": "no general causal claim"
+   },
+   {
+    "route": "epistemic",
+    "why": "no knows/believes; the 'one of them, the kitchen decides' reading is kept in the classical route without a believer"
+   },
+   {
+    "route": "taste",
+    "why": "no evaluative word"
+   },
+   {
+    "route": "plural",
+    "why": "no group"
+   },
+   {
+    "route": "indexical",
+    "why": "the menu and restaurant are fixed by the situation; no reading turns on speaker or time"
+   },
+   {
+    "route": "imperative",
+    "why": "declarative"
+   },
+   {
+    "route": "question",
+    "why": "ends with a full stop"
+   },
+   {
+    "route": "performative",
+    "why": "a menu statement makes an offer, but its content is exactly what the deontic route spells out"
+   },
+   {
+    "route": "metaphor",
+    "why": "literal"
+   },
+   {
+    "route": "self-reference",
+    "why": "does not refer to itself"
+   },
+   {
+    "route": "maths",
+    "why": "no numbers or structures"
+   }
+  ]
+ },
+ "vocabulary": {
+  "sorts": [
+   {
+    "name": "Outcome",
+    "gloss": "way the lunch could be served",
+    "plural": "ways the lunch could be served",
+    "role": "outcomes",
+    "names": [
+     "plate 1",
+     "plate 2",
+     "plate 3",
+     "plate 4"
+    ],
+    "size": [
+     1,
+     4
+    ]
+   }
+  ],
+  "constants": [],
+  "functions": [],
+  "predicates": [
+   {
+    "name": "allowed",
+    "args": [
+     "Outcome"
+    ],
+    "say": "{0} is a way lunch comes",
+    "sayNot": "{0} is not on offer",
+    "short": "on offer"
+   },
+   {
+    "name": "soup",
+    "args": [
+     "Outcome"
+    ],
+    "say": "{0} comes with soup",
+    "sayNot": "{0} has no soup",
+    "short": "soup",
+    "sayIn": "with soup"
+   },
+   {
+    "name": "salad",
+    "args": [
+     "Outcome"
+    ],
+    "say": "{0} comes with salad",
+    "sayNot": "{0} has no salad",
+    "short": "salad",
+    "sayIn": "with salad"
+   }
+  ]
+ },
+ "context": [
+  {
+   "id": "c1",
+   "slot": "domain",
+   "text": "Lunch can be served in at least one way.",
+   "formula": "exists o:Outcome. allowed(o)",
+   "status": "assumed",
+   "why": "a menu that states what lunch comes with presupposes lunch is offered"
+  },
+  {
+   "id": "c2",
+   "slot": "domain",
+   "text": "'Comes with' means included in the price, at no extra charge.",
+   "status": "assumed",
+   "why": "menu convention for 'comes with'; it fixes that the outcomes are what the customer gets for the lunch price"
+  }
+ ],
+ "bridges": [],
+ "choices": [
+  {
+   "id": "who",
+   "at": [
+    4
+   ],
+   "title": "Does the customer get to choose between soup and salad?",
+   "options": [
+    {
+     "id": "choose",
+     "label": "yes, the customer picks"
+    },
+    {
+     "id": "kitchen",
+     "label": "no, one of them comes, the kitchen decides"
+    }
+   ],
+   "star": "choose",
+   "why": "on a menu, 'X comes with A or B' is the conventional way to offer a choice of sides (free-choice 'or'); the reading where the kitchen decides fits a speaker who does not know which, and is kept"
+  },
+  {
+   "id": "both",
+   "at": [
+    4
+   ],
+   "title": "Could a customer have both soup and salad with the lunch, at no extra charge?",
+   "options": [
+    {
+     "id": "one",
+     "label": "no, just one of them"
+    },
+    {
+     "id": "both",
+     "label": "yes, both is fine too"
+    }
+   ],
+   "star": "one",
+   "why": "menu 'or' between sides is read exclusively (asking for both normally costs extra); the inclusive sense is the literal logical 'or' and is kept"
+  }
+ ],
+ "readings": [
+  {
+   "id": "A",
+   "choices": {
+    "who": "choose",
+    "both": "one"
+   },
+   "route": "deontic",
+   "formula": "(forall o:Outcome. allowed@0+1(o) -> ((soup@2+3(o) |@4 salad@2+5(o)) & ~(soup(o) & salad(o)))) & (exists o:Outcome [allowed(o)]. soup(o)) & (exists o:Outcome [allowed(o)]. salad(o))",
+   "gloss": "The customer may have soup or may have salad with the lunch, but only one of them."
+  },
+  {
+   "id": "B",
+   "choices": {
+    "who": "choose",
+    "both": "both"
+   },
+   "route": "deontic",
+   "formula": "(forall o:Outcome. allowed@0+1(o) -> (soup@2+3(o) |@4 salad@2+5(o))) & (exists o:Outcome [allowed(o)]. soup(o)) & (exists o:Outcome [allowed(o)]. salad(o))",
+   "gloss": "The customer may have soup, may have salad, and having both is not ruled out; every lunch has at least one."
+  },
+  {
+   "id": "C",
+   "choices": {
+    "who": "kitchen",
+    "both": "one"
+   },
+   "route": "classical",
+   "formula": "(forall o:Outcome [allowed@0+1(o)]. soup@2+3(o) & ~salad(o)) |@4 (forall o:Outcome [allowed(o)]. salad@2+5(o) & ~soup(o))",
+   "gloss": "Lunch comes with one fixed side: either always soup or always salad; the customer does not choose."
+  }
+ ],
+ "trail": [
+  {
+   "id": "t1",
+   "kind": "depth0",
+   "title": "A menu offer with a disjunction",
+   "why": "'comes with soup or salad' says what is included with lunch",
+   "alternatives": [
+    {
+     "option": "plain classical 'lunch has soup or salad' about one meal",
+     "whyNot": "a menu speaks about every lunch served and about what is on offer, so outcomes are needed"
+    }
+   ],
+   "refs": {
+    "words": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "ambiguity",
+   "title": "Free choice or kitchen's choice",
+   "why": "'or' under an offer gives free choice; under ignorance it gives 'one of them, not known which'",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "C"
+    }
+   ],
+   "refs": {
+    "words": [
+     4
+    ],
+    "readings": [
+     "A",
+     "C"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "ambiguity",
+   "title": "Exclusive or inclusive 'or'",
+   "why": "menus read 'or' exclusively; logic reads it inclusively",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "B"
+    },
+    {
+     "type": "implies",
+     "a": "A",
+     "b": "B"
+    }
+   ],
+   "refs": {
+    "words": [
+     4
+    ],
+    "readings": [
+     "A",
+     "B"
+    ]
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "context",
+   "title": "Lunch is on offer",
+   "why": "c1 rules out scenes where no lunch is offered at all, where C would hold vacuously; checked not load-bearing (the readings are told apart by scenes that offer lunch anyway), kept because such scenes are beside the point for a menu",
+   "claims": [
+    {
+     "type": "notLoadBearing",
+     "context": "c1"
+    }
+   ],
+   "refs": {
+    "context": [
+     "c1",
+     "c2"
+    ]
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "star",
+   "title": "Star free, exclusive choice",
+   "why": "menu convention for listing sides",
+   "refs": {
+    "readings": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "t6",
+   "kind": "finiteness",
+   "title": "Up to four ways of serving",
+   "why": "soup only, salad only, both and neither cover every combination",
+   "refs": {}
+  }
+ ],
+ "verdicts": []
+}

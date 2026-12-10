@@ -1,0 +1,517 @@
+{
+  "format": "ufm/1",
+  "id": "s04",
+  "text": "The landlord or the tenant may end the lease with one month's notice.",
+  "domain": "law",
+  "words": [
+    "The",
+    "landlord",
+    "or",
+    "the",
+    "tenant",
+    "may",
+    "end",
+    "the",
+    "lease",
+    "with",
+    "one",
+    "month",
+    "'s",
+    "notice",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "deontic"
+    ],
+    "skipped": [
+      {
+        "route": "classical",
+        "why": "Used underneath: each reading is a classical formula with a permission predicate."
+      },
+      {
+        "route": "counting",
+        "why": "'one month' is a length of notice, handled as a point on an ordered scale, not a count of things."
+      },
+      {
+        "route": "temporal",
+        "why": "The only time involved is the length of notice, modelled as an ordered sort of notice periods; no events are compared in time."
+      },
+      {
+        "route": "modal",
+        "why": "In a lease clause naming the parties, 'may' grants a right; the epistemic sense ('might end it') would be a prediction a lease does not make."
+      },
+      {
+        "route": "deontic-dyadic",
+        "why": "Nothing is said about what is owed if the notice rule is broken."
+      },
+      {
+        "route": "default",
+        "why": "No bare plural or 'normally'."
+      },
+      {
+        "route": "degree",
+        "why": "'one month' is an exact length, not a vague gradable word."
+      },
+      {
+        "route": "probability",
+        "why": "No likelihood word."
+      },
+      {
+        "route": "counterfactual",
+        "why": "No 'if ... had'."
+      },
+      {
+        "route": "causal",
+        "why": "No cause word."
+      },
+      {
+        "route": "causal-population",
+        "why": "No general causal claim."
+      },
+      {
+        "route": "epistemic",
+        "why": "No knowledge or belief verb; the 'one of them, I don't say which' sense of 'or' is kept classically as a disjunction."
+      },
+      {
+        "route": "taste",
+        "why": "No evaluative word."
+      },
+      {
+        "route": "plural",
+        "why": "'or' joins the two parties as alternatives; ending the lease together ('the landlord and the tenant') is not what 'or' says, and each can act alone."
+      },
+      {
+        "route": "indexical",
+        "why": "No I/you/here/now."
+      },
+      {
+        "route": "imperative",
+        "why": "A statement granting a right."
+      },
+      {
+        "route": "question",
+        "why": "Ends with a full stop."
+      },
+      {
+        "route": "performative",
+        "why": "No 'hereby' or first person; the content of the right is what is formalised."
+      },
+      {
+        "route": "metaphor",
+        "why": "Literal."
+      },
+      {
+        "route": "self-reference",
+        "why": "Does not mention itself."
+      },
+      {
+        "route": "maths",
+        "why": "'one month' fixes a notice length; no arithmetic is claimed."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Party",
+        "gloss": "party to the lease",
+        "plural": "parties",
+        "names": [
+          "the landlord",
+          "the tenant"
+        ],
+        "size": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "Notice",
+        "gloss": "notice period",
+        "ordered": true,
+        "unit": "notice",
+        "names": [
+          "two weeks",
+          "one month",
+          "two months"
+        ],
+        "size": [
+          2,
+          3
+        ]
+      }
+    ],
+    "constants": [
+      {
+        "name": "landlord",
+        "sort": "Party",
+        "say": "the landlord"
+      },
+      {
+        "name": "tenant",
+        "sort": "Party",
+        "say": "the tenant"
+      },
+      {
+        "name": "oneMonth",
+        "sort": "Notice",
+        "say": "one month"
+      }
+    ],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "mayEnd",
+        "args": [
+          "Party",
+          "Notice"
+        ],
+        "say": "{0} may end the lease with notice of {1}",
+        "sayNot": "{0} may not end the lease with notice of {1}",
+        "gloss": "party p is allowed to end the lease by giving notice of length n",
+        "short": "may end"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "domain",
+      "text": "The landlord and the tenant are two different parties.",
+      "formula": "landlord != tenant",
+      "status": "assumed",
+      "why": "A lease has a landlord and a tenant who are different people; with the Party sort of size 2 this makes them the two parties."
+    }
+  ],
+  "bridges": [],
+  "choices": [
+    {
+      "id": "or",
+      "at": [
+        1,
+        2,
+        4
+      ],
+      "title": "Does the clause give the right to end the lease to both the landlord and the tenant, or only to one of them without saying which?",
+      "options": [
+        {
+          "id": "both",
+          "label": "Both of them may end it"
+        },
+        {
+          "id": "one",
+          "label": "At least one of them may, the clause leaves open which"
+        }
+      ],
+      "star": "both",
+      "why": "'X or Y may' in a permission is read as free choice: each of X and Y has the right (a lease clause that left it unknown who may end it would be useless). The weak disjunction is the strict logical content of 'or' and is kept."
+    },
+    {
+      "id": "length",
+      "at": [
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "title": "If a party gives two months' notice instead of one, does that also count?",
+      "options": [
+        {
+          "id": "atleast",
+          "label": "Yes, one month is the minimum"
+        },
+        {
+          "id": "exactly",
+          "label": "No, the notice must be exactly one month"
+        }
+      ],
+      "star": "atleast",
+      "why": "A notice period in a lease is a minimum (longer notice only helps the other party); the exact reading is kept because the words alone do not say 'at least'."
+    },
+    {
+      "id": "only",
+      "at": [
+        5,
+        9
+      ],
+      "title": "May a party end the lease with shorter notice than the clause names?",
+      "options": [
+        {
+          "id": "only",
+          "label": "No, ending it needs that notice"
+        },
+        {
+          "id": "suff",
+          "label": "The clause does not say; it only says this notice is enough"
+        }
+      ],
+      "star": "only",
+      "why": "A notice condition attached to a right to end a contract is read as a requirement (otherwise 'with one month's notice' would add nothing); the merely-sufficient reading is the literal content and is kept."
+    }
+  ],
+  "readings": [
+    {
+      "id": "A",
+      "choices": {
+        "or": "both",
+        "length": "atleast",
+        "only": "only"
+      },
+      "route": "deontic",
+      "formula": "(forall n:Notice. mayEnd@5-8(landlord, n) <->@1 oneMonth <=@9-13 n) &@2 (forall n:Notice. mayEnd@5-8(tenant, n) <->@4 oneMonth <=@9-13 n)",
+      "gloss": "Each of the two, the landlord and the tenant, may end the lease by giving one month's notice or more, and not with less notice."
+    },
+    {
+      "id": "B",
+      "choices": {
+        "or": "both",
+        "length": "atleast",
+        "only": "suff"
+      },
+      "route": "deontic",
+      "formula": "(forall n:Notice. oneMonth <=@9-13 n ->@1 mayEnd@5-8(landlord, n)) &@2 (forall n:Notice. oneMonth <=@9-13 n ->@4 mayEnd@5-8(tenant, n))",
+      "gloss": "Each of the two, the landlord and the tenant, may end the lease by giving one month's notice or more; nothing is said about shorter notice."
+    },
+    {
+      "id": "C",
+      "choices": {
+        "or": "both",
+        "length": "exactly",
+        "only": "only"
+      },
+      "route": "deontic",
+      "formula": "(forall n:Notice. mayEnd@5-8(landlord, n) <->@1 n =@9-13 oneMonth) &@2 (forall n:Notice. mayEnd@5-8(tenant, n) <->@4 n =@9-13 oneMonth)",
+      "gloss": "Each of the two, the landlord and the tenant, may end the lease by giving exactly one month's notice, and not with any other length of notice."
+    },
+    {
+      "id": "D",
+      "choices": {
+        "or": "both",
+        "length": "exactly",
+        "only": "suff"
+      },
+      "route": "deontic",
+      "formula": "(forall n:Notice. n =@9-13 oneMonth ->@1 mayEnd@5-8(landlord, n)) &@2 (forall n:Notice. n =@9-13 oneMonth ->@4 mayEnd@5-8(tenant, n))",
+      "gloss": "Each of the two, the landlord and the tenant, may end the lease by giving exactly one month's notice; nothing is said about other lengths of notice."
+    },
+    {
+      "id": "E",
+      "choices": {
+        "or": "one",
+        "length": "atleast",
+        "only": "only"
+      },
+      "route": "deontic",
+      "formula": "(forall n:Notice. mayEnd@5-8(landlord, n) <->@1 oneMonth <=@9-13 n) |@2 (forall n:Notice. mayEnd@5-8(tenant, n) <->@4 oneMonth <=@9-13 n)",
+      "gloss": "At least one of the two (the landlord or the tenant, the sentence does not say which) may end the lease by giving one month's notice or more, and not with less notice."
+    },
+    {
+      "id": "F",
+      "choices": {
+        "or": "one",
+        "length": "atleast",
+        "only": "suff"
+      },
+      "route": "deontic",
+      "formula": "(forall n:Notice. oneMonth <=@9-13 n ->@1 mayEnd@5-8(landlord, n)) |@2 (forall n:Notice. oneMonth <=@9-13 n ->@4 mayEnd@5-8(tenant, n))",
+      "gloss": "At least one of the two (the landlord or the tenant, the sentence does not say which) may end the lease by giving one month's notice or more; nothing is said about shorter notice."
+    },
+    {
+      "id": "G",
+      "choices": {
+        "or": "one",
+        "length": "exactly",
+        "only": "only"
+      },
+      "route": "deontic",
+      "formula": "(forall n:Notice. mayEnd@5-8(landlord, n) <->@1 n =@9-13 oneMonth) |@2 (forall n:Notice. mayEnd@5-8(tenant, n) <->@4 n =@9-13 oneMonth)",
+      "gloss": "At least one of the two (the landlord or the tenant, the sentence does not say which) may end the lease by giving exactly one month's notice, and not with any other length of notice."
+    },
+    {
+      "id": "H",
+      "choices": {
+        "or": "one",
+        "length": "exactly",
+        "only": "suff"
+      },
+      "route": "deontic",
+      "formula": "(forall n:Notice. n =@9-13 oneMonth ->@1 mayEnd@5-8(landlord, n)) |@2 (forall n:Notice. n =@9-13 oneMonth ->@4 mayEnd@5-8(tenant, n))",
+      "gloss": "At least one of the two (the landlord or the tenant, the sentence does not say which) may end the lease by giving exactly one month's notice; nothing is said about other lengths of notice."
+    }
+  ],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The clause as one proposition",
+      "why": "At depth 0: 'the lease can be ended on notice'. 'or', 'may' and 'one month's notice' give it structure over parties and notice lengths.",
+      "refs": {
+        "words": [
+          1,
+          4,
+          5,
+          6,
+          8,
+          13
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "A permission relating a party and a notice length",
+      "why": "'may end the lease with N notice' is modelled as a predicate 'p may end the lease with n's notice' over parties and an ordered sort of notice lengths with 'one month' as a constant.",
+      "alternatives": [
+        {
+          "option": "outcomes with allowed(o)",
+          "whyNot": "What varies between permitted and forbidden endings is only who ends it and with what notice, so the pair (party, notice) stands in for the outcome."
+        }
+      ],
+      "refs": {
+        "words": [
+          5,
+          6,
+          8,
+          9,
+          13
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "ambiguity",
+      "title": "Free-choice 'or'",
+      "why": "Both-may and one-may differ when only one party has the right; both-may implies one-may.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "E"
+        },
+        {
+          "type": "implies",
+          "a": "A",
+          "b": "E"
+        }
+      ],
+      "refs": {
+        "words": [
+          2
+        ],
+        "readings": [
+          "A",
+          "E"
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Minimum or exact notice",
+      "why": "The readings differ on whether two months' notice is fine.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "C"
+        },
+        {
+          "type": "differs",
+          "a": "B",
+          "b": "D"
+        }
+      ],
+      "refs": {
+        "words": [
+          10,
+          11,
+          12
+        ],
+        "readings": [
+          "A",
+          "C"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "ambiguity",
+      "title": "Required or merely sufficient notice",
+      "why": "The requirement readings also forbid shorter notice, so each implies its sufficient-only twin.",
+      "claims": [
+        {
+          "type": "implies",
+          "a": "A",
+          "b": "B"
+        },
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "B"
+        },
+        {
+          "type": "implies",
+          "a": "C",
+          "b": "D"
+        }
+      ],
+      "refs": {
+        "words": [
+          5,
+          9
+        ],
+        "readings": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "star",
+      "title": "Star A",
+      "why": "Free choice for permissions, notice as a minimum and as a requirement, each argued at its choice point.",
+      "refs": {
+        "readings": [
+          "A"
+        ]
+      }
+    },
+    {
+      "id": "t7",
+      "kind": "context",
+      "title": "Two different parties",
+      "why": "Dropping c1 changes no checked conclusion (the readings are told apart either way), so it is not load-bearing; it is kept so that no scene shows the landlord and the tenant as one person, which the person would reject.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c1"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t8",
+      "kind": "finiteness",
+      "title": "Two parties and three notice lengths",
+      "why": "Shorter, equal and longer notice than one month are the only positions that separate the readings.",
+      "claims": [
+        {
+          "type": "possible",
+          "reading": "A"
+        },
+        {
+          "type": "possible",
+          "reading": "H"
+        }
+      ]
+    }
+  ],
+  "verdicts": []
+}

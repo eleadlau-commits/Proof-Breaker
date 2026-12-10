@@ -1,0 +1,316 @@
+{
+  "format": "ufm/1",
+  "id": "s07",
+  "text": "No two of the five boxes contain the same number of coins.",
+  "domain": "mathematics",
+  "words": [
+    "No",
+    "two",
+    "of",
+    "the",
+    "five",
+    "boxes",
+    "contain",
+    "the",
+    "same",
+    "number",
+    "of",
+    "coins",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "classical",
+      "counting"
+    ],
+    "skipped": [
+      {
+        "route": "temporal",
+        "why": "Present state; no comparison between times."
+      },
+      {
+        "route": "modal",
+        "why": "No modal word."
+      },
+      {
+        "route": "deontic",
+        "why": "Not a rule."
+      },
+      {
+        "route": "deontic-dyadic",
+        "why": "No obligation or breach."
+      },
+      {
+        "route": "default",
+        "why": "Explicit quantifier 'No two'; no exceptions are tolerated in a puzzle statement."
+      },
+      {
+        "route": "degree",
+        "why": "'the same number' is exact equality of counts, not a vague degree."
+      },
+      {
+        "route": "probability",
+        "why": "No likelihood word."
+      },
+      {
+        "route": "counterfactual",
+        "why": "No 'if ... had'."
+      },
+      {
+        "route": "causal",
+        "why": "No cause word."
+      },
+      {
+        "route": "causal-population",
+        "why": "No causal claim."
+      },
+      {
+        "route": "epistemic",
+        "why": "No knowledge or belief verb."
+      },
+      {
+        "route": "taste",
+        "why": "No evaluative word."
+      },
+      {
+        "route": "plural",
+        "why": "'contain the same number' compares the boxes pairwise (or in the counting reading, as a group of exactly two); both are written with ordinary quantifiers, so no group sort is needed."
+      },
+      {
+        "route": "indexical",
+        "why": "No I/you/here/now."
+      },
+      {
+        "route": "imperative",
+        "why": "A statement."
+      },
+      {
+        "route": "question",
+        "why": "Ends with a full stop."
+      },
+      {
+        "route": "performative",
+        "why": "Describes, does not perform."
+      },
+      {
+        "route": "metaphor",
+        "why": "Literal."
+      },
+      {
+        "route": "self-reference",
+        "why": "Does not mention itself."
+      },
+      {
+        "route": "maths",
+        "why": "The only arithmetic is equality of coin counts, which a function into a sort of counts expresses; no further number theory is involved."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Box",
+        "gloss": "box",
+        "plural": "boxes",
+        "names": [
+          "box 1",
+          "box 2",
+          "box 3",
+          "box 4",
+          "box 5"
+        ],
+        "size": [
+          5,
+          5
+        ]
+      },
+      {
+        "name": "Count",
+        "gloss": "number of coins",
+        "plural": "numbers of coins",
+        "names": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4"
+        ],
+        "size": [
+          1,
+          5
+        ]
+      }
+    ],
+    "constants": [],
+    "functions": [
+      {
+        "name": "coins",
+        "args": [
+          "Box"
+        ],
+        "result": "Count",
+        "say": "{0} contains {1} coins",
+        "short": "coins"
+      }
+    ],
+    "predicates": []
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "domain",
+      "text": "'the five boxes' presupposes there are exactly five boxes under discussion, and the sentence is about them.",
+      "status": "assumed",
+      "why": "The definite partitive 'of the five boxes' fixes the domain; the Box sort has exactly five members. No formula: it is the sort size."
+    }
+  ],
+  "bridges": [],
+  "choices": [
+    {
+      "id": "group",
+      "at": [
+        0,
+        1
+      ],
+      "title": "If three of the boxes contain the same number of coins (and no other two match), is the sentence true?",
+      "options": [
+        {
+          "id": "pairs",
+          "label": "No: any two boxes with equal counts make it false"
+        },
+        {
+          "id": "exactly2",
+          "label": "Yes: it only rules out a number shared by exactly two boxes"
+        }
+      ],
+      "star": "pairs",
+      "why": "'No two X have the same Y' is the standard way to say all the Y are different (as in 'no two snowflakes are alike'); the 'exactly two' reading is what the words give if 'two' is read as an exact count, so it is kept though marked."
+    }
+  ],
+  "readings": [
+    {
+      "id": "A",
+      "choices": {
+        "group": "pairs"
+      },
+      "route": "classical",
+      "formula": "forall@0-1 x:Box@2-5. forall@0-1 y:Box@2-5. x !=@1 y ->@0 coins@6+9-11(x) !=@7-8 coins@6+9-11(y)",
+      "gloss": "All five boxes contain different numbers of coins: no box has as many coins as another."
+    },
+    {
+      "id": "B",
+      "choices": {
+        "group": "exactly2"
+      },
+      "route": "counting",
+      "formula": "no@0 n:Count. exactly@1 2 x:Box@2-5. coins@6+9-11(x) =@7-8 n",
+      "gloss": "There is no number of coins that exactly two of the boxes have (three or more boxes may share a number)."
+    }
+  ],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The statement as one proposition",
+      "why": "At depth 0: 'the five boxes have different coin counts'. 'No two', 'five' and 'the same number' give it structure over boxes and counts.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          4,
+          5,
+          8,
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "'number of coins' as a function",
+      "why": "Each box contains one definite number of coins, so 'the number of coins in b' is a function from boxes to counts; 'the same number' is equality of its values.",
+      "alternatives": [
+        {
+          "option": "a sort of coins with a containment relation",
+          "whyNot": "Only the counts are compared; individual coins never matter, and counting them would need far bigger scenes."
+        }
+      ],
+      "refs": {
+        "words": [
+          6,
+          9,
+          10,
+          11
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "ambiguity",
+      "title": "Pairwise different, or no count shared by exactly two",
+      "why": "The two differ when three boxes share a number and the rest differ; A implies B (if all counts differ, no count is shared by exactly two).",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "B"
+        },
+        {
+          "type": "implies",
+          "a": "A",
+          "b": "B"
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          1
+        ],
+        "readings": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "star",
+      "title": "Star A",
+      "why": "'No two ... the same' is a fixed idiom for 'all different'; B is kept for the exact-count hearing of 'two'.",
+      "refs": {
+        "readings": [
+          "A"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "context",
+      "title": "Five boxes",
+      "why": "c1 is the sort size; no formula.",
+      "refs": {
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "finiteness",
+      "title": "Five boxes are needed, up to five counts",
+      "why": "'five' fixes five boxes, one more than the usual bound; A needs five different counts to be true, so the Count sort goes up to five. With fewer counts than boxes A is false by pigeonhole.",
+      "claims": [
+        {
+          "type": "possible",
+          "reading": "A"
+        },
+        {
+          "type": "possible",
+          "reading": "B"
+        }
+      ]
+    }
+  ],
+  "verdicts": []
+}

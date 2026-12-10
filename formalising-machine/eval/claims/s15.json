@@ -1,0 +1,384 @@
+{
+ "format": "ufm/1",
+ "id": "s15",
+ "text": "Had the bakery been open, Leo would have bought bread.",
+ "domain": "everyday",
+ "words": [
+  "Had",
+  "the",
+  "bakery",
+  "been",
+  "open",
+  ",",
+  "Leo",
+  "would",
+  "have",
+  "bought",
+  "bread",
+  "."
+ ],
+ "routes": {
+  "filled": [
+   "counterfactual",
+   "modal",
+   "classical"
+  ],
+  "skipped": [
+   {
+    "route": "counting",
+    "why": "no quantity word"
+   },
+   {
+    "route": "temporal",
+    "why": "past reference only sets the scene; no comparison of times is asserted"
+   },
+   {
+    "route": "deontic",
+    "why": "no must/may/shall"
+   },
+   {
+    "route": "deontic-dyadic",
+    "why": "no rule or breach"
+   },
+   {
+    "route": "default",
+    "why": "no bare plural or 'normally'"
+   },
+   {
+    "route": "degree",
+    "why": "no gradable adjective"
+   },
+   {
+    "route": "probability",
+    "why": "'would' is not hedged with likely/chance"
+   },
+   {
+    "route": "causal",
+    "why": "no 'because' or 'caused'; the closed bakery is not said to cause anything, though the counterfactual suggests it"
+   },
+   {
+    "route": "causal-population",
+    "why": "a single case, not a general cause"
+   },
+   {
+    "route": "epistemic",
+    "why": "no knows/believes"
+   },
+   {
+    "route": "taste",
+    "why": "no evaluative word"
+   },
+   {
+    "route": "plural",
+    "why": "no group"
+   },
+   {
+    "route": "indexical",
+    "why": "no I/you/here/now"
+   },
+   {
+    "route": "imperative",
+    "why": "declarative"
+   },
+   {
+    "route": "question",
+    "why": "ends with a full stop; inverted 'Had' marks a condition, not a question"
+   },
+   {
+    "route": "performative",
+    "why": "a report, not an act"
+   },
+   {
+    "route": "metaphor",
+    "why": "literal"
+   },
+   {
+    "route": "self-reference",
+    "why": "does not refer to itself"
+   },
+   {
+    "route": "maths",
+    "why": "no numbers or structures"
+   }
+  ]
+ },
+ "vocabulary": {
+  "sorts": [
+   {
+    "name": "Version",
+    "gloss": "version of that day",
+    "plural": "versions of that day",
+    "role": "versions",
+    "rank": "closer",
+    "names": [
+     "version 1",
+     "version 2",
+     "version 3"
+    ],
+    "size": [
+     2,
+     3
+    ]
+   }
+  ],
+  "constants": [
+   {
+    "name": "actual",
+    "sort": "Version",
+    "say": "what actually happened"
+   }
+  ],
+  "functions": [],
+  "predicates": [
+   {
+    "name": "open",
+    "args": [
+     "Version"
+    ],
+    "say": "in {0}, the bakery had been open",
+    "sayNot": "in {0}, the bakery was closed",
+    "short": "open"
+   },
+   {
+    "name": "bought",
+    "args": [
+     "Version"
+    ],
+    "say": "in {0}, Leo bought bread",
+    "sayNot": "in {0}, Leo did not buy bread",
+    "short": "bread"
+   },
+   {
+    "name": "closer",
+    "args": [
+     "Version",
+     "Version"
+    ],
+    "say": "{0} is closer to what actually happened than {1}",
+    "short": "closer"
+   }
+  ]
+ },
+ "context": [
+  {
+   "id": "c1",
+   "slot": "presupposition",
+   "text": "In fact the bakery was not open.",
+   "formula": "~open(actual)",
+   "status": "assumed",
+   "why": "the inverted 'Had ... been' form presents the condition as contrary to fact"
+  },
+  {
+   "id": "c2",
+   "slot": "closeness",
+   "text": "Nothing is closer to what actually happened than what actually happened.",
+   "formula": "forall w:Version. ~closer(w, actual)",
+   "status": "assumed",
+   "why": "standard constraint on closeness of versions"
+  },
+  {
+   "id": "c3",
+   "slot": "closeness",
+   "text": "Closeness is a ranking: no version is closer than itself, and closer-than chains.",
+   "formula": "(forall v:Version. ~closer(v, v)) & (forall u:Version. forall v:Version. forall w:Version. closer(u, v) & closer(v, w) -> closer(u, w))",
+   "status": "assumed",
+   "why": "closer-than must be an order for 'the closest versions' to make sense"
+  }
+ ],
+ "bridges": [],
+ "choices": [
+  {
+   "id": "which",
+   "at": [
+    0,
+    7
+   ],
+   "title": "Is it enough that Leo buys bread in the versions of the day most like what happened but with the bakery open, or must he buy bread in every version where the bakery is open, however different?",
+   "options": [
+    {
+     "id": "closest",
+     "label": "only the most similar versions count"
+    },
+    {
+     "id": "every",
+     "label": "every version with the bakery open counts"
+    }
+   ],
+   "star": "closest",
+   "why": "'would have' is ordinarily judged by holding everything else as it was (Leo still wanting bread, having money); a version where Leo was ill is not a counterexample in everyday use, which only the closest-versions reading respects"
+  },
+  {
+   "id": "fact",
+   "at": [
+    6,
+    9,
+    10
+   ],
+   "title": "Does the speaker also tell us that Leo in fact bought no bread?",
+   "options": [
+    {
+     "id": "silent",
+     "label": "no, that is only suggested"
+    },
+    {
+     "id": "says",
+     "label": "yes, that is part of what is said"
+    }
+   ],
+   "star": "silent",
+   "why": "the consequent's falsity is an implicature that can be cancelled ('... and he got some at the market anyway'), so it is kept out of the starred reading but offered"
+  }
+ ],
+ "readings": [
+  {
+   "id": "A",
+   "choices": {
+    "which": "closest",
+    "fact": "silent"
+   },
+   "route": "counterfactual",
+   "formula": "forall@0+7+8 v:Version [open@2+3+4(v) & ~(exists w:Version. open(w) & closer(w, v))]. bought@6+9+10(v)",
+   "gloss": "In the versions of the day most like what really happened, except that the bakery is open, Leo buys bread."
+  },
+  {
+   "id": "B",
+   "choices": {
+    "which": "every",
+    "fact": "silent"
+   },
+   "route": "modal",
+   "formula": "forall@0+7+8 v:Version. open@2+3+4(v) -> bought@6+9+10(v)",
+   "gloss": "In every way the day could have gone with the bakery open, Leo buys bread."
+  },
+  {
+   "id": "C",
+   "choices": {
+    "which": "closest",
+    "fact": "says"
+   },
+   "route": "counterfactual",
+   "formula": "(forall@0+7+8 v:Version [open@2+3+4(v) & ~(exists w:Version. open(w) & closer(w, v))]. bought@6+9+10(v)) & ~bought@6+9+10(actual)",
+   "gloss": "In the closest versions with the bakery open Leo buys bread, and in fact he bought none."
+  }
+ ],
+ "trail": [
+  {
+   "id": "t1",
+   "kind": "depth0",
+   "title": "A counterfactual conditional",
+   "why": "inverted 'Had ... been' + 'would have' is the past counterfactual form",
+   "alternatives": [
+    {
+     "option": "a material conditional about the actual day",
+     "whyNot": "with the bakery actually closed (c1) it would be true whatever Leo did, which no speaker means"
+    }
+   ],
+   "refs": {
+    "words": [
+     0,
+     3,
+     7,
+     8
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "ambiguity",
+   "title": "Closest versions or all versions",
+   "why": "the strict reading demands more than the closest-versions reading",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "B"
+    },
+    {
+     "type": "implies",
+     "a": "B",
+     "b": "A"
+    }
+   ],
+   "refs": {
+    "words": [
+     0,
+     7
+    ],
+    "readings": [
+     "A",
+     "B"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "ambiguity",
+   "title": "Is Leo's not buying bread asserted?",
+   "why": "a counterfactual usually suggests the consequent is false in fact",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "C"
+    },
+    {
+     "type": "implies",
+     "a": "C",
+     "b": "A"
+    }
+   ],
+   "refs": {
+    "readings": [
+     "A",
+     "C"
+    ]
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "context",
+   "title": "Counterfactual presupposition and closeness",
+   "why": "c1 records that the condition is contrary to fact; c2 and c3 make closeness a ranking centred on what happened. Checked: none of them changes which scenes separate the readings, so they are kept to keep scenes coherent (a person would reject a scene where something is closer to what happened than what happened itself)",
+   "claims": [
+    {
+     "type": "possible",
+     "reading": "A"
+    },
+    {
+     "type": "notLoadBearing",
+     "context": "c1"
+    },
+    {
+     "type": "notLoadBearing",
+     "context": "c3"
+    }
+   ],
+   "refs": {
+    "context": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "star",
+   "title": "Star closest versions, implicature not asserted",
+   "why": "everyday counterfactuals hold other facts fixed; the 'no bread in fact' part is cancellable",
+   "refs": {
+    "readings": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "t6",
+   "kind": "finiteness",
+   "title": "Three versions",
+   "why": "the actual day, a close open version and a far open version are enough to separate the readings",
+   "refs": {}
+  }
+ ],
+ "verdicts": []
+}

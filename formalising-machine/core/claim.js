@@ -44,6 +44,11 @@ export function compileClaim(claim) {
     const formula = r.formula || parts.map((pt) => `(${pt.formula})`).join(' & ');
     return { ...r, formula, parts, ast: one(`reading ${r.id}`, formula), view: r.view || route.view, minimise: r.minimise || [] };
   });
+  // minimise and fixed name predicates (the exceptions kept few; what a known-facts question takes as known).
+  const predNames = new Set(vocab.predicates.filter((p) => !p.def).map((p) => p.name));
+  for (const r of readings) for (const key of ['minimise', 'fixed']) for (const n of r[key] || []) {
+    if (!predNames.has(n)) errors.push({ where: `reading ${r.id}`, text: `"${key}" lists "${n}", which is not a declared (undefined) predicate; it must name predicates, not sorts or functions` });
+  }
   const bridges = (claim.bridges || []).map((b, i) => ({ ...b, ast: one(`bridge ${b.id || i + 1}`, b.formula) }));
   const defAst = {};
   for (const p of vocab.predicates) if (p.def) {

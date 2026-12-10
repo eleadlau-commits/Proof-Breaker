@@ -1,0 +1,378 @@
+{
+ "format": "ufm/1",
+ "id": "s18",
+ "text": "Jim only eats fish on Fridays.",
+ "domain": "everyday",
+ "words": [
+  "Jim",
+  "only",
+  "eats",
+  "fish",
+  "on",
+  "Fridays",
+  "."
+ ],
+ "routes": {
+  "filled": [
+   "classical",
+   "temporal"
+  ],
+  "skipped": [
+   {
+    "route": "counting",
+    "why": "'only' is exclusive, not a quantity; it is expressed with universal quantifiers"
+   },
+   {
+    "route": "modal",
+    "why": "no can/possible/might"
+   },
+   {
+    "route": "deontic",
+    "why": "no must/may; 'only eats' describes a habit, though it may stem from a rule (not stated)"
+   },
+   {
+    "route": "deontic-dyadic",
+    "why": "no rule or breach"
+   },
+   {
+    "route": "default",
+    "why": "the habitual 'eats ... on Fridays' could tolerate exceptions, but 'only' makes an exclusive claim that a single exception contradicts; a default reading would be never false classically and is not offered"
+   },
+   {
+    "route": "degree",
+    "why": "no gradable adjective"
+   },
+   {
+    "route": "probability",
+    "why": "no likely/chance"
+   },
+   {
+    "route": "counterfactual",
+    "why": "no if...had...would"
+   },
+   {
+    "route": "causal",
+    "why": "no because/caused"
+   },
+   {
+    "route": "causal-population",
+    "why": "no general causal claim"
+   },
+   {
+    "route": "epistemic",
+    "why": "no knows/believes"
+   },
+   {
+    "route": "taste",
+    "why": "no evaluative word"
+   },
+   {
+    "route": "plural",
+    "why": "no group"
+   },
+   {
+    "route": "indexical",
+    "why": "no I/you/here/now"
+   },
+   {
+    "route": "imperative",
+    "why": "declarative"
+   },
+   {
+    "route": "question",
+    "why": "ends with a full stop"
+   },
+   {
+    "route": "performative",
+    "why": "a report, not an act"
+   },
+   {
+    "route": "metaphor",
+    "why": "literal"
+   },
+   {
+    "route": "self-reference",
+    "why": "does not refer to itself"
+   },
+   {
+    "route": "maths",
+    "why": "no numbers or structures"
+   }
+  ]
+ },
+ "vocabulary": {
+  "sorts": [
+   {
+    "name": "Day",
+    "gloss": "day",
+    "names": [
+     "day 1",
+     "day 2",
+     "day 3"
+    ],
+    "size": [
+     1,
+     3
+    ]
+   },
+   {
+    "name": "Food",
+    "gloss": "dish",
+    "names": [
+     "dish 1",
+     "dish 2",
+     "dish 3"
+    ],
+    "size": [
+     1,
+     3
+    ],
+    "plural": "dishes"
+   }
+  ],
+  "constants": [],
+  "functions": [],
+  "predicates": [
+   {
+    "name": "friday",
+    "args": [
+     "Day"
+    ],
+    "say": "{0} is one of the Fridays",
+    "sayNot": "{0} is not a Friday",
+    "short": "Friday"
+   },
+   {
+    "name": "fish",
+    "args": [
+     "Food"
+    ],
+    "say": "{0} is fish",
+    "sayNot": "{0} is not fish",
+    "short": "fish"
+   },
+   {
+    "name": "eats",
+    "args": [
+     "Day",
+     "Food"
+    ],
+    "say": "Jim eats {1} on {0}",
+    "sayNot": "Jim does not eat {1} on {0}",
+    "short": "eats"
+   }
+  ]
+ },
+ "context": [
+  {
+   "id": "c1",
+   "slot": "time",
+   "text": "The days considered include at least one Friday.",
+   "formula": "exists d:Day. friday(d)",
+   "status": "assumed",
+   "why": "'on Fridays' presupposes there are Fridays in the period the habit covers"
+  },
+  {
+   "id": "c2",
+   "slot": "domain",
+   "text": "The days are those of Jim's ordinary life over a typical stretch of time.",
+   "status": "assumed",
+   "why": "'eats ... on Fridays' is habitual; the Day sort stands for a representative stretch"
+  }
+ ],
+ "bridges": [],
+ "choices": [
+  {
+   "id": "focus",
+   "at": [
+    1,
+    3,
+    5
+   ],
+   "title": "If Jim never has fish except on Fridays, but on Fridays he has pasta as well as fish, is the statement true?",
+   "options": [
+    {
+     "id": "fridays",
+     "label": "'only on Fridays': fish on no other day"
+    },
+    {
+     "id": "fish",
+     "label": "'only fish': on Fridays, nothing but fish"
+    }
+   ],
+   "star": "fridays",
+   "why": "in writing the focus of 'only' is unmarked; with the time phrase last, the default sentence stress falls on 'Fridays', and a fish-on-Fridays habit is a familiar custom; the 'only fish' focus is natural with stress on 'fish' and is kept"
+  },
+  {
+   "id": "pre",
+   "at": [
+    2,
+    3
+   ],
+   "title": "Does the statement also say that Jim does eat fish on Fridays?",
+   "options": [
+    {
+     "id": "yes",
+     "label": "yes, he does eat fish on Fridays"
+    },
+    {
+     "id": "no",
+     "label": "no, only that he never eats it on other days"
+    }
+   ],
+   "star": "yes",
+   "why": "'only' carries its prejacent ('Jim eats fish on Fridays'): denying it ('he only eats fish on Fridays, in fact never') sounds contradictory; the bare exclusive part is offered as the minimal reading"
+  }
+ ],
+ "readings": [
+  {
+   "id": "A",
+   "choices": {
+    "focus": "fridays",
+    "pre": "yes"
+   },
+   "route": "temporal",
+   "formula": "(forall d:Day. (exists f:Food [fish@3(f)]. eats@0+2(d, f)) ->@1 friday@4+5(d)) & (forall@4 d:Day [friday@5(d)]. exists f:Food [fish@3(f)]. eats@0+2(d, f))",
+   "gloss": "Jim eats fish on Fridays, and never on any other day."
+  },
+  {
+   "id": "B",
+   "choices": {
+    "focus": "fridays",
+    "pre": "no"
+   },
+   "route": "temporal",
+   "formula": "forall d:Day. (exists f:Food [fish@3(f)]. eats@0+2(d, f)) ->@1 friday@4+5(d)",
+   "gloss": "Jim never eats fish on a day that is not a Friday (whether he eats it on Fridays is left open)."
+  },
+  {
+   "id": "C",
+   "choices": {
+    "focus": "fish",
+    "pre": "yes"
+   },
+   "route": "classical",
+   "formula": "(forall@4 d:Day [friday@5(d)]. forall f:Food. eats@0+2(d, f) ->@1 fish@3(f)) & (forall@4 d:Day [friday@5(d)]. exists f:Food [fish@3(f)]. eats@0+2(d, f))",
+   "gloss": "On Fridays Jim eats fish and nothing but fish."
+  }
+ ],
+ "trail": [
+  {
+   "id": "t1",
+   "kind": "depth0",
+   "title": "An exclusive claim about a habit",
+   "why": "'only' excludes alternatives to its focus; 'eats fish on Fridays' is habitual",
+   "alternatives": [
+    {
+     "option": "focus on 'eats' (he eats fish on Fridays but does not, e.g., cook it)",
+     "whyNot": "needs contrastive stress on 'eats' and an alternative activity from context; nothing in the text supplies one"
+    }
+   ],
+   "refs": {
+    "words": [
+     1,
+     2,
+     3,
+     5
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "ambiguity",
+   "title": "Focus of 'only'",
+   "why": "'only' associates with 'Fridays' or with 'fish'",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "C"
+    }
+   ],
+   "refs": {
+    "words": [
+     1,
+     3,
+     5
+    ],
+    "readings": [
+     "A",
+     "C"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "ambiguity",
+   "title": "Is the prejacent asserted?",
+   "why": "the exclusive part alone allows Jim never to eat fish",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "B"
+    },
+    {
+     "type": "implies",
+     "a": "A",
+     "b": "B"
+    }
+   ],
+   "refs": {
+    "words": [
+     2,
+     3
+    ],
+    "readings": [
+     "A",
+     "B"
+    ]
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "context",
+   "title": "There are Fridays",
+   "why": "c1 records that the habit's period contains Fridays; checked not load-bearing (scenes with a Friday already separate the readings), kept because without a Friday the prejacent would hold vacuously in a scene, which a person would find beside the point",
+   "claims": [
+    {
+     "type": "possible",
+     "reading": "A"
+    },
+    {
+     "type": "possible",
+     "reading": "C"
+    },
+    {
+     "type": "notLoadBearing",
+     "context": "c1"
+    }
+   ],
+   "refs": {
+    "context": [
+     "c1",
+     "c2"
+    ]
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "star",
+   "title": "Star focus on Fridays, prejacent included",
+   "why": "end-of-clause default stress on 'Fridays'; 'only' commits the speaker to its prejacent",
+   "refs": {
+    "readings": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "t6",
+   "kind": "finiteness",
+   "title": "Three days, three foods",
+   "why": "a Friday, a non-Friday and fish/non-fish foods separate all readings",
+   "refs": {}
+  }
+ ],
+ "verdicts": []
+}

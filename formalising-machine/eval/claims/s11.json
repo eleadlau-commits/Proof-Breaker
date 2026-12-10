@@ -1,0 +1,314 @@
+{
+ "format": "ufm/1",
+ "id": "s11",
+ "text": "Anna and Ben are married.",
+ "domain": "everyday",
+ "words": [
+  "Anna",
+  "and",
+  "Ben",
+  "are",
+  "married",
+  "."
+ ],
+ "routes": {
+  "filled": [
+   "classical",
+   "plural"
+  ],
+  "skipped": [
+   {
+    "route": "counting",
+    "why": "no quantity word; the subject is two named people"
+   },
+   {
+    "route": "temporal",
+    "why": "present tense describes a current state; no comparison of times"
+   },
+   {
+    "route": "modal",
+    "why": "no can/possible/might"
+   },
+   {
+    "route": "deontic",
+    "why": "no must/may/shall"
+   },
+   {
+    "route": "deontic-dyadic",
+    "why": "no rule or breach"
+   },
+   {
+    "route": "default",
+    "why": "no bare plural or 'normally'; names, not kinds"
+   },
+   {
+    "route": "degree",
+    "why": "'married' is not gradable here"
+   },
+   {
+    "route": "probability",
+    "why": "no likely/chance"
+   },
+   {
+    "route": "counterfactual",
+    "why": "no if...had...would"
+   },
+   {
+    "route": "causal",
+    "why": "no because/caused"
+   },
+   {
+    "route": "causal-population",
+    "why": "no general causal claim"
+   },
+   {
+    "route": "epistemic",
+    "why": "no knows/believes"
+   },
+   {
+    "route": "taste",
+    "why": "no evaluative word"
+   },
+   {
+    "route": "indexical",
+    "why": "no I/you/here/now"
+   },
+   {
+    "route": "imperative",
+    "why": "declarative, not a command"
+   },
+   {
+    "route": "question",
+    "why": "ends with a full stop"
+   },
+   {
+    "route": "performative",
+    "why": "reports a state; does not perform a marriage"
+   },
+   {
+    "route": "metaphor",
+    "why": "literal use of 'married'"
+   },
+   {
+    "route": "self-reference",
+    "why": "does not refer to itself"
+   },
+   {
+    "route": "maths",
+    "why": "no numbers or structures"
+   }
+  ]
+ },
+ "vocabulary": {
+  "sorts": [
+   {
+    "name": "Person",
+    "gloss": "person",
+    "names": [
+     "Anna",
+     "Ben",
+     "Cara",
+     "Dan"
+    ],
+    "size": [
+     2,
+     4
+    ]
+   }
+  ],
+  "constants": [
+   {
+    "name": "anna",
+    "sort": "Person",
+    "say": "Anna"
+   },
+   {
+    "name": "ben",
+    "sort": "Person",
+    "say": "Ben"
+   }
+  ],
+  "functions": [],
+  "predicates": [
+   {
+    "name": "marriedTo",
+    "args": [
+     "Person",
+     "Person"
+    ],
+    "say": "{0} is married to {1}",
+    "sayNot": "{0} is not married to {1}",
+    "short": "married",
+    "gloss": "x is married to y"
+   }
+  ]
+ },
+ "context": [
+  {
+   "id": "c1",
+   "slot": "lexical",
+   "text": "Being married is mutual: if x is married to y, y is married to x.",
+   "formula": "forall x:Person. forall y:Person. marriedTo(x, y) -> marriedTo(y, x)",
+   "status": "assumed",
+   "why": "meaning of 'married to'; without it a scene could show a one-sided marriage, which no reader accepts"
+  },
+  {
+   "id": "c2",
+   "slot": "lexical",
+   "text": "Nobody is married to themselves.",
+   "formula": "forall x:Person. ~marriedTo(x, x)",
+   "status": "assumed",
+   "why": "meaning of 'married'; otherwise the 'each is married' reading is satisfied by self-marriage"
+  },
+  {
+   "id": "c3",
+   "slot": "domain",
+   "text": "Anna and Ben are two different people.",
+   "formula": "anna != ben",
+   "status": "assumed",
+   "why": "two different names joined by 'and' name two people"
+  }
+ ],
+ "bridges": [],
+ "choices": [
+  {
+   "id": "who",
+   "at": [
+    1,
+    4
+   ],
+   "title": "Does the sentence say Anna and Ben are married to each other, or only that each of them has a spouse (possibly someone else)?",
+   "options": [
+    {
+     "id": "each-other",
+     "label": "married to each other"
+    },
+    {
+     "id": "each",
+     "label": "each is married, to anyone"
+    }
+   ],
+   "star": "each-other",
+   "why": "with a plain conjoined subject and no 'both' or 'each', 'X and Y are married' is the standard way to say X and Y are a couple; the distributive sense usually comes with 'both' ('Anna and Ben are both married')"
+  }
+ ],
+ "readings": [
+  {
+   "id": "A",
+   "choices": {
+    "who": "each-other"
+   },
+   "route": "plural",
+   "formula": "marriedTo@3+4(anna@0, ben@2) &@1 marriedTo@3+4(ben@2, anna@0)",
+   "gloss": "Anna and Ben are married to each other."
+  },
+  {
+   "id": "B",
+   "choices": {
+    "who": "each"
+   },
+   "route": "classical",
+   "formula": "(exists y:Person. marriedTo@3+4(anna@0, y)) &@1 (exists y:Person. marriedTo@3+4(ben@2, y))",
+   "gloss": "Anna has a spouse and Ben has a spouse; they need not be each other's."
+  }
+ ],
+ "trail": [
+  {
+   "id": "t1",
+   "kind": "depth0",
+   "title": "A state of two named people",
+   "why": "'are married' attributes a relation or property to the pair named by 'Anna and Ben'",
+   "alternatives": [
+    {
+     "option": "one opaque proposition",
+     "whyNot": "the words name people and a relation, so we can go deeper"
+    }
+   ],
+   "refs": {
+    "words": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "ambiguity",
+   "title": "Collective (to each other) vs distributive (each has a spouse)",
+   "why": "'married' is a relational predicate used intransitively; with a plural subject it can be reciprocal or distributive",
+   "alternatives": [
+    {
+     "option": "a third reading: both married, and not to each other",
+     "whyNot": "nothing in the words excludes them being a couple; that would be an implicature, not what is said"
+    }
+   ],
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "B"
+    },
+    {
+     "type": "implies",
+     "a": "A",
+     "b": "B"
+    }
+   ],
+   "refs": {
+    "words": [
+     1,
+     4
+    ],
+    "readings": [
+     "A",
+     "B"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "context",
+   "title": "Marriage is mutual and irreflexive",
+   "why": "these change no conclusion between the readings (checked: c2 is not load-bearing) but are kept so scenes never show one-sided or self-marriage, which a person would reject as not a marriage at all",
+   "claims": [
+    {
+     "type": "notLoadBearing",
+     "context": "c2"
+    },
+    {
+     "type": "notLoadBearing",
+     "context": "c1"
+    }
+   ],
+   "refs": {
+    "context": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "star",
+   "title": "Star 'married to each other'",
+   "why": "no 'both' or 'each' in the words; conjoined names with 'are married' is the conventional way to state a couple",
+   "refs": {
+    "readings": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "finiteness",
+   "title": "Up to four people",
+   "why": "Anna, Ben and up to two others suffice to show either spouse being someone else",
+   "refs": {}
+  }
+ ],
+ "verdicts": []
+}

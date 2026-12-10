@@ -1,0 +1,513 @@
+{
+  "format": "ufm/1",
+  "id": "s02",
+  "text": "The buyer may cancel the order within 14 days of delivery.",
+  "domain": "law",
+  "words": [
+    "The",
+    "buyer",
+    "may",
+    "cancel",
+    "the",
+    "order",
+    "within",
+    "14",
+    "days",
+    "of",
+    "delivery",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "deontic",
+      "temporal"
+    ],
+    "skipped": [
+      {
+        "route": "classical",
+        "why": "Used underneath: each deontic reading is a classical formula over days with a permission predicate."
+      },
+      {
+        "route": "counting",
+        "why": "'14 days' is a length of time, handled by the temporal deadline, not a count of things."
+      },
+      {
+        "route": "modal",
+        "why": "In a contract term naming a party ('The buyer'), 'may' grants permission; the epistemic sense ('the buyer might cancel') would be a prediction, which a contract does not make."
+      },
+      {
+        "route": "deontic-dyadic",
+        "why": "Nothing is said about what is owed after a breach."
+      },
+      {
+        "route": "default",
+        "why": "No bare plural or 'normally'; 'the buyer' is one party."
+      },
+      {
+        "route": "degree",
+        "why": "No gradable adjective; the limit is a fixed number of days."
+      },
+      {
+        "route": "probability",
+        "why": "No likelihood word."
+      },
+      {
+        "route": "counterfactual",
+        "why": "No 'if ... had'."
+      },
+      {
+        "route": "causal",
+        "why": "No cause word."
+      },
+      {
+        "route": "causal-population",
+        "why": "No general causal claim."
+      },
+      {
+        "route": "epistemic",
+        "why": "No knowledge or belief verb."
+      },
+      {
+        "route": "taste",
+        "why": "No evaluative word."
+      },
+      {
+        "route": "plural",
+        "why": "One buyer, one order."
+      },
+      {
+        "route": "indexical",
+        "why": "No I/you/here/now; 'the buyer' is a contract role."
+      },
+      {
+        "route": "imperative",
+        "why": "A statement granting a right, not a bare command."
+      },
+      {
+        "route": "question",
+        "why": "Ends with a full stop."
+      },
+      {
+        "route": "performative",
+        "why": "As a contract clause it does create the right, but the content of the right is what is formalised; there is no 'hereby' or first person to separate a performative reading."
+      },
+      {
+        "route": "metaphor",
+        "why": "Literal."
+      },
+      {
+        "route": "self-reference",
+        "why": "Does not mention itself."
+      },
+      {
+        "route": "maths",
+        "why": "The number 14 only fixes a deadline day; no arithmetic is claimed."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Day",
+        "gloss": "day",
+        "ordered": true,
+        "unit": "day",
+        "names": [
+          "day 1",
+          "day 2",
+          "day 3",
+          "day 4"
+        ],
+        "size": [
+          2,
+          4
+        ]
+      }
+    ],
+    "constants": [
+      {
+        "name": "deliveryDay",
+        "sort": "Day",
+        "say": "the day of delivery"
+      },
+      {
+        "name": "day14",
+        "sort": "Day",
+        "say": "the 14th day after delivery"
+      }
+    ],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "mayCancel",
+        "args": [
+          "Day"
+        ],
+        "say": "the buyer may cancel the order on {0}",
+        "sayNot": "the buyer may not cancel the order on {0}",
+        "gloss": "the buyer is allowed to cancel the order on day d",
+        "short": "may cancel"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "units",
+      "text": "The 14th day after delivery comes after the day of delivery (days are counted from delivery).",
+      "formula": "deliveryDay < day14",
+      "status": "assumed",
+      "why": "'14 days of delivery' counts forward from delivery; with only a few days in a scene, the deadline stands for the day 14 days after delivery."
+    }
+  ],
+  "bridges": [],
+  "choices": [
+    {
+      "id": "bound",
+      "at": [
+        6,
+        7,
+        8
+      ],
+      "title": "On the 14th day after delivery itself, may the buyer still cancel?",
+      "options": [
+        {
+          "id": "incl",
+          "label": "Yes, the 14th day still counts"
+        },
+        {
+          "id": "excl",
+          "label": "No, the right ends before the 14th day"
+        }
+      ],
+      "star": "incl",
+      "why": "'Within 14 days' in consumer law (e.g. the EU 14-day withdrawal period) is counted so that the 14th day is included; the exclusive count is kept for strict readers."
+    },
+    {
+      "id": "start",
+      "at": [
+        6,
+        9,
+        10
+      ],
+      "title": "May the buyer cancel before the goods are delivered?",
+      "options": [
+        {
+          "id": "after",
+          "label": "No, the window only opens on delivery"
+        },
+        {
+          "id": "upto",
+          "label": "Yes, any time up to 14 days after delivery"
+        }
+      ],
+      "star": "upto",
+      "why": "'Within 14 days of delivery' sets an end point counted from delivery; a buyer who may cancel after receiving the goods can a fortiori cancel before, and consumer withdrawal rules allow it. The window-opens-on-delivery reading is kept because 'within X of Y' can also mean 'in the X following Y'."
+    },
+    {
+      "id": "only",
+      "at": [
+        2,
+        6
+      ],
+      "title": "After the window has passed, is the buyer still allowed to cancel?",
+      "options": [
+        {
+          "id": "exact",
+          "label": "No, the permission is only within the window"
+        },
+        {
+          "id": "grant",
+          "label": "The sentence does not say; it only grants the right inside the window"
+        }
+      ],
+      "star": "exact",
+      "why": "A time limit attached to a permission in a contract is read as the limit of the right (otherwise 'within 14 days' would add nothing); the bare grant is kept because literally the clause says nothing about later days."
+    }
+  ],
+  "readings": [
+    {
+      "id": "A",
+      "choices": {
+        "bound": "incl",
+        "start": "upto",
+        "only": "exact"
+      },
+      "route": "deontic",
+      "formula": "forall d:Day. mayCancel@1-5(d) <->@6 d <=@6-10 day14",
+      "gloss": "The buyer may cancel on exactly those days up to and including the 14th day after delivery (also before delivery), and not later."
+    },
+    {
+      "id": "B",
+      "choices": {
+        "bound": "excl",
+        "start": "upto",
+        "only": "exact"
+      },
+      "route": "deontic",
+      "formula": "forall d:Day. mayCancel@1-5(d) <->@6 d <@6-10 day14",
+      "gloss": "The buyer may cancel on exactly those days before the 14th day after delivery (also before delivery), and not from the 14th day on."
+    },
+    {
+      "id": "C",
+      "choices": {
+        "bound": "incl",
+        "start": "after",
+        "only": "exact"
+      },
+      "route": "deontic",
+      "formula": "forall d:Day. mayCancel@1-5(d) <->@6 (deliveryDay <=@10 d & d <=@6-10 day14)",
+      "gloss": "The buyer may cancel exactly from the day of delivery up to and including the 14th day after it, not before delivery and not later."
+    },
+    {
+      "id": "D",
+      "choices": {
+        "bound": "excl",
+        "start": "after",
+        "only": "exact"
+      },
+      "route": "deontic",
+      "formula": "forall d:Day. mayCancel@1-5(d) <->@6 (deliveryDay <=@10 d & d <@6-10 day14)",
+      "gloss": "The buyer may cancel exactly from the day of delivery until before the 14th day after it, not before delivery and not later."
+    },
+    {
+      "id": "E",
+      "choices": {
+        "bound": "incl",
+        "start": "upto",
+        "only": "grant"
+      },
+      "route": "deontic",
+      "formula": "forall d:Day. d <=@6-10 day14 ->@6 mayCancel@1-5(d)",
+      "gloss": "On every day up to and including the 14th day after delivery the buyer may cancel; later days are left open."
+    },
+    {
+      "id": "F",
+      "choices": {
+        "bound": "excl",
+        "start": "upto",
+        "only": "grant"
+      },
+      "route": "deontic",
+      "formula": "forall d:Day. d <@6-10 day14 ->@6 mayCancel@1-5(d)",
+      "gloss": "On every day before the 14th day after delivery the buyer may cancel; later days are left open."
+    },
+    {
+      "id": "G",
+      "choices": {
+        "bound": "incl",
+        "start": "after",
+        "only": "grant"
+      },
+      "route": "deontic",
+      "formula": "forall d:Day. (deliveryDay <=@10 d & d <=@6-10 day14) ->@6 mayCancel@1-5(d)",
+      "gloss": "On every day from delivery up to and including the 14th day after it the buyer may cancel; other days are left open."
+    },
+    {
+      "id": "H",
+      "choices": {
+        "bound": "excl",
+        "start": "after",
+        "only": "grant"
+      },
+      "route": "deontic",
+      "formula": "forall d:Day. (deliveryDay <=@10 d & d <@6-10 day14) ->@6 mayCancel@1-5(d)",
+      "gloss": "On every day from delivery until before the 14th day after it the buyer may cancel; other days are left open."
+    }
+  ],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The clause as one proposition",
+      "why": "At depth 0: 'the buyer has a right to cancel within the period'. The words 'may', 'within', '14 days' and 'delivery' give it a structure over days, so we go deeper.",
+      "refs": {
+        "words": [
+          1,
+          2,
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "'may' as permission on a day",
+      "why": "Domain law: a clause naming a party with 'may' grants a permission; it is modelled as a predicate on days, 'the buyer may cancel the order on day d'.",
+      "alternatives": [
+        {
+          "option": "epistemic 'may' (possibility)",
+          "whyNot": "A contract term does not predict the buyer's behaviour; see routes.skipped."
+        },
+        {
+          "option": "outcomes with allowed(o)",
+          "whyNot": "The only thing that varies between permitted and forbidden cancellations here is the day, so days stand in for the outcomes."
+        }
+      ],
+      "refs": {
+        "words": [
+          2,
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "concept",
+      "title": "'14 days of delivery' as a deadline day",
+      "why": "Days are an ordered sort; the 14th day after delivery is a constant after the delivery day (c1), so a small scene can stand in for the real calendar.",
+      "refs": {
+        "words": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Is the 14th day included?",
+      "why": "Inclusive and exclusive counting give different answers exactly on the 14th day.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "B"
+        },
+        {
+          "type": "differs",
+          "a": "E",
+          "b": "F"
+        }
+      ],
+      "refs": {
+        "words": [
+          6,
+          7,
+          8
+        ],
+        "readings": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "ambiguity",
+      "title": "Does the window open only on delivery?",
+      "why": "'Within 14 days of delivery' fixes the end of the window; whether days before delivery are inside it is open.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "C"
+        },
+        {
+          "type": "implies",
+          "a": "E",
+          "b": "G"
+        }
+      ],
+      "refs": {
+        "words": [
+          9,
+          10
+        ],
+        "readings": [
+          "A",
+          "C",
+          "E",
+          "G"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "ambiguity",
+      "title": "Does the right end with the window?",
+      "why": "The exact readings forbid later cancellation; the bare grant leaves it open, so each exact reading implies its grant reading but not back.",
+      "claims": [
+        {
+          "type": "implies",
+          "a": "A",
+          "b": "E"
+        },
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "E"
+        },
+        {
+          "type": "implies",
+          "a": "C",
+          "b": "G"
+        }
+      ],
+      "refs": {
+        "words": [
+          2,
+          6
+        ],
+        "readings": [
+          "A",
+          "E",
+          "C",
+          "G"
+        ]
+      }
+    },
+    {
+      "id": "t7",
+      "kind": "star",
+      "title": "Star A: inclusive, open before delivery, ends after the window",
+      "why": "Each option's star is argued on its choice point: consumer-law day counting includes the last day, the end point is what 'within ... of delivery' fixes, and a time limit on a right is read as its limit.",
+      "refs": {
+        "readings": [
+          "A"
+        ]
+      }
+    },
+    {
+      "id": "t8",
+      "kind": "context",
+      "title": "The deadline comes after delivery",
+      "why": "Dropping c1 changes no checked conclusion (the readings are still told apart and each stays possible), so it is not load-bearing; it is kept so that scenes never show the 14th day after delivery on or before the delivery day, which a person would reject as impossible.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c1"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t9",
+      "kind": "finiteness",
+      "title": "Four days are enough",
+      "why": "A day before delivery, the delivery day, the 14th day and a day after it are all the positions that separate the readings; the real 14-day gap is irrelevant to which days are inside.",
+      "claims": [
+        {
+          "type": "possible",
+          "reading": "A"
+        },
+        {
+          "type": "possible",
+          "reading": "D"
+        }
+      ]
+    }
+  ],
+  "verdicts": []
+}

@@ -1,0 +1,360 @@
+{
+  "format": "ufm/1",
+  "id": "s10",
+  "text": "The three friends bought a car.",
+  "domain": "everyday",
+  "words": [
+    "The",
+    "three",
+    "friends",
+    "bought",
+    "a",
+    "car",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "plural",
+      "classical"
+    ],
+    "skipped": [
+      {
+        "route": "counting",
+        "why": "'three' fixes the size of the group of friends (the sort has exactly three), not a proportion or a count to check against a larger domain."
+      },
+      {
+        "route": "temporal",
+        "why": "Simple past of one episode; no comparison between times."
+      },
+      {
+        "route": "modal",
+        "why": "No modal word."
+      },
+      {
+        "route": "deontic",
+        "why": "Not a rule."
+      },
+      {
+        "route": "deontic-dyadic",
+        "why": "No obligation or breach."
+      },
+      {
+        "route": "default",
+        "why": "Definite plural 'The three friends', not a generic bare plural."
+      },
+      {
+        "route": "degree",
+        "why": "No gradable adjective."
+      },
+      {
+        "route": "probability",
+        "why": "No likelihood word."
+      },
+      {
+        "route": "counterfactual",
+        "why": "No 'if ... had'."
+      },
+      {
+        "route": "causal",
+        "why": "No cause word."
+      },
+      {
+        "route": "causal-population",
+        "why": "No causal claim."
+      },
+      {
+        "route": "epistemic",
+        "why": "No knowledge or belief verb."
+      },
+      {
+        "route": "taste",
+        "why": "No evaluative word."
+      },
+      {
+        "route": "indexical",
+        "why": "No I/you/here/now."
+      },
+      {
+        "route": "imperative",
+        "why": "A statement."
+      },
+      {
+        "route": "question",
+        "why": "Ends with a full stop."
+      },
+      {
+        "route": "performative",
+        "why": "Describes, does not perform."
+      },
+      {
+        "route": "metaphor",
+        "why": "Literal."
+      },
+      {
+        "route": "self-reference",
+        "why": "Does not mention itself."
+      },
+      {
+        "route": "maths",
+        "why": "'three' only sizes the group; no arithmetic."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Friend",
+        "gloss": "friend",
+        "names": [
+          "Ann",
+          "Ben",
+          "Cleo"
+        ],
+        "size": [
+          3,
+          3
+        ]
+      },
+      {
+        "name": "Car",
+        "gloss": "car",
+        "names": [
+          "the red car",
+          "the blue car",
+          "the white car"
+        ],
+        "size": [
+          1,
+          3
+        ]
+      }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "togetherBought",
+        "args": [
+          "Car"
+        ],
+        "say": "the three friends bought {0} together",
+        "sayNot": "the three friends did not buy {0} together",
+        "gloss": "the group of the three friends, as a group, bought car c",
+        "short": "bought together"
+      },
+      {
+        "name": "bought",
+        "args": [
+          "Friend",
+          "Car"
+        ],
+        "say": "{0} bought {1} on their own",
+        "sayNot": "{0} did not buy {1} on their own",
+        "gloss": "friend f by themself bought car c",
+        "short": "bought"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "domain",
+      "text": "'The three friends' picks out a known group of exactly three people.",
+      "status": "assumed",
+      "why": "The definite plural with a numeral presupposes exactly three friends in view; the Friend sort has size exactly 3. No formula: it is the sort size."
+    },
+    {
+      "id": "c2",
+      "slot": "prior",
+      "text": "A car bought by one friend on their own is not also bought by another on their own.",
+      "formula": "forall c:Car. atmost 1 f:Friend. bought(f, c)",
+      "status": "assumed",
+      "why": "One car is bought once; without this a scene could show the same car bought separately by two friends, which the person would reject."
+    },
+    {
+      "id": "c3",
+      "slot": "prior",
+      "text": "A car the friends bought together was not also bought by one of them on their own.",
+      "formula": "forall c:Car. togetherBought(c) -> no f:Friend. bought(f, c)",
+      "status": "assumed",
+      "why": "A single purchase is either joint or individual; without this a scene could show the same car bought both ways."
+    }
+  ],
+  "bridges": [],
+  "choices": [
+    {
+      "id": "plural",
+      "at": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "title": "Did the friends buy one car between them, or did each of them buy a car of their own?",
+      "options": [
+        {
+          "id": "together",
+          "label": "One car, bought by the three together"
+        },
+        {
+          "id": "each",
+          "label": "Each friend bought a car (three cars)"
+        }
+      ],
+      "star": "together",
+      "why": "With a singular object 'a car' and no 'each', a definite plural subject is read collectively; the distributive reading (each bought one) is available for plural subjects and is kept."
+    }
+  ],
+  "readings": [
+    {
+      "id": "A",
+      "choices": {
+        "plural": "together"
+      },
+      "route": "plural",
+      "formula": "exists@4 c:Car@5. togetherBought@0-3(c)",
+      "gloss": "The three friends together bought one car between them."
+    },
+    {
+      "id": "B",
+      "choices": {
+        "plural": "each"
+      },
+      "route": "classical",
+      "formula": "forall@0 f:Friend@1-2. exists@4 c:Car@5. bought@3(f, c)",
+      "gloss": "Each of the three friends bought a car of their own."
+    }
+  ],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The report as one proposition",
+      "why": "At depth 0: 'a car purchase by the three friends happened'. The plural subject and 'a car' give it structure over friends and cars.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "Buying together and buying alone",
+      "why": "A group can buy something as a group (pooling money, one purchase) or its members can each buy; two predicates keep these apart so scenes can show either.",
+      "alternatives": [
+        {
+          "option": "a sort of groups with a membership relation",
+          "whyNot": "Only one group, the three friends, is ever talked about; a group sort would add free memberships that change no verdict."
+        }
+      ],
+      "refs": {
+        "words": [
+          3
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "ambiguity",
+      "title": "Collective or distributive",
+      "why": "The readings differ on a scene where the friends bought one car together but no one bought a car alone, and on one where each bought a car alone.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "B"
+        }
+      ],
+      "alternatives": [
+        {
+          "option": "distributive with 'a car' outside: the same car bought separately by each",
+          "whyNot": "One car cannot be bought three separate times; c2 makes that impossible in scenes."
+        },
+        {
+          "option": "non-maximal collective (two of them bought it, the third did not take part)",
+          "whyNot": "'The three friends' with an explicit numeral makes all three participants; a person who disagrees can say so in a scene with the collective reading."
+        }
+      ],
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          4,
+          5
+        ],
+        "readings": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "star",
+      "title": "Star the collective reading",
+      "why": "Singular 'a car' with a plural subject and no 'each'; buying a car jointly is a common situation; the distributive reading stays for the person to choose.",
+      "refs": {
+        "readings": [
+          "A"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "context",
+      "title": "No car bought twice",
+      "why": "c2 only keeps scenes sensible for the distributive reading; it removes no scene that separates the readings.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c2"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c2"
+        ]
+      }
+    },
+    {
+      "id": "t5b",
+      "kind": "context",
+      "title": "A joint purchase is not also a solo one",
+      "why": "c3 keeps scenes coherent; the readings remain separable without it.",
+      "claims": [
+        {
+          "type": "notLoadBearing",
+          "context": "c3"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c3"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "finiteness",
+      "title": "Three friends, up to three cars",
+      "why": "'three' fixes three friends; the distributive reading needs three cars to be true under c2.",
+      "claims": [
+        {
+          "type": "possible",
+          "reading": "A"
+        },
+        {
+          "type": "possible",
+          "reading": "B"
+        }
+      ]
+    }
+  ],
+  "verdicts": []
+}

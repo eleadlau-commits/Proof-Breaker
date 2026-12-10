@@ -1,0 +1,509 @@
+{
+  "format": "ufm/1",
+  "id": "s05",
+  "text": "Every plant kept in the dark lost its leaves within a week.",
+  "domain": "science",
+  "words": [
+    "Every",
+    "plant",
+    "kept",
+    "in",
+    "the",
+    "dark",
+    "lost",
+    "its",
+    "leaves",
+    "within",
+    "a",
+    "week",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "temporal",
+      "counting"
+    ],
+    "skipped": [
+      {
+        "route": "classical",
+        "why": "Used underneath; the temporal readings are classical formulas over an ordered sort of days."
+      },
+      {
+        "route": "modal",
+        "why": "No modal word."
+      },
+      {
+        "route": "deontic",
+        "why": "A report of what happened, not a rule."
+      },
+      {
+        "route": "deontic-dyadic",
+        "why": "No obligation or breach."
+      },
+      {
+        "route": "default",
+        "why": "'Every plant' is an explicit universal over the plants of the experiment, not a bare plural."
+      },
+      {
+        "route": "degree",
+        "why": "'dark' is read as the experimental condition (kept away from light), not a degree of darkness; no cut-off is at stake in the sentence."
+      },
+      {
+        "route": "probability",
+        "why": "No likelihood word."
+      },
+      {
+        "route": "counterfactual",
+        "why": "No 'if ... had'."
+      },
+      {
+        "route": "causal",
+        "why": "No cause word: the sentence reports that the dark plants lost their leaves, not that the dark made them; a causal claim would be an inference the person can add."
+      },
+      {
+        "route": "causal-population",
+        "why": "Not a general 'X causes Y'; it reports particular plants."
+      },
+      {
+        "route": "epistemic",
+        "why": "No knowledge or belief verb."
+      },
+      {
+        "route": "taste",
+        "why": "No evaluative word."
+      },
+      {
+        "route": "plural",
+        "why": "Each plant loses its own leaves; nothing is done together."
+      },
+      {
+        "route": "indexical",
+        "why": "No I/you/here/now."
+      },
+      {
+        "route": "imperative",
+        "why": "A statement."
+      },
+      {
+        "route": "question",
+        "why": "Ends with a full stop."
+      },
+      {
+        "route": "performative",
+        "why": "Describes, does not perform."
+      },
+      {
+        "route": "metaphor",
+        "why": "Literal."
+      },
+      {
+        "route": "self-reference",
+        "why": "Does not mention itself."
+      },
+      {
+        "route": "maths",
+        "why": "'a week' is a period of time, not a mathematical object."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Plant",
+        "gloss": "plant",
+        "names": [
+          "Fern",
+          "Ivy"
+        ],
+        "size": [
+          1,
+          2
+        ]
+      },
+      {
+        "name": "Leaf",
+        "gloss": "leaf",
+        "plural": "leaves",
+        "names": [
+          "leaf 1",
+          "leaf 2",
+          "leaf 3",
+          "leaf 4"
+        ],
+        "size": [
+          1,
+          4
+        ]
+      },
+      {
+        "name": "Day",
+        "gloss": "day",
+        "ordered": true,
+        "unit": "day",
+        "names": [
+          "day A",
+          "day B",
+          "day C"
+        ],
+        "size": [
+          2,
+          3
+        ]
+      }
+    ],
+    "constants": [
+      {
+        "name": "weekMark",
+        "sort": "Day",
+        "say": "the day a week after the plants were put in the dark"
+      }
+    ],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "dark",
+        "args": [
+          "Plant"
+        ],
+        "say": "{0} was kept in the dark",
+        "sayNot": "{0} was not kept in the dark",
+        "gloss": "plant p was kept away from light",
+        "short": "in the dark"
+      },
+      {
+        "name": "leafOf",
+        "args": [
+          "Leaf",
+          "Plant"
+        ],
+        "say": "{0} is one of {1}'s leaves",
+        "gloss": "leaf l belongs to plant p",
+        "short": "leaf of"
+      },
+      {
+        "name": "fellOn",
+        "args": [
+          "Leaf",
+          "Day"
+        ],
+        "say": "{0} was lost on {1}",
+        "gloss": "leaf l fell off on day d",
+        "short": "lost on"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "time",
+      "text": "The plants were put in the dark at the same time, so 'within a week' is measured up to one common day a week later.",
+      "status": "assumed",
+      "why": "The sentence reads as an experiment report with a shared start; a single deadline constant stands for 'a week after being put in the dark'. No formula: it fixes what the constant means."
+    },
+    {
+      "id": "c2",
+      "slot": "domain",
+      "text": "Each leaf belongs to exactly one plant.",
+      "formula": "forall l:Leaf. exactly 1 p:Plant. leafOf(l, p)",
+      "status": "assumed",
+      "why": "Leaves grow on one plant; without this scenes could show a leaf shared by two plants."
+    },
+    {
+      "id": "c3",
+      "slot": "prior",
+      "text": "A leaf falls off at most once.",
+      "formula": "forall l:Leaf. atmost 1 d:Day. fellOn(l, d)",
+      "status": "assumed",
+      "why": "Losing a leaf is a single event; without this a scene could show a leaf lost on two days."
+    },
+    {
+      "id": "c4",
+      "slot": "existential-import",
+      "text": "Some plant was kept in the dark, and every plant had leaves to lose.",
+      "formula": "(exists p:Plant. dark(p)) & (forall p:Plant. exists l:Leaf. leafOf(l, p))",
+      "status": "assumed",
+      "why": "'Every plant kept in the dark' and 'its leaves' presuppose there were such plants and that they had leaves; otherwise the sentence would be trivially true."
+    }
+  ],
+  "bridges": [],
+  "choices": [
+    {
+      "id": "leaves",
+      "at": [
+        6,
+        7,
+        8
+      ],
+      "title": "If a plant in the dark lost only some of its leaves within the week, is the sentence still true of it?",
+      "options": [
+        {
+          "id": "all",
+          "label": "No, it must have lost all its leaves"
+        },
+        {
+          "id": "most",
+          "label": "Losing most of its leaves is enough"
+        },
+        {
+          "id": "some",
+          "label": "Losing some of its leaves is enough"
+        }
+      ],
+      "star": "all",
+      "why": "'its leaves' is a definite plural, which by default covers all of them; definite plurals also allow a non-maximal 'most' (a stray leaf left does not falsify it), and 'lost leaves' is sometimes said of any leaf loss, so both are kept."
+    },
+    {
+      "id": "bound",
+      "at": [
+        9,
+        10,
+        11
+      ],
+      "title": "If a plant lost its last leaf exactly on the seventh day, did it lose its leaves within a week?",
+      "options": [
+        {
+          "id": "incl",
+          "label": "Yes, the seventh day still counts"
+        },
+        {
+          "id": "excl",
+          "label": "No, it had to be before the week was up"
+        }
+      ],
+      "star": "incl",
+      "why": "'Within a week' is usually counted up to and including the end of the week; the exclusive count is kept for strict readers."
+    }
+  ],
+  "readings": [
+    {
+      "id": "A",
+      "choices": {
+        "leaves": "all",
+        "bound": "incl"
+      },
+      "route": "temporal",
+      "formula": "forall@0 p:Plant@1. dark@2-5(p) -> forall@6-8 l:Leaf [leafOf@8(l, p)]. exists d:Day. fellOn@6(l, d) & d <=@9-11 weekMark",
+      "gloss": "Every plant that was kept in the dark had all of its leaves fall off by the end of the week (the 7th day counts) after being put there."
+    },
+    {
+      "id": "B",
+      "choices": {
+        "leaves": "all",
+        "bound": "excl"
+      },
+      "route": "temporal",
+      "formula": "forall@0 p:Plant@1. dark@2-5(p) -> forall@6-8 l:Leaf [leafOf@8(l, p)]. exists d:Day. fellOn@6(l, d) & d <@9-11 weekMark",
+      "gloss": "Every plant that was kept in the dark had all of its leaves fall off before the week was up after being put there."
+    },
+    {
+      "id": "C",
+      "choices": {
+        "leaves": "most",
+        "bound": "incl"
+      },
+      "route": "counting",
+      "formula": "forall@0 p:Plant@1. dark@2-5(p) -> most@6-8 l:Leaf [leafOf@8(l, p)]. exists d:Day. fellOn@6(l, d) & d <=@9-11 weekMark",
+      "gloss": "Every plant that was kept in the dark had most of its leaves fall off by the end of the week (the 7th day counts) after being put there."
+    },
+    {
+      "id": "D",
+      "choices": {
+        "leaves": "most",
+        "bound": "excl"
+      },
+      "route": "counting",
+      "formula": "forall@0 p:Plant@1. dark@2-5(p) -> most@6-8 l:Leaf [leafOf@8(l, p)]. exists d:Day. fellOn@6(l, d) & d <@9-11 weekMark",
+      "gloss": "Every plant that was kept in the dark had most of its leaves fall off before the week was up after being put there."
+    },
+    {
+      "id": "E",
+      "choices": {
+        "leaves": "some",
+        "bound": "incl"
+      },
+      "route": "temporal",
+      "formula": "forall@0 p:Plant@1. dark@2-5(p) -> exists@6-8 l:Leaf [leafOf@8(l, p)]. exists d:Day. fellOn@6(l, d) & d <=@9-11 weekMark",
+      "gloss": "Every plant that was kept in the dark had some of its leaves fall off by the end of the week (the 7th day counts) after being put there."
+    },
+    {
+      "id": "F",
+      "choices": {
+        "leaves": "some",
+        "bound": "excl"
+      },
+      "route": "temporal",
+      "formula": "forall@0 p:Plant@1. dark@2-5(p) -> exists@6-8 l:Leaf [leafOf@8(l, p)]. exists d:Day. fellOn@6(l, d) & d <@9-11 weekMark",
+      "gloss": "Every plant that was kept in the dark had some of its leaves fall off before the week was up after being put there."
+    }
+  ],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The report as one proposition",
+      "why": "At depth 0 it is 'the dark plants lost their leaves within a week'. 'Every', 'its leaves' and 'within a week' give it structure over plants, leaves and days.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          6,
+          8,
+          9,
+          11
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "'kept in the dark' restricts the plants",
+      "why": "The participle phrase 'kept in the dark' is a reduced relative clause restricting 'every plant' to the plants in the dark condition.",
+      "alternatives": [
+        {
+          "option": "all plants, all of which were kept in the dark",
+          "whyNot": "That would need commas (a non-restrictive phrase); without them the phrase restricts."
+        }
+      ],
+      "refs": {
+        "words": [
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "concept",
+      "title": "Losing leaves as days on which leaves fell",
+      "why": "A leaf is lost on a day; 'within a week' compares that day with the day a week after the start (c1).",
+      "refs": {
+        "words": [
+          6,
+          9,
+          10,
+          11
+        ],
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "All, most or some leaves",
+      "why": "The quantity behind 'its leaves' changes the verdict on a plant that kept some leaves; all implies most implies some.",
+      "claims": [
+        {
+          "type": "implies",
+          "a": "A",
+          "b": "C"
+        },
+        {
+          "type": "implies",
+          "a": "C",
+          "b": "E"
+        },
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "C"
+        },
+        {
+          "type": "differs",
+          "a": "C",
+          "b": "E"
+        }
+      ],
+      "refs": {
+        "words": [
+          7,
+          8
+        ],
+        "readings": [
+          "A",
+          "C",
+          "E"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "ambiguity",
+      "title": "Is the seventh day inside the week?",
+      "why": "Inclusive and exclusive counting differ only on a leaf lost exactly on the week's last day.",
+      "claims": [
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "B"
+        },
+        {
+          "type": "implies",
+          "a": "B",
+          "b": "A"
+        }
+      ],
+      "refs": {
+        "words": [
+          9,
+          10,
+          11
+        ],
+        "readings": [
+          "A",
+          "B"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "star",
+      "title": "Star A",
+      "why": "All leaves (definite plural), the seventh day counts; each argued at its choice point.",
+      "refs": {
+        "readings": [
+          "A"
+        ]
+      }
+    },
+    {
+      "id": "t7",
+      "kind": "context",
+      "title": "Presupposed plants and leaves",
+      "why": "c4 rules out the vacuous scenes in which nothing is in the dark or a plant has no leaves.",
+      "claims": [
+        {
+          "type": "loadBearing",
+          "context": "c4"
+        }
+      ],
+      "refs": {
+        "context": [
+          "c4",
+          "c2",
+          "c3"
+        ]
+      }
+    },
+    {
+      "id": "t8",
+      "kind": "finiteness",
+      "title": "Two plants, four leaves, three days",
+      "why": "Days before, on and after the week mark, and a plant with a few leaves of which some fall in time, are enough to separate all readings.",
+      "claims": [
+        {
+          "type": "possible",
+          "reading": "A"
+        },
+        {
+          "type": "possible",
+          "reading": "F"
+        }
+      ]
+    }
+  ],
+  "verdicts": []
+}

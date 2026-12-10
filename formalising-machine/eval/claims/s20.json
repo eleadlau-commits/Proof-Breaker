@@ -1,0 +1,384 @@
+{
+ "format": "ufm/1",
+ "id": "s20",
+ "text": "Someone in the office has a key to every room.",
+ "domain": "everyday",
+ "words": [
+  "Someone",
+  "in",
+  "the",
+  "office",
+  "has",
+  "a",
+  "key",
+  "to",
+  "every",
+  "room",
+  "."
+ ],
+ "routes": {
+  "filled": [
+   "classical"
+  ],
+  "skipped": [
+   {
+    "route": "counting",
+    "why": "'someone' and 'every' are plain existential and universal quantifiers, no proportions or numbers"
+   },
+   {
+    "route": "temporal",
+    "why": "present state; no comparison of times"
+   },
+   {
+    "route": "modal",
+    "why": "no can/possible/might"
+   },
+   {
+    "route": "deontic",
+    "why": "no must/may; having a key is a fact, not a permission"
+   },
+   {
+    "route": "deontic-dyadic",
+    "why": "no rule or breach"
+   },
+   {
+    "route": "default",
+    "why": "no bare plural or 'normally'"
+   },
+   {
+    "route": "degree",
+    "why": "no gradable adjective"
+   },
+   {
+    "route": "probability",
+    "why": "no likely/chance"
+   },
+   {
+    "route": "counterfactual",
+    "why": "no if...had...would"
+   },
+   {
+    "route": "causal",
+    "why": "no because/caused"
+   },
+   {
+    "route": "causal-population",
+    "why": "no general causal claim"
+   },
+   {
+    "route": "epistemic",
+    "why": "no knows/believes; a 'specific person the speaker has in mind' reading has the same truth conditions as the one-person reading"
+   },
+   {
+    "route": "taste",
+    "why": "no evaluative word"
+   },
+   {
+    "route": "plural",
+    "why": "'every room' is distributive; a collective 'the office staff between them hold keys to every room' is the per-room reading B, already included"
+   },
+   {
+    "route": "indexical",
+    "why": "'the office' is fixed by the situation (see c1); no reading turns on speaker or time"
+   },
+   {
+    "route": "imperative",
+    "why": "declarative"
+   },
+   {
+    "route": "question",
+    "why": "ends with a full stop"
+   },
+   {
+    "route": "performative",
+    "why": "a report, not an act"
+   },
+   {
+    "route": "metaphor",
+    "why": "literal keys"
+   },
+   {
+    "route": "self-reference",
+    "why": "does not refer to itself"
+   },
+   {
+    "route": "maths",
+    "why": "no numbers or structures"
+   }
+  ]
+ },
+ "vocabulary": {
+  "sorts": [
+   {
+    "name": "Person",
+    "gloss": "person in the office",
+    "plural": "people in the office",
+    "names": [
+     "Kim",
+     "Lou",
+     "Max"
+    ],
+    "size": [
+     1,
+     2
+    ]
+   },
+   {
+    "name": "Room",
+    "gloss": "room",
+    "names": [
+     "room 1",
+     "room 2",
+     "room 3"
+    ],
+    "size": [
+     1,
+     2
+    ]
+   },
+   {
+    "name": "Key",
+    "gloss": "key",
+    "names": [
+     "key 1",
+     "key 2",
+     "key 3"
+    ],
+    "size": [
+     1,
+     2
+    ]
+   }
+  ],
+  "constants": [],
+  "functions": [],
+  "predicates": [
+   {
+    "name": "has",
+    "args": [
+     "Person",
+     "Key"
+    ],
+    "say": "{0} has {1}",
+    "sayNot": "{0} does not have {1}",
+    "short": "has"
+   },
+   {
+    "name": "opens",
+    "args": [
+     "Key",
+     "Room"
+    ],
+    "say": "{0} is a key to {1}",
+    "sayNot": "{0} does not open {1}",
+    "short": "opens"
+   }
+  ]
+ },
+ "context": [
+  {
+   "id": "c1",
+   "slot": "domain",
+   "text": "'Every room' means every room of the office (or building) in question, not every room in the world.",
+   "status": "assumed",
+   "why": "quantifier domains are restricted by context; the Room sort stands for those rooms"
+  },
+  {
+   "id": "c2",
+   "slot": "existential-import",
+   "text": "There is at least one room.",
+   "formula": "exists r:Room. true",
+   "status": "assumed",
+   "why": "'every room' presupposes rooms; the sort size starts at 1"
+  }
+ ],
+ "bridges": [],
+ "choices": [
+  {
+   "id": "scope",
+   "at": [
+    0,
+    8
+   ],
+   "title": "If Kim has a key to room 1 and Lou has a key to room 2, but nobody has keys to both, is the statement true?",
+   "options": [
+    {
+     "id": "one",
+     "label": "No: one person must hold keys to all the rooms"
+    },
+    {
+     "id": "each",
+     "label": "Yes: it is enough that every room has some keyholder"
+    }
+   ],
+   "star": "one",
+   "why": "surface order puts 'Someone' before 'every', and the natural point of the sentence (who to ask to open any room) is about one person; the inverse-scope reading is grammatical and kept"
+  },
+  {
+   "id": "key",
+   "at": [
+    6
+   ],
+   "title": "Does that person need one single master key that opens all the rooms, or is a bunch of separate keys enough?",
+   "options": [
+    {
+     "id": "bunch",
+     "label": "separate keys are fine"
+    },
+    {
+     "id": "master",
+     "label": "one key that opens every room"
+    }
+   ],
+   "star": "bunch",
+   "why": "'a key to every room' most often means for every room, a key to it (the indefinite under 'every'); the master-key reading takes 'a key' wide over 'every room' and is kept"
+  }
+ ],
+ "readings": [
+  {
+   "id": "A",
+   "choices": {
+    "scope": "one",
+    "key": "bunch"
+   },
+   "route": "classical",
+   "formula": "exists@0 p:Person@1+3. forall@8 r:Room@9. exists k:Key@6. has@4(p, k) & opens@7(k, r)",
+   "gloss": "One particular person in the office holds, for every room, a key that opens it."
+  },
+  {
+   "id": "B",
+   "choices": {
+    "scope": "each",
+    "key": "bunch"
+   },
+   "route": "classical",
+   "formula": "forall@8 r:Room@9. exists@0 p:Person@1+3. exists k:Key@6. has@4(p, k) & opens@7(k, r)",
+   "gloss": "Every room has somebody in the office with a key to it, maybe different people for different rooms."
+  },
+  {
+   "id": "C",
+   "choices": {
+    "scope": "one",
+    "key": "master"
+   },
+   "route": "classical",
+   "formula": "exists@0 p:Person@1+3. exists k:Key@6. has@4(p, k) & (forall@8 r:Room@9. opens@7(k, r))",
+   "gloss": "One person in the office has a single master key that opens every room."
+  }
+ ],
+ "trail": [
+  {
+   "id": "t1",
+   "kind": "depth0",
+   "title": "Quantifiers over people, keys and rooms",
+   "why": "'Someone', 'a key' and 'every room' are three quantifiers whose order is not fixed by the words",
+   "alternatives": [
+    {
+     "option": "a binary 'has a key to' relation between people and rooms",
+     "whyNot": "it would hide the master-key reading, where one key opens all rooms"
+    }
+   ],
+   "refs": {
+    "words": [
+     0,
+     6,
+     8,
+     9
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "ambiguity",
+   "title": "One person, or someone per room",
+   "why": "scope of 'Someone' and 'every'",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "B"
+    },
+    {
+     "type": "implies",
+     "a": "A",
+     "b": "B"
+    }
+   ],
+   "refs": {
+    "words": [
+     0,
+     8
+    ],
+    "readings": [
+     "A",
+     "B"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "ambiguity",
+   "title": "Separate keys or one master key",
+   "why": "scope of 'a key' and 'every room'",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "C"
+    },
+    {
+     "type": "implies",
+     "a": "C",
+     "b": "A"
+    }
+   ],
+   "refs": {
+    "words": [
+     6,
+     8
+    ],
+    "readings": [
+     "A",
+     "C"
+    ]
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "context",
+   "title": "The rooms are those of the office, and there is one",
+   "why": "c2 records the presupposition; it is already guaranteed by the sort size",
+   "claims": [
+    {
+     "type": "notLoadBearing",
+     "context": "c2"
+    }
+   ],
+   "refs": {
+    "context": [
+     "c1",
+     "c2"
+    ]
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "star",
+   "title": "Star one person with keys to all rooms",
+   "why": "surface scope for 'Someone ... every'; 'a key to every room' read as one key per room",
+   "refs": {
+    "readings": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "t6",
+   "kind": "finiteness",
+   "title": "Two people, two rooms, two keys",
+   "why": "enough to separate one keyholder from two, and a master key from two separate keys",
+   "refs": {}
+  }
+ ],
+ "verdicts": []
+}

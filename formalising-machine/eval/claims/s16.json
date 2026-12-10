@@ -1,0 +1,325 @@
+{
+ "format": "ufm/1",
+ "id": "s16",
+ "text": "The ice on the steps made Ella fall.",
+ "domain": "everyday",
+ "words": [
+  "The",
+  "ice",
+  "on",
+  "the",
+  "steps",
+  "made",
+  "Ella",
+  "fall",
+  "."
+ ],
+ "routes": {
+  "filled": [
+   "causal",
+   "classical"
+  ],
+  "skipped": [
+   {
+    "route": "counting",
+    "why": "no quantity word"
+   },
+   {
+    "route": "temporal",
+    "why": "past tense only locates the event; no comparison of times"
+   },
+   {
+    "route": "modal",
+    "why": "no can/possible/might; the versions used are those of the causal route"
+   },
+   {
+    "route": "deontic",
+    "why": "no must/may/shall"
+   },
+   {
+    "route": "deontic-dyadic",
+    "why": "no rule or breach"
+   },
+   {
+    "route": "default",
+    "why": "'the ice' is a particular patch, not a bare plural or generic"
+   },
+   {
+    "route": "degree",
+    "why": "no gradable adjective"
+   },
+   {
+    "route": "probability",
+    "why": "no likely/chance"
+   },
+   {
+    "route": "counterfactual",
+    "why": "no if...had...would in the words; the but-for test of the causal route uses the same closest versions"
+   },
+   {
+    "route": "causal-population",
+    "why": "a single event (Ella's fall), not a general claim that ice causes falls"
+   },
+   {
+    "route": "epistemic",
+    "why": "no knows/believes"
+   },
+   {
+    "route": "taste",
+    "why": "no evaluative word"
+   },
+   {
+    "route": "plural",
+    "why": "no group"
+   },
+   {
+    "route": "indexical",
+    "why": "no I/you/here/now"
+   },
+   {
+    "route": "imperative",
+    "why": "declarative"
+   },
+   {
+    "route": "question",
+    "why": "ends with a full stop"
+   },
+   {
+    "route": "performative",
+    "why": "a report, not an act"
+   },
+   {
+    "route": "metaphor",
+    "why": "literal causation"
+   },
+   {
+    "route": "self-reference",
+    "why": "does not refer to itself"
+   },
+   {
+    "route": "maths",
+    "why": "no numbers or structures"
+   }
+  ]
+ },
+ "vocabulary": {
+  "sorts": [
+   {
+    "name": "Version",
+    "gloss": "version of what happened",
+    "plural": "versions of what happened",
+    "role": "versions",
+    "rank": "closer",
+    "names": [
+     "version 1",
+     "version 2",
+     "version 3"
+    ],
+    "size": [
+     2,
+     3
+    ]
+   }
+  ],
+  "constants": [
+   {
+    "name": "actual",
+    "sort": "Version",
+    "say": "what actually happened"
+   }
+  ],
+  "functions": [],
+  "predicates": [
+   {
+    "name": "ice",
+    "args": [
+     "Version"
+    ],
+    "say": "in {0}, there is ice on the steps",
+    "sayNot": "in {0}, the steps are free of ice",
+    "short": "ice"
+   },
+   {
+    "name": "fell",
+    "args": [
+     "Version"
+    ],
+    "say": "in {0}, Ella falls",
+    "sayNot": "in {0}, Ella does not fall",
+    "short": "fall"
+   },
+   {
+    "name": "slipped",
+    "args": [
+     "Version"
+    ],
+    "say": "in {0}, the ice made Ella slip",
+    "sayNot": "in {0}, Ella does not slip on ice",
+    "short": "slip"
+   },
+   {
+    "name": "closer",
+    "args": [
+     "Version",
+     "Version"
+    ],
+    "say": "{0} is closer to what actually happened than {1}",
+    "short": "closer"
+   }
+  ]
+ },
+ "context": [
+  {
+   "id": "c1",
+   "slot": "lexical",
+   "text": "Ella can only slip on the ice if there is ice.",
+   "formula": "forall v:Version. slipped(v) -> ice(v)",
+   "status": "assumed",
+   "why": "meaning of slipping on ice"
+  },
+  {
+   "id": "c2",
+   "slot": "closeness",
+   "text": "Nothing is closer to what actually happened than what actually happened.",
+   "formula": "forall w:Version. ~closer(w, actual)",
+   "status": "assumed",
+   "why": "standard constraint on closeness of versions"
+  },
+  {
+   "id": "c3",
+   "slot": "closeness",
+   "text": "Closeness is a ranking (irreflexive and transitive).",
+   "formula": "(forall v:Version. ~closer(v, v)) & (forall u:Version. forall v:Version. forall w:Version. closer(u, v) & closer(v, w) -> closer(u, w))",
+   "status": "assumed",
+   "why": "'the closest versions' needs an order"
+  }
+ ],
+ "bridges": [],
+ "choices": [
+  {
+   "id": "cause",
+   "at": [
+    5
+   ],
+   "title": "If Ella would have fallen anyway (say, she was already tripping) but in fact went down by slipping on the ice, did the ice make her fall?",
+   "options": [
+    {
+     "id": "butfor",
+     "label": "No: only if without the ice she would not have fallen"
+    },
+    {
+     "id": "process",
+     "label": "Yes: it is enough that her fall actually came about through the ice"
+    }
+   ],
+   "star": "butfor",
+   "why": "'made X fall' in everyday blame and law is first tested by but-for dependence (no ice, no fall); the process reading is the standard answer to pre-emption cases and is kept"
+  }
+ ],
+ "readings": [
+  {
+   "id": "A",
+   "choices": {
+    "cause": "butfor"
+   },
+   "route": "causal",
+   "formula": "ice@1+2+4(actual) & fell@6+7(actual) &@5 (forall v:Version [~ice(v) & ~(exists w:Version. ~ice(w) & closer(w, v))]. ~fell(v))",
+   "gloss": "There was ice on the steps, Ella fell, and in the versions most like what happened but without the ice, she does not fall."
+  },
+  {
+   "id": "B",
+   "choices": {
+    "cause": "process"
+   },
+   "route": "classical",
+   "formula": "ice@1+2+4(actual) & fell@6+7(actual) & slipped@5(actual)",
+   "gloss": "There was ice on the steps, Ella fell, and her fall came about by her slipping on the ice (even if she might have fallen some other way without it)."
+  }
+ ],
+ "trail": [
+  {
+   "id": "t1",
+   "kind": "depth0",
+   "title": "A singular causal claim",
+   "why": "'X made Y fall' says one particular thing caused one particular event",
+   "alternatives": [
+    {
+     "option": "mere co-occurrence (ice and a fall)",
+     "whyNot": "'made' asserts more than that both happened"
+    }
+   ],
+   "refs": {
+    "words": [
+     1,
+     5,
+     6,
+     7
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "ambiguity",
+   "title": "But-for dependence or actual process",
+   "why": "they come apart under pre-emption (she would have fallen anyway) and when the fall depends on ice without slipping on it",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "B"
+    }
+   ],
+   "refs": {
+    "words": [
+     5
+    ],
+    "readings": [
+     "A",
+     "B"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "context",
+   "title": "Slipping needs ice; closeness is a ranking centred on what happened",
+   "why": "c1 ties the process predicate to the ice; c2 and c3 make 'closest versions' meaningful",
+   "claims": [
+    {
+     "type": "possible",
+     "reading": "A"
+    },
+    {
+     "type": "possible",
+     "reading": "B"
+    }
+   ],
+   "refs": {
+    "context": [
+     "c1",
+     "c2",
+     "c3"
+    ]
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "star",
+   "title": "Star but-for",
+   "why": "the counterfactual test is the default test of 'made ... fall' in ordinary and legal usage",
+   "refs": {
+    "readings": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "finiteness",
+   "title": "Three versions",
+   "why": "what happened, a close version without ice and a farther one suffice",
+   "refs": {}
+  }
+ ],
+ "verdicts": []
+}

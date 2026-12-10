@@ -1,0 +1,346 @@
+{
+ "format": "ufm/1",
+ "id": "s17",
+ "text": "All the doors are not locked.",
+ "domain": "everyday",
+ "words": [
+  "All",
+  "the",
+  "doors",
+  "are",
+  "not",
+  "locked",
+  "."
+ ],
+ "routes": {
+  "filled": [
+   "classical",
+   "counting"
+  ],
+  "skipped": [
+   {
+    "route": "temporal",
+    "why": "present state; no comparison of times"
+   },
+   {
+    "route": "modal",
+    "why": "no can/possible/might"
+   },
+   {
+    "route": "deontic",
+    "why": "no must/may/shall; 'are not locked' reports a state, not a rule"
+   },
+   {
+    "route": "deontic-dyadic",
+    "why": "no rule or breach"
+   },
+   {
+    "route": "default",
+    "why": "'all the doors' is an explicit universal over particular doors, not a bare plural"
+   },
+   {
+    "route": "degree",
+    "why": "'locked' is not graded"
+   },
+   {
+    "route": "probability",
+    "why": "no likely/chance"
+   },
+   {
+    "route": "counterfactual",
+    "why": "no if...had...would"
+   },
+   {
+    "route": "causal",
+    "why": "no because/caused"
+   },
+   {
+    "route": "causal-population",
+    "why": "no general causal claim"
+   },
+   {
+    "route": "epistemic",
+    "why": "no knows/believes"
+   },
+   {
+    "route": "taste",
+    "why": "no evaluative word"
+   },
+   {
+    "route": "plural",
+    "why": "'locked' holds of each door separately; no collective reading of 'all the doors are locked'"
+   },
+   {
+    "route": "indexical",
+    "why": "'the doors' is fixed by the situation (see c1) but no reading turns on speaker or time"
+   },
+   {
+    "route": "imperative",
+    "why": "declarative"
+   },
+   {
+    "route": "question",
+    "why": "ends with a full stop"
+   },
+   {
+    "route": "performative",
+    "why": "a report, not an act"
+   },
+   {
+    "route": "metaphor",
+    "why": "literal"
+   },
+   {
+    "route": "self-reference",
+    "why": "does not refer to itself"
+   },
+   {
+    "route": "maths",
+    "why": "no numbers or structures"
+   }
+  ]
+ },
+ "vocabulary": {
+  "sorts": [
+   {
+    "name": "Door",
+    "gloss": "door",
+    "names": [
+     "front door",
+     "back door",
+     "side door"
+    ],
+    "size": [
+     1,
+     3
+    ]
+   }
+  ],
+  "constants": [],
+  "functions": [],
+  "predicates": [
+   {
+    "name": "locked",
+    "args": [
+     "Door"
+    ],
+    "say": "{0} is locked",
+    "sayNot": "{0} is not locked",
+    "short": "locked"
+   }
+  ]
+ },
+ "context": [
+  {
+   "id": "c1",
+   "slot": "domain",
+   "text": "'The doors' are the doors of the building the speaker and listener have in mind.",
+   "status": "assumed",
+   "why": "the definite 'the doors' picks out a contextually given set; the Door sort stands for it"
+  },
+  {
+   "id": "c2",
+   "slot": "existential-import",
+   "text": "There is at least one door.",
+   "formula": "exists d:Door. true",
+   "status": "assumed",
+   "why": "'the doors' presupposes the doors exist; the sort size starts at 1"
+  }
+ ],
+ "bridges": [],
+ "choices": [
+  {
+   "id": "scope",
+   "at": [
+    0,
+    4
+   ],
+   "title": "If the front door is locked and the back door is not, is the statement true?",
+   "options": [
+    {
+     "id": "none",
+     "label": "No: it says none of the doors is locked"
+    },
+    {
+     "id": "notall",
+     "label": "Yes: it says not every door is locked"
+    }
+   ],
+   "star": "none",
+   "why": "in writing there is no intonation cue, and the surface order puts 'All' before 'not', giving 'every door is unlocked'; the inverse-scope 'not all' reading (as in 'All that glitters is not gold') is common in speech with a fall-rise on 'All', so it is kept"
+  },
+  {
+   "id": "some",
+   "at": [
+    4,
+    5
+   ],
+   "title": "On the 'not all' reading, does the speaker also say that some door is locked?",
+   "options": [
+    {
+     "id": "open",
+     "label": "No: possibly none is locked"
+    },
+    {
+     "id": "some",
+     "label": "Yes: some door is locked"
+    }
+   ],
+   "star": "open",
+   "why": "'not all' suggests 'some' only by implicature, which can be cancelled ('not all, in fact none'); offered as an option"
+  }
+ ],
+ "readings": [
+  {
+   "id": "A",
+   "choices": {
+    "scope": "none",
+    "some": "open"
+   },
+   "route": "classical",
+   "formula": "forall@0 d:Door@2. ~@4 locked@3+5(d)",
+   "gloss": "Every one of the doors is unlocked."
+  },
+  {
+   "id": "B",
+   "choices": {
+    "scope": "notall",
+    "some": "open"
+   },
+   "route": "classical",
+   "formula": "~@4 (forall@0 d:Door@2. locked@3+5(d))",
+   "gloss": "Not every door is locked: at least one is unlocked."
+  },
+  {
+   "id": "C",
+   "choices": {
+    "scope": "notall",
+    "some": "some"
+   },
+   "route": "counting",
+   "formula": "(~@4 (forall@0 d:Door@2. locked@3+5(d))) & (exists d:Door. locked(d))",
+   "gloss": "Some of the doors are locked and some are not."
+  }
+ ],
+ "trail": [
+  {
+   "id": "t1",
+   "kind": "depth0",
+   "title": "A universal and a negation",
+   "why": "'All the doors' quantifies over doors; 'not' negates 'locked'",
+   "alternatives": [
+    {
+     "option": "one opaque proposition",
+     "whyNot": "the words give a quantifier, a negation and a predicate"
+    }
+   ],
+   "refs": {
+    "words": [
+     0,
+     2,
+     4,
+     5
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "ambiguity",
+   "title": "Scope of 'not' relative to 'all'",
+   "why": "'All ... not' is the textbook scope ambiguity",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "B"
+    },
+    {
+     "type": "implies",
+     "a": "A",
+     "b": "B"
+    }
+   ],
+   "refs": {
+    "words": [
+     0,
+     4
+    ],
+    "readings": [
+     "A",
+     "B"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "ambiguity",
+   "title": "'Not all' with or without 'some'",
+   "why": "scalar implicature of 'not all'",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "B",
+     "b": "C"
+    },
+    {
+     "type": "implies",
+     "a": "C",
+     "b": "B"
+    }
+   ],
+   "refs": {
+    "readings": [
+     "B",
+     "C"
+    ]
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "context",
+   "title": "There are doors",
+   "why": "A implies B only when there is at least one door (checked in t2 with the Door sort starting at size 1); c2 records the presupposition of 'the doors' and is not load-bearing because the sort size already guarantees a door",
+   "claims": [
+    {
+     "type": "possible",
+     "reading": "C"
+    },
+    {
+     "type": "notLoadBearing",
+     "context": "c2"
+    }
+   ],
+   "refs": {
+    "context": [
+     "c1",
+     "c2"
+    ]
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "star",
+   "title": "Star 'none locked'",
+   "why": "surface word order in writing, with no intonation to mark inverse scope",
+   "alternatives": [
+    {
+     "option": "star 'not all'",
+     "whyNot": "needs a spoken fall-rise or a proverb-like frame, neither present"
+    }
+   ],
+   "refs": {
+    "readings": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "t6",
+   "kind": "finiteness",
+   "title": "Up to three doors",
+   "why": "two doors already separate all three readings; three allow mixed cases",
+   "refs": {}
+  }
+ ],
+ "verdicts": []
+}

@@ -1,0 +1,84 @@
+{
+ "items": [
+  {
+   "id": "s01",
+   "text": "A nurse checked on every patient."
+  },
+  {
+   "id": "s02",
+   "text": "The buyer may cancel the order within 14 days of delivery."
+  },
+  {
+   "id": "s03",
+   "text": "Employees must not use company cars except for work trips."
+  },
+  {
+   "id": "s04",
+   "text": "The landlord or the tenant may end the lease with one month's notice."
+  },
+  {
+   "id": "s05",
+   "text": "Every plant kept in the dark lost its leaves within a week."
+  },
+  {
+   "id": "s06",
+   "text": "Every even number from 4 to 10 is the sum of two primes."
+  },
+  {
+   "id": "s07",
+   "text": "No two of the five boxes contain the same number of coins."
+  },
+  {
+   "id": "s08",
+   "text": "Dogs bark at strangers."
+  },
+  {
+   "id": "s09",
+   "text": "Most of the apples in the basket are ripe."
+  },
+  {
+   "id": "s10",
+   "text": "The three friends bought a car."
+  },
+  {
+   "id": "s11",
+   "text": "Anna and Ben are married."
+  },
+  {
+   "id": "s12",
+   "text": "Reports are due before Friday."
+  },
+  {
+   "id": "s13",
+   "text": "Sam has visited Paris twice since January."
+  },
+  {
+   "id": "s14",
+   "text": "A card drawn from this pile is more likely to be red than black."
+  },
+  {
+   "id": "s15",
+   "text": "Had the bakery been open, Leo would have bought bread."
+  },
+  {
+   "id": "s16",
+   "text": "The ice on the steps made Ella fall."
+  },
+  {
+   "id": "s17",
+   "text": "All the doors are not locked."
+  },
+  {
+   "id": "s18",
+   "text": "Jim only eats fish on Fridays."
+  },
+  {
+   "id": "s19",
+   "text": "Lunch comes with soup or salad."
+  },
+  {
+   "id": "s20",
+   "text": "Someone in the office has a key to every room."
+  }
+ ]
+}

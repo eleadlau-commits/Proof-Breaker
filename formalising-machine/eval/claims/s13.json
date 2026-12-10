@@ -1,0 +1,364 @@
+{
+ "format": "ufm/1",
+ "id": "s13",
+ "text": "Sam has visited Paris twice since January.",
+ "domain": "everyday",
+ "words": [
+  "Sam",
+  "has",
+  "visited",
+  "Paris",
+  "twice",
+  "since",
+  "January",
+  "."
+ ],
+ "routes": {
+  "filled": [
+   "classical",
+   "counting",
+   "temporal"
+  ],
+  "skipped": [
+   {
+    "route": "modal",
+    "why": "no can/possible/might"
+   },
+   {
+    "route": "deontic",
+    "why": "no must/may/shall"
+   },
+   {
+    "route": "deontic-dyadic",
+    "why": "no rule or breach"
+   },
+   {
+    "route": "default",
+    "why": "no bare plural or 'normally'; a report of particular events"
+   },
+   {
+    "route": "degree",
+    "why": "no gradable adjective"
+   },
+   {
+    "route": "probability",
+    "why": "no likely/chance"
+   },
+   {
+    "route": "counterfactual",
+    "why": "no if...had...would"
+   },
+   {
+    "route": "causal",
+    "why": "no because/caused"
+   },
+   {
+    "route": "causal-population",
+    "why": "no general causal claim"
+   },
+   {
+    "route": "epistemic",
+    "why": "no knows/believes"
+   },
+   {
+    "route": "taste",
+    "why": "no evaluative word"
+   },
+   {
+    "route": "plural",
+    "why": "the visits are counted one by one; no collective predicate"
+   },
+   {
+    "route": "indexical",
+    "why": "the present perfect ties the interval to now; handled in the temporal route with a constant 'now' rather than a separate indexical reading, since nothing else depends on the speaker"
+   },
+   {
+    "route": "imperative",
+    "why": "declarative"
+   },
+   {
+    "route": "question",
+    "why": "ends with a full stop"
+   },
+   {
+    "route": "performative",
+    "why": "a report, not an act"
+   },
+   {
+    "route": "metaphor",
+    "why": "literal"
+   },
+   {
+    "route": "self-reference",
+    "why": "does not refer to itself"
+   },
+   {
+    "route": "maths",
+    "why": "the number 'twice' is handled by the counting route; no mathematical structure"
+   }
+  ]
+ },
+ "vocabulary": {
+  "sorts": [
+   {
+    "name": "Visit",
+    "gloss": "visit Sam made to Paris",
+    "plural": "visits Sam made to Paris",
+    "names": [
+     "visit 1",
+     "visit 2",
+     "visit 3"
+    ],
+    "size": [
+     1,
+     3
+    ]
+   },
+   {
+    "name": "Month",
+    "gloss": "month",
+    "ordered": true,
+    "unit": "month",
+    "names": [
+     "month A",
+     "month B",
+     "month C",
+     "month D"
+    ],
+    "size": [
+     3,
+     4
+    ]
+   }
+  ],
+  "constants": [
+   {
+    "name": "january",
+    "sort": "Month",
+    "say": "January"
+   },
+   {
+    "name": "now",
+    "sort": "Month",
+    "say": "the current month"
+   }
+  ],
+  "functions": [
+   {
+    "name": "when",
+    "args": [
+     "Visit"
+    ],
+    "result": "Month",
+    "say": "{0} was in {1}"
+   }
+  ],
+  "predicates": []
+ },
+ "context": [
+  {
+   "id": "c1",
+   "slot": "time",
+   "text": "'January' is the most recent January, which is not after the current month.",
+   "formula": "january <= now",
+   "status": "assumed",
+   "why": "'since January' with the present perfect counts from a past January up to now"
+  },
+  {
+   "id": "c2",
+   "slot": "domain",
+   "text": "Only Sam's visits to Paris are counted; visits by others or elsewhere are out of the picture.",
+   "status": "assumed",
+   "why": "the Visit sort stands for Sam's visits to Paris, as the words 'Sam ... visited Paris' restrict"
+  }
+ ],
+ "bridges": [],
+ "choices": [
+  {
+   "id": "count",
+   "at": [
+    4
+   ],
+   "title": "If Sam has in fact been to Paris three times since January, is the statement true?",
+   "options": [
+    {
+     "id": "exactly",
+     "label": "No: twice means exactly two"
+    },
+    {
+     "id": "atleast",
+     "label": "Yes: twice means at least two"
+    }
+   ],
+   "star": "exactly",
+   "why": "in a report of how often something happened, a number word is normally taken as the exact count (saying 'twice' when it was three times would mislead); the 'at least' sense is what the bare words entail, so it is kept"
+  },
+  {
+   "id": "jan",
+   "at": [
+    5,
+    6
+   ],
+   "title": "Does a visit during January itself count?",
+   "options": [
+    {
+     "id": "from",
+     "label": "Yes: from the start of January"
+    },
+    {
+     "id": "after",
+     "label": "No: only after January ended"
+    }
+   ],
+   "star": "from",
+   "why": "'since January' with a month name usually counts from the beginning of that month; the exclusive sense ('since the end of January') is rare but possible"
+  }
+ ],
+ "readings": [
+  {
+   "id": "A",
+   "choices": {
+    "count": "exactly",
+    "jan": "from"
+   },
+   "route": "counting",
+   "formula": "exactly@4 2 v:Visit@0+2+3. (january@6 <=@5 when(v) &@1 when(v) <=@1 now)",
+   "gloss": "Sam has made exactly two visits to Paris from the start of January up to now."
+  },
+  {
+   "id": "B",
+   "choices": {
+    "count": "atleast",
+    "jan": "from"
+   },
+   "route": "counting",
+   "formula": "atleast@4 2 v:Visit@0+2+3. (january@6 <=@5 when(v) &@1 when(v) <=@1 now)",
+   "gloss": "Sam has made at least two visits to Paris from the start of January up to now (maybe more)."
+  },
+  {
+   "id": "C",
+   "choices": {
+    "count": "exactly",
+    "jan": "after"
+   },
+   "route": "temporal",
+   "formula": "exactly@4 2 v:Visit@0+2+3. (january@6 <@5 when(v) &@1 when(v) <=@1 now)",
+   "gloss": "Sam has made exactly two visits to Paris after January, up to now; a visit in January itself does not count."
+  }
+ ],
+ "trail": [
+  {
+   "id": "t1",
+   "kind": "depth0",
+   "title": "A count of past events in an interval",
+   "why": "'has visited ... twice since January' counts Sam's visits to Paris between January and now",
+   "alternatives": [
+    {
+     "option": "one opaque proposition",
+     "whyNot": "the words give events, a number and an interval"
+    }
+   ],
+   "refs": {
+    "words": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "ambiguity",
+   "title": "Exactly two or at least two",
+   "why": "number words have an exact (implicated) and an at-least (literal) sense",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "B"
+    },
+    {
+     "type": "implies",
+     "a": "A",
+     "b": "B"
+    }
+   ],
+   "refs": {
+    "words": [
+     4
+    ],
+    "readings": [
+     "A",
+     "B"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "ambiguity",
+   "title": "Is January included?",
+   "why": "'since' + month can count from the start or the end of the month",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "C"
+    }
+   ],
+   "refs": {
+    "words": [
+     5,
+     6
+    ],
+    "readings": [
+     "A",
+     "C"
+    ]
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "context",
+   "title": "January is in the past",
+   "why": "the present perfect ('has visited') reaches up to now; c1 places January no later than now",
+   "claims": [
+    {
+     "type": "notLoadBearing",
+     "context": "c1"
+    }
+   ],
+   "refs": {
+    "context": [
+     "c1",
+     "c2"
+    ],
+    "words": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "star",
+   "title": "Star exactly two, January included",
+   "why": "an exact count is what a co-operative speaker reports; 'since January' conventionally starts at January 1",
+   "refs": {
+    "readings": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "t6",
+   "kind": "finiteness",
+   "title": "Up to three visits, four months",
+   "why": "three visits separate 'exactly two' from 'at least two'; four months place visits before, in and after January and up to now",
+   "refs": {}
+  }
+ ],
+ "verdicts": []
+}

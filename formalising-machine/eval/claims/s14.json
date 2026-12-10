@@ -1,0 +1,330 @@
+{
+ "format": "ufm/1",
+ "id": "s14",
+ "text": "A card drawn from this pile is more likely to be red than black.",
+ "domain": "everyday",
+ "words": [
+  "A",
+  "card",
+  "drawn",
+  "from",
+  "this",
+  "pile",
+  "is",
+  "more",
+  "likely",
+  "to",
+  "be",
+  "red",
+  "than",
+  "black",
+  "."
+ ],
+ "routes": {
+  "filled": [
+   "classical",
+   "probability",
+   "counting"
+  ],
+  "skipped": [
+   {
+    "route": "temporal",
+    "why": "no comparison of times; the draw is a single hypothetical event"
+   },
+   {
+    "route": "modal",
+    "why": "'likely' is graded probability, handled by the probability route, not bare possibility"
+   },
+   {
+    "route": "deontic",
+    "why": "no must/may/shall"
+   },
+   {
+    "route": "deontic-dyadic",
+    "why": "no rule or breach"
+   },
+   {
+    "route": "default",
+    "why": "'a card' here is a random draw, not a generic 'cards normally are red'; the comparison is of chances, not of what is normal"
+   },
+   {
+    "route": "degree",
+    "why": "'more likely' is a comparison of chances, handled by the probability route; colours are not graded here"
+   },
+   {
+    "route": "counterfactual",
+    "why": "no if...had...would"
+   },
+   {
+    "route": "causal",
+    "why": "no because/caused"
+   },
+   {
+    "route": "causal-population",
+    "why": "no general causal claim"
+   },
+   {
+    "route": "epistemic",
+    "why": "the chances are read as the chances of a fair draw from the actual pile; a speaker's-credence reading gives the same counts when the speaker knows the pile, and nothing in the words points to a believer"
+   },
+   {
+    "route": "taste",
+    "why": "colours are not matters of taste here"
+   },
+   {
+    "route": "plural",
+    "why": "one card is drawn; no collective predicate"
+   },
+   {
+    "route": "indexical",
+    "why": "'this pile' is fixed by pointing; the Card sort simply is the cards in that pile, so no separate indexical reading changes the content"
+   },
+   {
+    "route": "imperative",
+    "why": "declarative"
+   },
+   {
+    "route": "question",
+    "why": "ends with a full stop"
+   },
+   {
+    "route": "performative",
+    "why": "a report, not an act"
+   },
+   {
+    "route": "metaphor",
+    "why": "literal"
+   },
+   {
+    "route": "self-reference",
+    "why": "does not refer to itself"
+   },
+   {
+    "route": "maths",
+    "why": "the probability is a ratio of counts over a finite pile, handled by the probability route"
+   }
+  ]
+ },
+ "vocabulary": {
+  "sorts": [
+   {
+    "name": "Card",
+    "gloss": "card in this pile",
+    "plural": "cards in this pile",
+    "names": [
+     "card 1",
+     "card 2",
+     "card 3",
+     "card 4"
+    ],
+    "size": [
+     1,
+     4
+    ]
+   }
+  ],
+  "constants": [],
+  "functions": [],
+  "predicates": [
+   {
+    "name": "red",
+    "args": [
+     "Card"
+    ],
+    "say": "{0} is red",
+    "sayNot": "{0} is not red",
+    "short": "red"
+   },
+   {
+    "name": "black",
+    "args": [
+     "Card"
+    ],
+    "say": "{0} is black",
+    "sayNot": "{0} is not black",
+    "short": "black"
+   }
+  ]
+ },
+ "context": [
+  {
+   "id": "c1",
+   "slot": "prior",
+   "text": "The draw is fair: every card in the pile is equally likely to be drawn.",
+   "status": "assumed",
+   "why": "'a card drawn from this pile' with no hint of bias; this is what lets chances be read as counts of cards (each card one ticket)"
+  },
+  {
+   "id": "c2",
+   "slot": "lexical",
+   "text": "No card is both red and black.",
+   "formula": "forall c:Card. ~(red(c) & black(c))",
+   "status": "assumed",
+   "why": "a card's colour (as with playing cards) is one or the other"
+  },
+  {
+   "id": "c3",
+   "slot": "domain",
+   "text": "The pile may hold cards that are neither red nor black (jokers, blank cards).",
+   "status": "assumed",
+   "why": "nothing in the words says every card is red or black; this is where readings A and B come apart"
+  }
+ ],
+ "bridges": [],
+ "choices": [
+  {
+   "id": "compare",
+   "at": [
+    7,
+    12,
+    13
+   ],
+   "title": "If the pile has 2 red cards, 1 black card and 1 blank card, is the statement true?",
+   "options": [
+    {
+     "id": "red-vs-black",
+     "label": "Yes: red is more likely than black"
+    },
+    {
+     "id": "red-vs-not",
+     "label": "No: the card is not more likely than not to be red"
+    }
+   ],
+   "star": "red-vs-black",
+   "why": "'more likely to be red than black' names the comparison explicitly ('than black'), so it compares the chance of red with the chance of black; the 'probably red' sense ignores 'than black' and is kept only as the reading a hearer who assumes every card is red or black might slide into"
+  }
+ ],
+ "readings": [
+  {
+   "id": "A",
+   "choices": {
+    "compare": "red-vs-black"
+   },
+   "route": "probability",
+   "formula": "most@6+7+8+9+10+12 c:Card@1+2+3+4+5 [red@11(c) | black@13(c)]. red@11(c)",
+   "gloss": "The pile has more red cards than black cards, so a fairly drawn card is more likely red than black."
+  },
+  {
+   "id": "B",
+   "choices": {
+    "compare": "red-vs-not"
+   },
+   "route": "counting",
+   "formula": "most@6+7+8+9+10+12 c:Card@1+2+3+4+5. red@11(c)",
+   "gloss": "More than half of all the cards in the pile are red, so the card is more likely red than not (black and any other cards together are fewer)."
+  }
+ ],
+ "trail": [
+  {
+   "id": "t1",
+   "kind": "depth0",
+   "title": "A comparison of chances for one random draw",
+   "why": "'more likely ... than' compares the probability of two outcomes of 'a card drawn from this pile'",
+   "alternatives": [
+    {
+     "option": "one opaque proposition",
+     "whyNot": "the words give a pile, a draw and two colours"
+    }
+   ],
+   "refs": {
+    "words": [
+     1,
+     2,
+     5,
+     7,
+     8,
+     11,
+     12,
+     13
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "concept",
+   "title": "Chances as counts of cards",
+   "why": "with a fair draw (c1), each card is one equally likely ticket; 'more likely red than black' becomes 'among the red-or-black cards, most are red', i.e. more red cards than black",
+   "alternatives": [
+    {
+     "option": "a separate sort of draws",
+     "whyNot": "a fair single draw has one ticket per card, so the cards themselves are the tickets"
+    }
+   ],
+   "refs": {
+    "readings": [
+     "A"
+    ],
+    "context": [
+     "c1"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "ambiguity",
+   "title": "Red against black, or red against everything else",
+   "why": "the two come apart only when some cards are neither colour (c3)",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "B"
+    },
+    {
+     "type": "implies",
+     "a": "B",
+     "b": "A"
+    }
+   ],
+   "refs": {
+    "words": [
+     12,
+     13
+    ],
+    "readings": [
+     "A",
+     "B"
+    ],
+    "context": [
+     "c3"
+    ]
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "context",
+   "title": "Colours exclude each other",
+   "why": "c2 keeps scenes from showing a card that is both red and black; checked not load-bearing for the comparison, kept because a person would reject such a scene as impossible",
+   "claims": [
+    {
+     "type": "notLoadBearing",
+     "context": "c2"
+    }
+   ],
+   "refs": {
+    "context": [
+     "c2"
+    ]
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "star",
+   "title": "Star red against black",
+   "why": "the words 'than black' state the comparison class",
+   "refs": {
+    "readings": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "t6",
+   "kind": "finiteness",
+   "title": "Up to four cards",
+   "why": "two red, one black and one blank card are enough to separate the readings",
+   "refs": {}
+  }
+ ],
+ "verdicts": []
+}

@@ -1,0 +1,461 @@
+{
+ "format": "ufm/1",
+ "id": "s12",
+ "text": "Reports are due before Friday.",
+ "domain": "everyday",
+ "words": [
+  "Reports",
+  "are",
+  "due",
+  "before",
+  "Friday",
+  "."
+ ],
+ "routes": {
+  "filled": [
+   "classical",
+   "temporal",
+   "default",
+   "deontic"
+  ],
+  "skipped": [
+   {
+    "route": "counting",
+    "why": "no quantity word; the bare plural is handled by the classical and default readings"
+   },
+   {
+    "route": "modal",
+    "why": "no can/possible/might"
+   },
+   {
+    "route": "deontic-dyadic",
+    "why": "the sentence says nothing about what is owed after a missed deadline"
+   },
+   {
+    "route": "degree",
+    "why": "no gradable adjective"
+   },
+   {
+    "route": "probability",
+    "why": "no likely/chance"
+   },
+   {
+    "route": "counterfactual",
+    "why": "no if...had...would"
+   },
+   {
+    "route": "causal",
+    "why": "no because/caused"
+   },
+   {
+    "route": "causal-population",
+    "why": "no general causal claim"
+   },
+   {
+    "route": "epistemic",
+    "why": "no knows/believes"
+   },
+   {
+    "route": "taste",
+    "why": "no evaluative word"
+   },
+   {
+    "route": "plural",
+    "why": "being due holds of each report separately; no collective predicate"
+   },
+   {
+    "route": "indexical",
+    "why": "'Friday' means the coming Friday, relative to now; treated as a fixed constant day (see context c1) since no reading turns on the utterance time"
+   },
+   {
+    "route": "imperative",
+    "why": "declarative in form; the obligation is handled by the deontic reading"
+   },
+   {
+    "route": "question",
+    "why": "ends with a full stop"
+   },
+   {
+    "route": "performative",
+    "why": "it may set a deadline, but the content of the deadline is the same as the deontic reading"
+   },
+   {
+    "route": "metaphor",
+    "why": "literal"
+   },
+   {
+    "route": "self-reference",
+    "why": "does not refer to itself"
+   },
+   {
+    "route": "maths",
+    "why": "no numbers or structures"
+   }
+  ]
+ },
+ "vocabulary": {
+  "sorts": [
+   {
+    "name": "Report",
+    "gloss": "report",
+    "names": [
+     "report 1",
+     "report 2"
+    ],
+    "size": [
+     1,
+     2
+    ]
+   },
+   {
+    "name": "Day",
+    "gloss": "day",
+    "ordered": true,
+    "unit": "day",
+    "names": [
+     "Wed",
+     "Thu",
+     "Fri",
+     "Sat"
+    ],
+    "size": [
+     3,
+     4
+    ]
+   },
+   {
+    "name": "Outcome",
+    "gloss": "way the week could go",
+    "role": "outcomes",
+    "names": [
+     "week 1",
+     "week 2"
+    ],
+    "size": [
+     1,
+     2
+    ]
+   }
+  ],
+  "constants": [
+   {
+    "name": "friday",
+    "sort": "Day",
+    "say": "Friday"
+   }
+  ],
+  "functions": [
+   {
+    "name": "deadline",
+    "args": [
+     "Report"
+    ],
+    "result": "Day",
+    "say": "{0} is due on {1}"
+   },
+   {
+    "name": "handIn",
+    "args": [
+     "Outcome",
+     "Report"
+    ],
+    "result": "Day",
+    "say": "in {0}, {1} is handed in on {2}"
+   }
+  ],
+  "predicates": [
+   {
+    "name": "ab",
+    "args": [
+     "Report"
+    ],
+    "say": "{0} is an exception to the due-date rule",
+    "short": "exception"
+   },
+   {
+    "name": "allowed",
+    "args": [
+     "Outcome"
+    ],
+    "say": "{0} meets what is due",
+    "sayNot": "{0} breaks what is due",
+    "short": "allowed"
+   }
+  ]
+ },
+ "context": [
+  {
+   "id": "c1",
+   "slot": "time",
+   "text": "'Friday' is the next Friday after the moment of speaking, and there is at least one working day before it.",
+   "formula": "exists d:Day. d < friday",
+   "status": "assumed",
+   "why": "a deadline 'before Friday' with no day before Friday would be impossible to meet; the speaker presupposes there is time"
+  },
+  {
+   "id": "c2",
+   "slot": "domain",
+   "text": "'Reports' means the reports the listener is concerned with (e.g. this week's reports), not every report in the world.",
+   "status": "assumed",
+   "why": "bare plurals in instructions are restricted by the situation; the Report sort already stands for those reports"
+  }
+ ],
+ "bridges": [],
+ "choices": [
+  {
+   "id": "bound",
+   "at": [
+    3,
+    4
+   ],
+   "title": "If a report comes in on Friday itself, is it on time?",
+   "options": [
+    {
+     "id": "strict",
+     "label": "No: it must be in by Thursday"
+    },
+    {
+     "id": "loose",
+     "label": "Yes: Friday still counts"
+    }
+   ],
+   "star": "strict",
+   "why": "'before' literally excludes the day named ('before Friday' = earlier than Friday); the loose sense ('by Friday') is a common sloppy use, so it is kept"
+  },
+  {
+   "id": "scope",
+   "at": [
+    0
+   ],
+   "title": "Could some report be an accepted exception, due later, without the statement being false?",
+   "options": [
+    {
+     "id": "all",
+     "label": "No: every report"
+    },
+    {
+     "id": "normally",
+     "label": "Yes: reports in general, exceptions allowed"
+    }
+   ],
+   "star": "all",
+   "why": "in a stated deadline rule, the bare plural 'Reports' is meant to cover every report the rule is addressed to; a generic reading tolerating exceptions is possible for a description of habit"
+  },
+  {
+   "id": "kind",
+   "at": [
+    1,
+    2
+   ],
+   "title": "Is the sentence a fact about when each report's deadline falls, or a rule about which ways of handing them in are acceptable?",
+   "options": [
+    {
+     "id": "deadline",
+     "label": "a fact: each report's due date is before Friday"
+    },
+    {
+     "id": "rule",
+     "label": "a rule: handing everything in before Friday is what is required"
+    }
+   ],
+   "star": "deadline",
+   "why": "'are due' states a property of the reports (their due date); the rule reading spells out what that due date obliges and is kept as the deontic route"
+  }
+ ],
+ "readings": [
+  {
+   "id": "A",
+   "choices": {
+    "bound": "strict",
+    "scope": "all",
+    "kind": "deadline"
+   },
+   "route": "temporal",
+   "formula": "forall r:Report@0. deadline@1+2(r) <@3 friday@4",
+   "gloss": "Every report has its due date on a day before Friday (Thursday at the latest)."
+  },
+  {
+   "id": "B",
+   "choices": {
+    "bound": "loose",
+    "scope": "all",
+    "kind": "deadline"
+   },
+   "route": "temporal",
+   "formula": "forall r:Report@0. deadline@1+2(r) <=@3 friday@4",
+   "gloss": "Every report is due by Friday at the latest; Friday itself is still in time."
+  },
+  {
+   "id": "C",
+   "choices": {
+    "bound": "strict",
+    "scope": "normally",
+    "kind": "deadline"
+   },
+   "route": "default",
+   "formula": "forall r:Report@0. ~ab(r) -> deadline@1+2(r) <@3 friday@4",
+   "minimise": [
+    "ab"
+   ],
+   "gloss": "Reports are normally due before Friday, but a particular report may be an exception."
+  },
+  {
+   "id": "D",
+   "choices": {
+    "bound": "strict",
+    "scope": "all",
+    "kind": "rule"
+   },
+   "route": "deontic",
+   "formula": "forall o:Outcome. allowed@1+2(o) <-> (forall r:Report@0. handIn(o, r) <@3 friday@4)",
+   "gloss": "A way the week could go is acceptable exactly when every report is handed in before Friday."
+  }
+ ],
+ "trail": [
+  {
+   "id": "t1",
+   "kind": "depth0",
+   "title": "A deadline on a kind of document",
+   "why": "'due before Friday' places a time limit on 'reports'",
+   "alternatives": [
+    {
+     "option": "one opaque proposition",
+     "whyNot": "the words give a subject, a deadline relation and a day"
+    }
+   ],
+   "refs": {
+    "words": [
+     0,
+     2,
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "t2",
+   "kind": "ambiguity",
+   "title": "Is Friday itself included?",
+   "why": "'before' is exclusive literally, but often used to mean 'by'",
+   "alternatives": [],
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "B"
+    },
+    {
+     "type": "implies",
+     "a": "A",
+     "b": "B"
+    }
+   ],
+   "refs": {
+    "words": [
+     3,
+     4
+    ],
+    "readings": [
+     "A",
+     "B"
+    ]
+   }
+  },
+  {
+   "id": "t3",
+   "kind": "ambiguity",
+   "title": "Every report, or reports in general",
+   "why": "a bare plural subject can be universal or generic. The generic reading is the default route: read with exceptions kept as few as possible, it concludes that a report not known to be an exception is due before Friday; taken purely classically (any report may be marked an exception) it can never be false, which is why it is separated from A by a scene and not starred",
+   "claims": [
+    {
+     "type": "differs",
+     "a": "A",
+     "b": "C"
+    },
+    {
+     "type": "implies",
+     "a": "A",
+     "b": "C"
+    }
+   ],
+   "refs": {
+    "words": [
+     0
+    ],
+    "readings": [
+     "A",
+     "C"
+    ]
+   }
+  },
+  {
+   "id": "t4",
+   "kind": "concept",
+   "title": "'Due' as a deadline fact or as an obligation",
+   "why": "'due' can be modelled as each report's due date (temporal) or as which hand-in patterns comply (deontic, outcomes)",
+   "alternatives": [
+    {
+     "option": "a dyadic reading of what is owed if late",
+     "whyNot": "the sentence gives no consequence of lateness"
+    }
+   ],
+   "claims": [
+    {
+     "type": "possible",
+     "reading": "D"
+    }
+   ],
+   "refs": {
+    "words": [
+     1,
+     2
+    ],
+    "readings": [
+     "A",
+     "D"
+    ]
+   }
+  },
+  {
+   "id": "t5",
+   "kind": "context",
+   "title": "There is a day before Friday",
+   "why": "c1 states the presupposition that the strict deadline can be met; checked not load-bearing because other days remain in the scenes, so it is kept only to record what the speaker takes for granted",
+   "claims": [
+    {
+     "type": "notLoadBearing",
+     "context": "c1"
+    },
+    {
+     "type": "possible",
+     "reading": "A"
+    }
+   ],
+   "refs": {
+    "context": [
+     "c1",
+     "c2"
+    ]
+   }
+  },
+  {
+   "id": "t6",
+   "kind": "star",
+   "title": "Star strict, every report, deadline fact",
+   "why": "'before' excludes the named day; a deadline statement addressed to people covers every report it is about; 'are due' predicates a due date of the reports",
+   "refs": {
+    "readings": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "t7",
+   "kind": "finiteness",
+   "title": "Two reports, three or four days, two outcomes",
+   "why": "Wed..Sat is enough to place a deadline before, on and after Friday; two reports show an exception",
+   "refs": {}
+  }
+ ],
+ "verdicts": []
+}

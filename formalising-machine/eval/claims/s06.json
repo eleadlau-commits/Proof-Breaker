@@ -1,0 +1,474 @@
+{
+  "format": "ufm/1",
+  "id": "s06",
+  "text": "Every even number from 4 to 10 is the sum of two primes.",
+  "domain": "mathematics",
+  "words": [
+    "Every",
+    "even",
+    "number",
+    "from",
+    "4",
+    "to",
+    "10",
+    "is",
+    "the",
+    "sum",
+    "of",
+    "two",
+    "primes",
+    "."
+  ],
+  "routes": {
+    "filled": [
+      "maths"
+    ],
+    "skipped": [
+      {
+        "route": "classical",
+        "why": "Used underneath: the maths readings are classical formulas over finite stand-ins for the numbers."
+      },
+      {
+        "route": "counting",
+        "why": "'two primes' names two summands (a pair), not a count over a domain; it is handled by two existential quantifiers."
+      },
+      {
+        "route": "temporal",
+        "why": "Timeless mathematical statement."
+      },
+      {
+        "route": "modal",
+        "why": "No modal word."
+      },
+      {
+        "route": "deontic",
+        "why": "Not a rule."
+      },
+      {
+        "route": "deontic-dyadic",
+        "why": "No obligation or breach."
+      },
+      {
+        "route": "default",
+        "why": "'Every even number' is an explicit universal with no exceptions in mathematics."
+      },
+      {
+        "route": "degree",
+        "why": "No gradable adjective; 'even' is a sharp property of numbers."
+      },
+      {
+        "route": "probability",
+        "why": "No likelihood word."
+      },
+      {
+        "route": "counterfactual",
+        "why": "No 'if ... had'."
+      },
+      {
+        "route": "causal",
+        "why": "No cause word."
+      },
+      {
+        "route": "causal-population",
+        "why": "No causal claim."
+      },
+      {
+        "route": "epistemic",
+        "why": "No knowledge or belief verb."
+      },
+      {
+        "route": "taste",
+        "why": "No evaluative word."
+      },
+      {
+        "route": "plural",
+        "why": "'two primes' are summed, which the ternary 'is the sum of' relation captures; no group action."
+      },
+      {
+        "route": "indexical",
+        "why": "No I/you/here/now."
+      },
+      {
+        "route": "imperative",
+        "why": "A statement."
+      },
+      {
+        "route": "question",
+        "why": "Ends with a full stop."
+      },
+      {
+        "route": "performative",
+        "why": "Describes, does not perform."
+      },
+      {
+        "route": "metaphor",
+        "why": "Literal."
+      },
+      {
+        "route": "self-reference",
+        "why": "Does not mention itself."
+      }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      {
+        "name": "Even",
+        "gloss": "even number",
+        "ordered": true,
+        "names": [
+          "4",
+          "6",
+          "8",
+          "10"
+        ],
+        "size": [
+          4,
+          4
+        ]
+      },
+      {
+        "name": "Prime",
+        "gloss": "prime",
+        "names": [
+          "2",
+          "3",
+          "5",
+          "7"
+        ],
+        "size": [
+          4,
+          4
+        ]
+      }
+    ],
+    "constants": [
+      {
+        "name": "four",
+        "sort": "Even",
+        "say": "4"
+      },
+      {
+        "name": "six",
+        "sort": "Even",
+        "say": "6"
+      },
+      {
+        "name": "eight",
+        "sort": "Even",
+        "say": "8"
+      },
+      {
+        "name": "ten",
+        "sort": "Even",
+        "say": "10"
+      },
+      {
+        "name": "two",
+        "sort": "Prime",
+        "say": "2"
+      },
+      {
+        "name": "three",
+        "sort": "Prime",
+        "say": "3"
+      },
+      {
+        "name": "five",
+        "sort": "Prime",
+        "say": "5"
+      },
+      {
+        "name": "seven",
+        "sort": "Prime",
+        "say": "7"
+      }
+    ],
+    "functions": [],
+    "predicates": [
+      {
+        "name": "isSum",
+        "args": [
+          "Even",
+          "Prime",
+          "Prime"
+        ],
+        "say": "{0} is the sum of {1} and {2}",
+        "sayNot": "{0} is not the sum of {1} and {2}",
+        "gloss": "e = p + q",
+        "short": "sum"
+      }
+    ]
+  },
+  "context": [
+    {
+      "id": "c1",
+      "slot": "domain",
+      "text": "The even numbers in play are 4, 6, 8 and 10 in their usual order, and the primes that can be summands are 2, 3, 5 and 7, all different.",
+      "formula": "four < six & six < eight & eight < ten & two != three & two != five & two != seven & three != five & three != seven & five != seven",
+      "status": "assumed",
+      "why": "A summand of an even number up to 10 is at most 8, so the primes 2, 3, 5, 7 are all that can occur; the sorts are fixed at these four numbers each."
+    }
+  ],
+  "bridges": [
+    {
+      "id": "b1",
+      "text": "Arithmetic: the only ways to write 4, 6, 8, 10 as a prime plus a prime (from 2, 3, 5, 7) are 4 = 2+2, 6 = 3+3, 8 = 3+5 = 5+3, 10 = 3+7 = 7+3 = 5+5.",
+      "formula": "forall e:Even. forall p:Prime. forall q:Prime. isSum(e, p, q) <-> ((e = four & p = two & q = two) | (e = six & p = three & q = three) | (e = eight & p = three & q = five) | (e = eight & p = five & q = three) | (e = ten & p = three & q = seven) | (e = ten & p = seven & q = three) | (e = ten & p = five & q = five))",
+      "why": "Ordinary addition, checked by hand: the sums of two of 2, 3, 5, 7 that are even and between 4 and 10 are exactly these."
+    }
+  ],
+  "choices": [
+    {
+      "id": "range",
+      "at": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "title": "Are 4 and 10 themselves among the numbers the sentence is about?",
+      "options": [
+        {
+          "id": "incl",
+          "label": "Yes, 4 and 10 are included"
+        },
+        {
+          "id": "excl",
+          "label": "No, only the numbers strictly between them"
+        }
+      ],
+      "star": "incl",
+      "why": "'from 4 to 10' in mathematics names a closed range including both ends; the exclusive reading is kept because 'between'-like ranges are sometimes meant strictly."
+    },
+    {
+      "id": "two",
+      "at": [
+        11,
+        12
+      ],
+      "title": "Does writing 4 as 2 + 2 count as 'the sum of two primes', or must the two primes be different?",
+      "options": [
+        {
+          "id": "same",
+          "label": "The same prime may be used twice"
+        },
+        {
+          "id": "distinct",
+          "label": "The two primes must be different"
+        }
+      ],
+      "star": "same",
+      "why": "In number theory (Goldbach's conjecture, of which this is a finite check) 'the sum of two primes' allows repeats, as in 4 = 2 + 2; 'two primes' can also be heard as two different ones, so that reading is kept."
+    }
+  ],
+  "readings": [
+    {
+      "id": "A",
+      "choices": {
+        "range": "incl",
+        "two": "same"
+      },
+      "route": "maths",
+      "formula": "forall@0 e:Even@1-2 [four <=@3-4 e & e <=@5-6 ten]. exists@11 p:Prime@12. exists@11 q:Prime@12. isSum@7-10(e, p, q)",
+      "gloss": "Each of 4, 6, 8 and 10 is a prime plus a prime, where the two primes may be the same (like 2 + 2)."
+    },
+    {
+      "id": "B",
+      "choices": {
+        "range": "incl",
+        "two": "distinct"
+      },
+      "route": "maths",
+      "formula": "forall@0 e:Even@1-2 [four <=@3-4 e & e <=@5-6 ten]. exists@11 p:Prime@12. exists@11 q:Prime@12. isSum@7-10(e, p, q) & p !=@11 q",
+      "gloss": "Each of 4, 6, 8 and 10 is the sum of two different primes."
+    },
+    {
+      "id": "C",
+      "choices": {
+        "range": "excl",
+        "two": "same"
+      },
+      "route": "maths",
+      "formula": "forall@0 e:Even@1-2 [four <@3-4 e & e <@5-6 ten]. exists@11 p:Prime@12. exists@11 q:Prime@12. isSum@7-10(e, p, q)",
+      "gloss": "Each even number strictly between 4 and 10 (that is, 6 and 8) is a prime plus a prime, where the two primes may be the same (like 2 + 2)."
+    },
+    {
+      "id": "D",
+      "choices": {
+        "range": "excl",
+        "two": "distinct"
+      },
+      "route": "maths",
+      "formula": "forall@0 e:Even@1-2 [four <@3-4 e & e <@5-6 ten]. exists@11 p:Prime@12. exists@11 q:Prime@12. isSum@7-10(e, p, q) & p !=@11 q",
+      "gloss": "Each even number strictly between 4 and 10 (that is, 6 and 8) is the sum of two different primes."
+    }
+  ],
+  "trail": [
+    {
+      "id": "t1",
+      "kind": "depth0",
+      "title": "The statement as one proposition",
+      "why": "At depth 0: 'the small cases of Goldbach hold'. 'Every', 'from 4 to 10' and 'two primes' give it structure over numbers.",
+      "refs": {
+        "words": [
+          0,
+          1,
+          2,
+          9,
+          12
+        ]
+      }
+    },
+    {
+      "id": "t2",
+      "kind": "concept",
+      "title": "Finite stand-ins for the numbers",
+      "why": "The core language has no arithmetic, so the even numbers 4..10 and the primes 2..7 are two fixed sorts, and 'is the sum of' is a three-place relation pinned down by the addition table (b1).",
+      "alternatives": [
+        {
+          "option": "one sort of all numbers 1..10 with even/prime predicates",
+          "whyNot": "Same content, but scenes with ten numbers and a free three-place relation are far bigger; the readings only ever look at evens and primes."
+        }
+      ],
+      "refs": {
+        "words": [
+          1,
+          2,
+          9,
+          12
+        ],
+        "context": [
+          "c1"
+        ]
+      }
+    },
+    {
+      "id": "t3",
+      "kind": "concept",
+      "title": "'the sum' does not claim uniqueness",
+      "why": "'is the sum of two primes' is the standard way to say 'can be written as a prime plus a prime'; 10 = 3+7 = 5+5 shows uniqueness is not meant.",
+      "alternatives": [
+        {
+          "option": "exactly one pair of primes",
+          "whyNot": "'the' attaches to 'sum' (which is unique given the summands), not to the pair; mathematicians would not read uniqueness here."
+        }
+      ],
+      "refs": {
+        "words": [
+          8,
+          9
+        ]
+      }
+    },
+    {
+      "id": "t4",
+      "kind": "ambiguity",
+      "title": "Repeated primes",
+      "why": "With the arithmetic table, allowing repeats makes the statement true; demanding different primes makes it false, because 4 = 2+2 and 6 = 3+3 are the only ways.",
+      "claims": [
+        {
+          "type": "valid",
+          "reading": "A"
+        },
+        {
+          "type": "impossible",
+          "reading": "B"
+        },
+        {
+          "type": "impossible",
+          "reading": "D"
+        },
+        {
+          "type": "differs",
+          "a": "A",
+          "b": "B"
+        }
+      ],
+      "refs": {
+        "words": [
+          11,
+          12
+        ],
+        "readings": [
+          "A",
+          "B",
+          "D"
+        ]
+      }
+    },
+    {
+      "id": "t5",
+      "kind": "ambiguity",
+      "title": "Ends of the range",
+      "why": "Excluding the ends leaves 6 and 8; the repeats-allowed versions are both true, so the range choice only matters together with 'different primes'.",
+      "claims": [
+        {
+          "type": "valid",
+          "reading": "C"
+        },
+        {
+          "type": "same",
+          "a": "A",
+          "b": "C"
+        }
+      ],
+      "refs": {
+        "words": [
+          3,
+          4,
+          5,
+          6
+        ],
+        "readings": [
+          "A",
+          "C"
+        ]
+      }
+    },
+    {
+      "id": "t6",
+      "kind": "star",
+      "title": "Star A",
+      "why": "Closed range and repeats allowed, the number-theory conventions; A is true.",
+      "refs": {
+        "readings": [
+          "A"
+        ]
+      }
+    },
+    {
+      "id": "t7",
+      "kind": "proof",
+      "title": "Why A holds",
+      "why": "4 = 2+2, 6 = 3+3, 8 = 3+5, 10 = 3+7: each even number from 4 to 10 has a pair of primes in the table b1.",
+      "claims": [
+        {
+          "type": "loadBearing",
+          "context": "b1"
+        }
+      ],
+      "refs": {
+        "readings": [
+          "A"
+        ],
+        "context": [
+          "b1"
+        ]
+      }
+    },
+    {
+      "id": "t8",
+      "kind": "finiteness",
+      "title": "Four evens and four primes are the whole domain",
+      "why": "Every summand of an even number up to 10 that is prime is one of 2, 3, 5, 7, so these finite sorts are not an approximation: the stand-ins are exact for this statement. Because c1 and b1 fix the whole world, each reading is simply true or simply false, and the machine reports most pieces of the true readings as idle; that is expected for a closed arithmetic fact, not a sign of a superfluous word.",
+      "claims": [
+        {
+          "type": "loadBearing",
+          "context": "c1"
+        }
+      ]
+    }
+  ],
+  "verdicts": []
+}

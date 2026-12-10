@@ -1,0 +1,74 @@
+{
+  "format": "ufm/1",
+  "id": "s01",
+  "text": "A nurse checked on every patient.",
+  "domain": "everyday",
+  "words": ["A", "nurse", "checked", "on", "every", "patient", "."],
+  "routes": {
+    "filled": ["classical"],
+    "skipped": [
+      { "route": "counting", "why": "'every' and 'a' are plain universal and existential quantifiers; no proportion or number." },
+      { "route": "temporal", "why": "Simple past describing one finished episode; no comparison between times." },
+      { "route": "modal", "why": "No modal word." },
+      { "route": "deontic", "why": "Reports what happened, not what is required." },
+      { "route": "deontic-dyadic", "why": "No breach or obligation." },
+      { "route": "default", "why": "No bare plural or 'normally'; 'every patient' is explicit." },
+      { "route": "degree", "why": "No gradable adjective." },
+      { "route": "probability", "why": "No likelihood word." },
+      { "route": "counterfactual", "why": "No 'if ... had'." },
+      { "route": "causal", "why": "No cause word." },
+      { "route": "causal-population", "why": "No general causal claim." },
+      { "route": "epistemic", "why": "No knowledge or belief verb." },
+      { "route": "taste", "why": "No evaluative word." },
+      { "route": "plural", "why": "Checking on a patient is done by one person at a time; 'a nurse' is singular, so no group reading of the subject." },
+      { "route": "indexical", "why": "No I/you/here/now." },
+      { "route": "imperative", "why": "A statement, not a command." },
+      { "route": "question", "why": "Ends with a full stop." },
+      { "route": "performative", "why": "Describes, does not perform." },
+      { "route": "metaphor", "why": "Literal." },
+      { "route": "self-reference", "why": "Does not mention itself." },
+      { "route": "maths", "why": "No numbers or sets." }
+    ]
+  },
+  "vocabulary": {
+    "sorts": [
+      { "name": "Nurse", "gloss": "nurse", "names": ["Nora", "Nell", "Nina"], "size": [1, 3] },
+      { "name": "Patient", "gloss": "patient", "names": ["Pat", "Paul", "Pia"], "size": [1, 3] }
+    ],
+    "constants": [],
+    "functions": [],
+    "predicates": [
+      { "name": "checkedOn", "args": ["Nurse", "Patient"], "say": "{0} checked on {1}", "sayNot": "{0} did not check on {1}", "gloss": "x checked on y", "short": "checked" }
+    ]
+  },
+  "context": [
+    { "id": "c1", "slot": "domain", "text": "'every patient' ranges over the patients of the ward or shift being talked about, not all patients anywhere.", "status": "assumed", "why": "Bare 'every patient' in a narrative is read against the situation; the Patient sort is that ward's patients." }
+  ],
+  "bridges": [],
+  "choices": [
+    { "id": "scope", "at": [0, 1, 4, 5], "title": "Was it one and the same nurse who checked on all the patients, or could different patients have been checked on by different nurses?",
+      "options": [
+        { "id": "same", "label": "One nurse checked on all of them" },
+        { "id": "each", "label": "Each patient was checked on by some nurse, possibly different ones" }
+      ],
+      "star": "same",
+      "why": "The indefinite 'A nurse' comes first and is singular, so the surface order puts it outside 'every patient'; the other reading needs inverse scope, which is available but marked. The person can override by judging a scene where two nurses split the patients." }
+  ],
+  "readings": [
+    { "id": "A", "choices": { "scope": "same" }, "route": "classical",
+      "formula": "exists@0 n:Nurse@1. forall@4 p:Patient@5. checkedOn@2-3(n, p)",
+      "gloss": "There is one nurse who checked on every patient." },
+    { "id": "B", "choices": { "scope": "each" }, "route": "classical",
+      "formula": "forall@4 p:Patient@5. exists@0 n:Nurse@1. checkedOn@2-3(n, p)",
+      "gloss": "Every patient was checked on by some nurse, not necessarily the same one." }
+  ],
+  "trail": [
+    { "id": "t1", "kind": "depth0", "title": "The sentence as one proposition", "why": "At depth 0 it is the single fact that the patients were checked on by a nurse; the quantifiers 'A' and 'every' give it inner structure, so we go deeper.", "refs": { "words": [0, 1, 2, 3, 4, 5] } },
+    { "id": "t2", "kind": "concept", "title": "'checked on' is one two-place relation", "why": "'checked' and 'on' form the phrasal verb 'check on' (look in on someone), so they share one predicate between a nurse and a patient.", "alternatives": [ { "option": "separate 'checked' (verified) and 'on'", "whyNot": "'check on a patient' is a fixed phrasal verb; 'on' is not a location here." } ], "refs": { "words": [2, 3] } },
+    { "id": "t3", "kind": "ambiguity", "title": "Scope of 'a nurse' against 'every patient'", "why": "The two quantifiers can be ordered either way; the readings differ exactly when the patients were split among nurses, and one nurse doing all of them makes both true.", "claims": [ { "type": "differs", "a": "A", "b": "B" }, { "type": "implies", "a": "A", "b": "B" } ], "refs": { "words": [0, 4], "readings": ["A", "B"] } },
+    { "id": "t4", "kind": "star", "title": "Star the one-nurse reading", "why": "Surface order with a singular indefinite subject; the weaker reading B is kept so a scene with two nurses splitting the patients lets the person choose.", "alternatives": [ { "option": "star B", "whyNot": "Needs inverse scope; in hospital narratives either is possible, so the surface reading is the default and the scene decides." } ], "refs": { "readings": ["A", "B"] } },
+    { "id": "t5", "kind": "context", "title": "Which patients", "why": "The domain restriction only fixes what the Patient sort is; it adds no formula, kept because it tells the person what the scenes are about.", "refs": { "context": ["c1"] } },
+    { "id": "t6", "kind": "finiteness", "title": "Small sorts suffice", "why": "Up to 3 nurses and 3 patients already show a split assignment (2 nurses, 2 patients), which is all that separates the readings.", "claims": [ { "type": "possible", "reading": "A" }, { "type": "possible", "reading": "B" } ] }
+  ],
+  "verdicts": []
+}
